@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { abrirEMigrar } from './db/banco'
+import { aplicarRestauracaoPendente, backupDoDiaSeFaltar } from './servicos/backup'
 import { criarHandlers, registrarIpc } from './ipc'
 import { autoUpdater } from 'electron-updater'
 import { criarAtualizacao } from './servicos/atualizacao'
@@ -49,8 +50,23 @@ function criarJanela(): void {
 app.whenReady().then(() => {
   if (!dev) Menu.setApplicationMenu(null)
   try {
-    const caminho = join(app.getPath('userData'), 'dados', 'saint-luiger.db')
+    const pastaDados = app.getPath('userData')
+    const registrar = (linha: string): void => {
+      try {
+        const pasta = join(pastaDados, 'logs')
+        mkdirSync(pasta, { recursive: true })
+        appendFileSync(join(pasta, 'sistema.log'), `${new Date().toISOString()} ${linha}\n`)
+      } catch { /* log nunca pode derrubar o caixa */ }
+    }
+    // Se alguém pediu para restaurar um backup, a troca acontece agora, antes de o banco ser aberto.
+    const restauracao = aplicarRestauracaoPendente(pastaDados)
+    if (restauracao.aplicada) registrar(`backup restaurado: ${restauracao.arquivo}`)
+    else if ('erro' in restauracao) registrar(`restauração falhou: ${restauracao.erro}`)
+    const caminho = join(pastaDados, 'dados', 'saint-luiger.db')
     const db = abrirEMigrar(caminho)
+    backupDoDiaSeFaltar(db, pastaDados, () => new Date(), registrar)
+    // Se o programa ficar dias aberto, garante um backup por dia.
+    setInterval(() => backupDoDiaSeFaltar(db, pastaDados, () => new Date(), registrar), 60 * 60 * 1000).unref()
     garantirPermissoesDoAdmin(db)
     // Instalações antigas (0.3.x) ganham as categorias das plaquinhas; só acontece uma vez e só se já houver loja configurada.
     if (db.prepare('SELECT 1 AS x FROM empresa').get()) semearCategorias(db, () => new Date())
@@ -62,7 +78,15 @@ app.whenReady().then(() => {
         appendFileSync(join(pasta, 'atualizacao.log'), `${new Date().toISOString()} ${linha}\n`)
       } catch { /* log nunca pode derrubar o caixa */ }
     })
-    registrarIpc(ipcMain, criarHandlers(db, app.getVersion(), undefined, atualizacao))
+    registrarIpc(ipcMain, criarHandlers(db, app.getVersion(), undefined, atualizacao, {
+      pastaDados,
+      log: registrar,
+      escolherPasta: async () => {
+        const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Escolha a pasta para a cópia extra dos backups', properties: ['openDirectory', 'createDirectory'] })
+        return r.canceled ? null : (r.filePaths[0] ?? null)
+      },
+      reiniciar: () => { if (!process.env.SAINT_LUIGER_SEM_RELANCAR) app.relaunch(); app.exit(0) },
+    }))
     app.on('before-quit', () => db.close())
     criarJanela()
     app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && criarJanela())

@@ -191,6 +191,56 @@ export interface LojaResumo {
   nome: string
 }
 
+export interface FuncionarioLinha {
+  id: string
+  codigo: number
+  nome: string
+  perfilId: string
+  perfilNome: string
+  lojaId: string | null
+  lojaNome: string | null
+  cor: string
+  ativo: boolean
+  /** ISO, só quando o bloqueio por PIN errado ainda está valendo. */
+  bloqueadoAte: string | null
+  ultimoAcesso: string | null
+}
+
+export interface FuncionarioDados {
+  id?: string
+  nome: string
+  perfilId: string
+  /** null = administração (todas as lojas). */
+  lojaId: string | null
+  /** Obrigatório ao cadastrar; ao editar, preencher redefine o PIN. */
+  pin?: string
+}
+
+export interface PerfilLinha {
+  id: string
+  nome: string
+  sistema: boolean
+  permissoes: string[]
+  funcionarios: number
+}
+
+export type TipoBackup = 'auto' | 'fechamento' | 'manual' | 'seguranca'
+
+export interface InfoBackup {
+  nome: string
+  tipo: TipoBackup
+  tamanhoBytes: number
+  /** ISO. */
+  criadoEm: string
+}
+
+export interface PainelBackup {
+  backups: InfoBackup[]
+  pasta: string
+  pastaExtra: string | null
+  ultimoEm: string | null
+}
+
 /** canal → { args, ret } */
 export interface Canais {
   'app:estado': { args: []; ret: EstadoApp }
@@ -199,6 +249,16 @@ export interface Canais {
   'login:entrar': { args: [usuarioId: string, pin: string]; ret: ResultadoLogin }
   'sessao:atual': { args: [token: string]; ret: SessaoInfo | null }
   'sessao:sair': { args: [token: string]; ret: void }
+  'backup:listar': { args: [token: string]; ret: PainelBackup }
+  'backup:agora': { args: [token: string]; ret: { backup: InfoBackup; extraErro: string | null } }
+  /** definir=true abre a janela para escolher a pasta; false remove a pasta extra. */
+  'backup:pasta-extra': { args: [token: string, definir: boolean]; ret: Promise<string | null> }
+  'backup:restaurar': { args: [token: string, nome: string]; ret: void }
+  'funcionarios:listar': { args: [token: string]; ret: FuncionarioLinha[] }
+  'funcionarios:salvar': { args: [token: string, dados: FuncionarioDados]; ret: ResultadoSalvar }
+  'funcionarios:ativar': { args: [token: string, id: string, ativo: boolean]; ret: void }
+  'perfis:listar': { args: [token: string]; ret: PerfilLinha[] }
+  'perfis:salvar': { args: [token: string, perfilId: string, permissoes: string[]]; ret: void }
   'produtos:listar': { args: [token: string, filtro: FiltroProdutos]; ret: ProdutoLinha[] }
   'produtos:salvar': { args: [token: string, dados: ProdutoDados]; ret: ResultadoSalvar }
   'produtos:excluir': { args: [token: string, id: string]; ret: void }
@@ -230,6 +290,15 @@ export const CANAIS: readonly Canal[] = [
   'app:estado',
   'setup:concluir',
   'login:usuarios',
+  'backup:listar',
+  'backup:agora',
+  'backup:pasta-extra',
+  'backup:restaurar',
+  'funcionarios:listar',
+  'funcionarios:salvar',
+  'funcionarios:ativar',
+  'perfis:listar',
+  'perfis:salvar',
   'login:entrar',
   'sessao:atual',
   'sessao:sair',

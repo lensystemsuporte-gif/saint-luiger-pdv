@@ -4,8 +4,10 @@ import { CANAIS } from '../shared/ipc'
 import { criarAuth } from './servicos/auth'
 import { ErroNegocio, lerConfig, type Relogio } from './servicos/base'
 import { criarAtualizacao, type Atualizacao } from './servicos/atualizacao'
+import { criarBackup, definirPastaExtra, listarBackups, pastaBackups, prepararRestauracao } from './servicos/backup'
 import { criarCaixa } from './servicos/caixa'
 import { criarEstoque } from './servicos/estoque'
+import { criarFuncionarios } from './servicos/funcionarios'
 import { criarProdutos } from './servicos/produtos'
 import { configuracaoInicial, precisaConfiguracaoInicial } from './servicos/setup'
 
@@ -17,11 +19,26 @@ const texto = (v: unknown, nome: string): string => {
 }
 
 /** Toda a lógica que a tela pode pedir. Funções puras sobre o banco: testáveis sem abrir janela. */
-export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => new Date(), atualizacao: Atualizacao = criarAtualizacao(null)): Handlers {
+export interface OpcoesHandlers {
+  /** Pasta de dados do programa (onde ficam banco e backups). Sem ela, backup fica desligado. */
+  pastaDados?: string
+  /** Abre a janela do Windows para escolher uma pasta. */
+  escolherPasta?: () => Promise<string | null>
+  /** Reinicia o programa (usado ao restaurar um backup). */
+  reiniciar?: () => void
+  log?: (linha: string) => void
+}
+
+export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => new Date(), atualizacao: Atualizacao = criarAtualizacao(null), opcoes: OpcoesHandlers = {}): Handlers {
+  const pastaDados = (): string => {
+    if (!opcoes.pastaDados) throw new ErroNegocio('Backup não está disponível neste modo.')
+    return opcoes.pastaDados
+  }
   const auth = criarAuth(db, agora)
   const produtos = criarProdutos(db, auth, agora)
   const caixa = criarCaixa(db, auth, agora)
   const estoque = criarEstoque(db, auth, agora)
+  const funcionarios = criarFuncionarios(db, auth, agora)
   return {
     'app:estado': (): EstadoApp => {
       const empresa = db.prepare('SELECT fantasia, razao, cnpj FROM empresa LIMIT 1').get() as EstadoApp['empresa'] | undefined
@@ -42,6 +59,11 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'login:entrar': (usuarioId, pin) => auth.entrar(texto(usuarioId, 'usuarioId'), texto(pin, 'pin')),
     'sessao:atual': (token) => auth.sessaoAtual(texto(token, 'token')),
     'sessao:sair': (token) => auth.sair(texto(token, 'token')),
+    'funcionarios:listar': (token) => funcionarios.listar(texto(token, 'token')),
+    'funcionarios:salvar': (token, dados) => funcionarios.salvar(texto(token, 'token'), dados),
+    'funcionarios:ativar': (token, id, ativo) => funcionarios.ativar(texto(token, 'token'), texto(id, 'id'), ativo === true),
+    'perfis:listar': (token) => funcionarios.listarPerfis(texto(token, 'token')),
+    'perfis:salvar': (token, id, permissoes) => funcionarios.salvarPerfil(texto(token, 'token'), texto(id, 'perfilId'), Array.isArray(permissoes) ? permissoes.map(String) : []),
     'produtos:listar': (token, filtro) => produtos.listar(texto(token, 'token'), filtro ?? {}),
     'produtos:salvar': (token, dados) => produtos.salvar(texto(token, 'token'), dados),
     'produtos:excluir': (token, id) => produtos.excluir(texto(token, 'token'), texto(id, 'id')),
@@ -52,7 +74,36 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'caixa:atual': (token) => caixa.atual(texto(token, 'token')),
     'caixa:abrir': (token, valor) => caixa.abrir(texto(token, 'token'), valor),
     'caixa:resumo': (token) => caixa.resumo(texto(token, 'token')),
-    'caixa:fechar': (token, contado) => caixa.fechar(texto(token, 'token'), contado),
+    'caixa:fechar': (token, contado) => {
+      const r = caixa.fechar(texto(token, 'token'), contado)
+      // Depois de fechar o caixa é o melhor momento para guardar uma cópia: o dia terminou.
+      if (opcoes.pastaDados) {
+        try { criarBackup(db, opcoes.pastaDados, agora, 'fechamento') } catch (e) { opcoes.log?.(`backup do fechamento falhou: ${(e as Error).message}`) }
+      }
+      return r
+    },
+    'backup:listar': (token) => {
+      auth.exigirPermissao(texto(token, 'token'), 'config.gerenciar')
+      return { backups: listarBackups(pastaDados()), pasta: pastaBackups(pastaDados()), pastaExtra: lerConfig(db, 'backup_pasta_extra') || null, ultimoEm: lerConfig(db, 'backup_ultimo_em') || null }
+    },
+    'backup:agora': (token) => {
+      auth.exigirPermissao(texto(token, 'token'), 'config.gerenciar')
+      return criarBackup(db, pastaDados(), agora, 'manual')
+    },
+    'backup:pasta-extra': async (token, definir) => {
+      const s = auth.exigirPermissao(texto(token, 'token'), 'config.gerenciar')
+      if (!definir) { definirPastaExtra(db, agora, s.usuario.id, null); return null }
+      const escolhida = (await opcoes.escolherPasta?.()) ?? null
+      if (!escolhida) return lerConfig(db, 'backup_pasta_extra') || null
+      try { definirPastaExtra(db, agora, s.usuario.id, escolhida) } catch { throw new ErroNegocio('Não consegui gravar nessa pasta. Escolha outra.') }
+      return escolhida
+    },
+    'backup:restaurar': (token, nome) => {
+      const s = auth.exigirPermissao(texto(token, 'token'), 'config.gerenciar')
+      prepararRestauracao(db, pastaDados(), agora, s.usuario.id, texto(nome, 'nome'))
+      // Dá um instante para a tela receber a resposta antes de fechar.
+      setTimeout(() => opcoes.reiniciar?.(), 400)
+    },
     'vendas:registrar': (token, venda) => caixa.registrarVenda(texto(token, 'token'), venda),
     'estoque:saldos': (token) => estoque.saldos(texto(token, 'token')),
     'estoque:movimentar': (token, d) => estoque.movimentar(texto(token, 'token'), d),
@@ -77,12 +128,16 @@ interface IpcMainLike {
 export function registrarIpc(ipcMain: IpcMainLike, handlers: Handlers): void {
   for (const canal of CANAIS) {
     ipcMain.handle(canal, (_e, ...args) => {
-      try {
-        return (handlers[canal] as (...a: unknown[]) => unknown)(...args)
-      } catch (erro) {
+      const falha = (erro: unknown): never => {
         if (erro instanceof ErroNegocio) throw erro
         console.error(`[ipc:${canal}]`, erro)
         throw new Error('Não foi possível concluir a operação. Tente novamente.')
+      }
+      try {
+        const r = (handlers[canal] as (...a: unknown[]) => unknown)(...args)
+        return r instanceof Promise ? r.catch(falha) : r
+      } catch (erro) {
+        return falha(erro)
       }
     })
   }

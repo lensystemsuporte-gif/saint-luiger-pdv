@@ -6,6 +6,8 @@ import { Inicio } from './telas/Inicio'
 import { Estoque } from './telas/Estoque'
 import { Pdv } from './telas/Pdv'
 import { Produtos } from './telas/Produtos'
+import { Funcionarios } from './telas/Funcionarios'
+import { Backup } from './telas/Backup'
 import { Login } from './telas/Login'
 
 /** A sessão fica só na memória da tela: fechou o programa, entra de novo. */
@@ -38,7 +40,7 @@ export function App() {
   if (!estado) return <div className="flex h-full items-center justify-center text-suave">Carregando…</div>
   if (!estado.configurado) return <Configuracao aoConcluir={() => void carregar()} />
   if (!sessao) return <Login estado={estado} aviso={aviso} aoEntrar={(s) => { setAviso(''); setSessao(s); setTela(s.usuario.perfilId === 'operador' ? 'pdv' : s.usuario.perfilId === 'estoquista' ? 'estoque' : 'inicio') }} />
-  const temGestao = sessao.permissoes.includes('produtos.ver') || sessao.permissoes.includes('estoque.ver')
+  const temGestao = ['produtos.ver', 'estoque.ver', 'funcionarios.gerenciar', 'config.gerenciar'].some((p) => sessao.permissoes.includes(p))
   if (tela === 'pdv' && sessao.permissoes.includes('pdv.vender')) {
     return (
       <div className="flex h-full flex-col">
@@ -50,6 +52,8 @@ export function App() {
   const corpo =
     tela === 'estoque' && sessao.permissoes.includes('estoque.ver') ? <Estoque sessao={sessao} />
     : tela === 'produtos' && sessao.permissoes.includes('produtos.ver') ? <Produtos sessao={sessao} />
+    : tela === 'backup' && sessao.permissoes.includes('config.gerenciar') ? <Backup sessao={sessao} />
+    : tela === 'funcionarios' && sessao.permissoes.includes('funcionarios.gerenciar') ? <Funcionarios sessao={sessao} />
     : <Inicio sessao={sessao} estado={estado} />
   return (
     <div className="flex h-full">

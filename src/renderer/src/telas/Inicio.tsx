@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import type { SaldoEstoque } from '../../../shared/ipc'
+import type { PainelBackup, SaldoEstoque } from '../../../shared/ipc'
+import { horasDesde } from './Backup'
 import { PERMISSOES } from '../../../shared/permissoes'
 import type { EstadoApp, EstadoAtualizacao, SessaoInfo } from '../../../shared/ipc'
 
 const PROXIMAS = [
-  'Atalhos que faltam no caixa (F5, F7, F12, Insert, End)',
-  'Cadastro de funcionários e permissões',
-  'Impressão do fechamento (dia, semana, mês)',
+  'Fechamento do dia, da semana e do mês (tela e impressão na Epson)',
+  'Atalhos do caixa: guardar pedido (F7) e busca por nome (End)',
   'Relatórios e financeiro',
   'Sincronização entre as lojas',
 ]
@@ -18,6 +18,11 @@ export function Inicio({ sessao, estado }: { sessao: SessaoInfo; estado: EstadoA
   useEffect(() => {
     if (sessao.permissoes.includes('estoque.ver')) void window.api.invoke('estoque:saldos', sessao.token).then((l) => setAlertas(l.filter((i) => i.status !== 'ok')))
   }, [sessao])
+  const [backup, setBackup] = useState<PainelBackup | null>(null)
+  useEffect(() => {
+    if (sessao.permissoes.includes('config.gerenciar')) void window.api.invoke('backup:listar', sessao.token).then(setBackup).catch(() => undefined)
+  }, [sessao])
+  const horasBackup = backup ? horasDesde(backup.ultimoEm) : 0
   const [atualizacao, setAtualizacao] = useState<EstadoAtualizacao>({ situacao: 'inativa' })
   useEffect(() => {
     const ler = () => void window.api.invoke('atualizacao:estado').then(setAtualizacao)
@@ -74,6 +79,12 @@ export function Inicio({ sessao, estado }: { sessao: SessaoInfo; estado: EstadoA
               <div className="flex justify-between gap-4"><dt className="text-suave">Atualização</dt><dd className="text-right font-semibold">{{ inativa: '—', procurando: 'procurando…', atualizada: 'em dia', baixando: 'baixando', pronta: 'pronta para instalar', erro: `sem conexão (${atualizacao.mensagem ?? ''})` }[atualizacao.situacao]}</dd></div>
             </dl>
           </div>
+          {backup && (horasBackup === null || horasBackup > 36) && (
+            <div className="cartao border-vermelho/40 p-5">
+              <h2 className="mb-1 text-[15px] font-bold text-vermelho">Backup atrasado</h2>
+              <p className="text-sm text-suave">{horasBackup === null ? 'Ainda não há nenhum backup.' : 'Faz mais de um dia e meio sem backup.'} Abra <b>Backup</b> no menu e faça um agora.</p>
+            </div>
+          )}
           {alertas.length > 0 && (
             <div className="cartao border-amber-300 p-5">
               <h2 className="mb-1 text-[15px] font-bold">Estoque baixo{estado.loja ? ` — Loja ${estado.loja.codigo}` : ''}</h2>

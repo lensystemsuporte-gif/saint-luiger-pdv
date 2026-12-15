@@ -1,0 +1,165 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { EstadoApp, LojaResumo, SessaoInfo, UsuarioLogin } from '../../../shared/ipc'
+import { Avatar } from '../componentes/Avatar'
+import { Logo } from '../componentes/Logo'
+import { TecladoPin } from '../componentes/TecladoPin'
+
+const PIN_MAX = 8
+
+interface Props {
+  estado: EstadoApp
+  aviso?: string
+  aoEntrar: (s: SessaoInfo) => void
+}
+
+export function Login({ estado, aviso, aoEntrar }: Props) {
+  const [usuarios, setUsuarios] = useState<UsuarioLogin[]>([])
+  const [lojas, setLojas] = useState<LojaResumo[]>([])
+  const [aba, setAba] = useState<'loja' | 'admin'>('loja')
+  const [selecionado, setSelecionado] = useState<string | null>(null)
+  const [pin, setPin] = useState('')
+  const [erro, setErro] = useState('')
+  const [bloqueio, setBloqueio] = useState(0)
+  const [enviando, setEnviando] = useState(false)
+
+  useEffect(() => {
+    window.api.invoke('login:usuarios').then((r) => {
+      setUsuarios(r.usuarios)
+      setLojas(r.lojas)
+      setAba(r.usuarios.some((u) => u.lojaId) ? 'loja' : 'admin')
+    })
+  }, [])
+
+  const visiveis = useMemo(
+    () => usuarios.filter((u) => (aba === 'admin' ? u.lojaId === null : u.lojaId !== null)),
+    [usuarios, aba],
+  )
+  useEffect(() => {
+    if (!visiveis.some((u) => u.id === selecionado)) setSelecionado(visiveis[0]?.id ?? null)
+  }, [visiveis, selecionado])
+
+  // Contagem regressiva do bloqueio.
+  useEffect(() => {
+    if (bloqueio <= 0) return
+    const t = setTimeout(() => setBloqueio((b) => b - 1), 1000)
+    return () => clearTimeout(t)
+  }, [bloqueio])
+
+  const confirmar = useCallback(async () => {
+    if (!selecionado || enviando || bloqueio > 0) return
+    if (pin.length < 4) return setErro('Digite seu PIN.')
+    setEnviando(true)
+    try {
+      const r = await window.api.invoke('login:entrar', selecionado, pin)
+      if (r.ok) return aoEntrar(r.sessao)
+      setPin('')
+      if (r.motivo === 'bloqueado') {
+        setBloqueio(r.bloqueadoSegundos)
+        setErro('Muitas tentativas. Aguarde para tentar de novo.')
+      } else if (r.motivo === 'pin_incorreto') {
+        setErro(`PIN incorreto. Restam ${r.tentativasRestantes} tentativa(s) antes do bloqueio.`)
+      } else setErro('Este usuário não pode entrar. Fale com o administrador.')
+    } catch {
+      setErro('Não foi possível entrar. Tente novamente.')
+    } finally {
+      setEnviando(false)
+    }
+  }, [selecionado, enviando, bloqueio, pin, aoEntrar])
+
+  // Teclado físico: números, Backspace e Enter.
+  const ref = useRef({ confirmar, bloqueio })
+  ref.current = { confirmar, bloqueio }
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (ref.current.bloqueio > 0) return
+      if (/^\d$/.test(e.key)) setPin((p) => (p.length < PIN_MAX ? p + e.key : p))
+      else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1))
+      else if (e.key === 'Enter') void ref.current.confirmar()
+      if (/^\d$/.test(e.key) || e.key === 'Backspace') setErro('')
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
+
+  const bloqueado = bloqueio > 0
+  const tituloLoja = estado.loja ? `Loja ${estado.loja.codigo} · ${estado.loja.nome}` : 'Loja'
+
+  return (
+    <div className="grid h-full grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] max-[900px]:grid-cols-1">
+      <aside className="flex flex-col justify-between bg-gradient-to-br from-marinho to-marinho-esc p-12 text-white max-[900px]:hidden">
+        <Logo className="h-36 w-36" />
+        <div>
+          <h1 className="text-4xl font-bold leading-tight tracking-tight">{estado.empresa?.fantasia ?? 'Saint Luiger'}</h1>
+          <p className="mt-3 max-w-md text-lg text-white/75">
+            Vendas, caixa, estoque das lojas e financeiro no mesmo lugar, funcionando mesmo sem internet.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 text-sm text-white/80">
+          <span className="rounded-full bg-white/10 px-3 py-1">{tituloLoja}</span>
+          {estado.terminal && <span className="rounded-full bg-white/10 px-3 py-1">Terminal {estado.terminal.numero}</span>}
+          <span className="rounded-full bg-white/10 px-3 py-1">Versão {estado.versao}</span>
+        </div>
+      </aside>
+
+      <main className="flex items-center justify-center overflow-auto p-8">
+        <div className="w-full max-w-md space-y-5">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Entrar</h2>
+            <p className="mt-1 text-suave">Escolha seu usuário e digite o PIN.</p>
+          </div>
+          {aviso && <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{aviso}</p>}
+
+          {lojas.length > 0 && usuarios.some((u) => u.lojaId === null) && usuarios.some((u) => u.lojaId) && (
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-white p-1 ring-1 ring-linha" role="tablist" aria-label="Unidade">
+              {(['loja', 'admin'] as const).map((a) => (
+                <button
+                  key={a} role="tab" type="button" aria-selected={aba === a}
+                  onClick={() => { setAba(a); setPin(''); setErro('') }}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${aba === a ? 'bg-marinho text-white' : 'text-suave hover:bg-fundo'}`}
+                >
+                  {a === 'loja' ? `Loja ${lojas[0].codigo}` : 'Administração'}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="grid max-h-60 gap-2 overflow-auto" role="listbox" aria-label="Usuários">
+            {visiveis.map((u) => (
+              <button
+                key={u.id} type="button" role="option" aria-selected={u.id === selecionado}
+                onClick={() => { setSelecionado(u.id); setPin(''); setErro('') }}
+                className={`flex items-center gap-3 rounded-xl border bg-white p-3 text-left ${u.id === selecionado ? 'border-marinho ring-2 ring-marinho/20' : 'border-linha hover:border-marinho/40'}`}
+              >
+                <Avatar nome={u.nome} cor={u.cor} />
+                <span className="min-w-0">
+                  <b className="block truncate font-semibold">{u.nome}</b>
+                  <small className="text-suave">{u.perfilNome}</small>
+                </span>
+              </button>
+            ))}
+            {visiveis.length === 0 && <p className="rounded-xl bg-white p-4 text-center text-suave ring-1 ring-linha">Nenhum usuário nesta unidade.</p>}
+          </div>
+
+          <div className="flex justify-center gap-3" aria-label={`PIN com ${pin.length} números`}>
+            {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
+              <span key={i} className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 text-2xl ${i < pin.length ? 'border-marinho bg-white' : 'border-linha bg-white/60'}`}>
+                {i < pin.length ? '•' : ''}
+              </span>
+            ))}
+          </div>
+
+          <p role="alert" className="min-h-6 text-center text-sm font-medium text-vermelho">
+            {bloqueado ? `Bloqueado por ${bloqueio}s. ${erro}` : erro}
+          </p>
+
+          <TecladoPin
+            desabilitado={!selecionado || bloqueado || enviando}
+            aoDigitar={(d) => { setPin((p) => (p.length < PIN_MAX ? p + d : p)); setErro('') }}
+            aoApagar={() => { setPin((p) => p.slice(0, -1)); setErro('') }}
+            aoConfirmar={() => void confirmar()}
+          />
+        </div>
+      </main>
+    </div>
+  )
+}

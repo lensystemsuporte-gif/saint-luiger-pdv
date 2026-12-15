@@ -1,0 +1,181 @@
+import type { DatabaseSync } from 'node:sqlite'
+
+/**
+ * Migrações do banco. REGRAS:
+ *  - Nunca editar uma migração já publicada: criar uma nova com versão maior.
+ *  - Todas as tabelas têm id (UUID), criado_em/atualizado_em em UTC (ISO 8601),
+ *    versao (controle de conflito na sincronização) e, quando faz sentido, excluido_em
+ *    (exclusão lógica: o histórico nunca some).
+ */
+export interface Migracao {
+  versao: number
+  nome: string
+  sql: string
+}
+
+const BASE = `
+  criado_em     TEXT NOT NULL,
+  atualizado_em TEXT NOT NULL,
+  versao        INTEGER NOT NULL DEFAULT 1`
+
+export const MIGRACOES: Migracao[] = [
+  {
+    versao: 1,
+    nome: 'base: empresa, lojas, terminais, perfis, usuários, sessões, auditoria e sincronização',
+    sql: `
+CREATE TABLE config (
+  chave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL,
+  atualizado_em TEXT NOT NULL
+);
+
+CREATE TABLE empresa (
+  id TEXT PRIMARY KEY,
+  razao TEXT NOT NULL,
+  fantasia TEXT NOT NULL,
+  cnpj TEXT NOT NULL,
+  ie TEXT NOT NULL DEFAULT '',
+  endereco TEXT NOT NULL DEFAULT '',
+  cidade TEXT NOT NULL DEFAULT '',
+  uf TEXT NOT NULL DEFAULT '',
+  cep TEXT NOT NULL DEFAULT '',
+  telefone TEXT NOT NULL DEFAULT '',${BASE}
+);
+
+CREATE TABLE lojas (
+  id TEXT PRIMARY KEY,
+  codigo TEXT NOT NULL UNIQUE,
+  nome TEXT NOT NULL,
+  endereco TEXT NOT NULL DEFAULT '',
+  cidade TEXT NOT NULL DEFAULT '',
+  uf TEXT NOT NULL DEFAULT '',
+  cep TEXT NOT NULL DEFAULT '',
+  telefone TEXT NOT NULL DEFAULT '',
+  meta_mensal_centavos INTEGER NOT NULL DEFAULT 0,
+  ativa INTEGER NOT NULL DEFAULT 1,${BASE},
+  excluido_em TEXT
+);
+
+CREATE TABLE terminais (
+  id TEXT PRIMARY KEY,
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  numero INTEGER NOT NULL,
+  nome TEXT NOT NULL DEFAULT '',
+  ativo INTEGER NOT NULL DEFAULT 1,${BASE},
+  UNIQUE (loja_id, numero)
+);
+
+CREATE TABLE perfis (
+  id TEXT PRIMARY KEY,
+  nome TEXT NOT NULL,
+  sistema INTEGER NOT NULL DEFAULT 0,${BASE}
+);
+
+CREATE TABLE perfil_permissoes (
+  perfil_id TEXT NOT NULL REFERENCES perfis(id) ON DELETE CASCADE,
+  permissao TEXT NOT NULL,
+  PRIMARY KEY (perfil_id, permissao)
+);
+
+CREATE TABLE usuarios (
+  id TEXT PRIMARY KEY,
+  codigo INTEGER NOT NULL UNIQUE,
+  nome TEXT NOT NULL,
+  perfil_id TEXT NOT NULL REFERENCES perfis(id),
+  loja_id TEXT REFERENCES lojas(id),
+  pin_hash TEXT NOT NULL,
+  cor TEXT NOT NULL DEFAULT '#1E2A6E',
+  ativo INTEGER NOT NULL DEFAULT 1,
+  falhas INTEGER NOT NULL DEFAULT 0,
+  bloqueado_ate TEXT,
+  ultimo_acesso TEXT,${BASE},
+  excluido_em TEXT
+);
+CREATE INDEX idx_usuarios_loja ON usuarios(loja_id);
+
+-- Permissões personalizadas por funcionário: concedida=1 libera além do perfil, concedida=0 retira.
+CREATE TABLE usuario_permissoes (
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  permissao TEXT NOT NULL,
+  concedida INTEGER NOT NULL,
+  PRIMARY KEY (usuario_id, permissao)
+);
+
+-- Guarda só o hash (SHA-256) do token: quem copiar o banco não consegue se passar por ninguém.
+CREATE TABLE sessoes (
+  id TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  terminal_id TEXT,
+  criada_em TEXT NOT NULL,
+  expira_em TEXT NOT NULL,
+  ultimo_uso TEXT NOT NULL,
+  encerrada_em TEXT
+);
+CREATE INDEX idx_sessoes_usuario ON sessoes(usuario_id);
+
+CREATE TABLE auditoria (
+  id TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  usuario_id TEXT,
+  loja_id TEXT,
+  terminal_id TEXT,
+  acao TEXT NOT NULL,
+  detalhe TEXT NOT NULL DEFAULT '',
+  autorizado_por TEXT
+);
+CREATE INDEX idx_auditoria_data ON auditoria(data);
+
+-- Fila de alterações a enviar para o servidor central quando houver internet.
+CREATE TABLE sync_outbox (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  entidade TEXT NOT NULL,
+  entidade_id TEXT NOT NULL,
+  operacao TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  criado_em TEXT NOT NULL,
+  enviado_em TEXT
+);
+CREATE INDEX idx_outbox_pendente ON sync_outbox(enviado_em) WHERE enviado_em IS NULL;
+
+CREATE TABLE sync_estado (
+  chave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL
+);
+`,
+  },
+]
+
+export function versaoAtual(db: DatabaseSync): number {
+  const existe = db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type='table' AND name='schema_migracoes'").get()
+  if (!existe) return 0
+  const r = db.prepare('SELECT MAX(versao) AS v FROM schema_migracoes').get() as { v: number | null }
+  return r.v ?? 0
+}
+
+/** Aplica, em ordem, as migrações que faltam. Cada uma roda numa transação: ou entra inteira ou não entra. */
+export function migrar(db: DatabaseSync, agora: () => Date = () => new Date()): number {
+  db.exec(`CREATE TABLE IF NOT EXISTS schema_migracoes (
+    versao INTEGER PRIMARY KEY, nome TEXT NOT NULL, aplicada_em TEXT NOT NULL)`)
+  const feitas = new Set(
+    (db.prepare('SELECT versao FROM schema_migracoes').all() as { versao: number }[]).map((r) => r.versao),
+  )
+  let aplicadas = 0
+  for (const m of [...MIGRACOES].sort((a, b) => a.versao - b.versao)) {
+    if (feitas.has(m.versao)) continue
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(m.sql)
+      db.prepare('INSERT INTO schema_migracoes (versao, nome, aplicada_em) VALUES (?, ?, ?)').run(
+        m.versao,
+        m.nome,
+        agora().toISOString(),
+      )
+      db.exec('COMMIT')
+      aplicadas++
+    } catch (e) {
+      db.exec('ROLLBACK')
+      throw new Error(`Falha na migração ${m.versao} (${m.nome}): ${(e as Error).message}`)
+    }
+  }
+  return aplicadas
+}

@@ -1,0 +1,72 @@
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
+import { join } from 'node:path'
+import { abrirEMigrar } from './db/banco'
+import { criarHandlers, registrarIpc } from './ipc'
+import { autoUpdater } from 'electron-updater'
+import { criarAtualizacao } from './servicos/atualizacao'
+import { garantirPermissoesDoAdmin } from './servicos/permissoes'
+
+const dev = !app.isPackaged
+// Dá para apontar outra pasta de dados (útil para testes): SAINT_LUIGER_DADOS=C:\caminho
+if (process.env.SAINT_LUIGER_DADOS) app.setPath('userData', process.env.SAINT_LUIGER_DADOS)
+
+if (!app.requestSingleInstanceLock()) app.quit()
+
+let janela: BrowserWindow | null = null
+
+function criarJanela(): void {
+  janela = new BrowserWindow({
+    width: 1366,
+    height: 820,
+    minWidth: 1024,
+    minHeight: 680,
+    show: false,
+    title: 'Saint Luiger PDV',
+    icon: join(__dirname, '../../resources/icon.png'),
+    backgroundColor: '#F4F5FA',
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  })
+  janela.once('ready-to-show', () => janela?.show())
+  // Nada de abrir sites dentro do programa nem navegar para fora.
+  janela.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  janela.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('file://') && !(dev && url.startsWith(process.env.ELECTRON_RENDERER_URL ?? '\0'))) e.preventDefault()
+  })
+  if (dev && process.env.ELECTRON_RENDERER_URL) janela.loadURL(process.env.ELECTRON_RENDERER_URL)
+  else janela.loadFile(join(__dirname, '../renderer/index.html'))
+}
+
+app.whenReady().then(() => {
+  if (!dev) Menu.setApplicationMenu(null)
+  try {
+    const caminho = join(app.getPath('userData'), 'dados', 'saint-luiger.db')
+    const db = abrirEMigrar(caminho)
+    garantirPermissoesDoAdmin(db)
+    // Atualização automática só no programa instalado (em desenvolvimento não há o que baixar).
+    const atualizacao = criarAtualizacao(dev || process.env.SAINT_LUIGER_SEM_ATUALIZACAO ? null : autoUpdater)
+    registrarIpc(ipcMain, criarHandlers(db, app.getVersion(), undefined, atualizacao))
+    app.on('before-quit', () => db.close())
+    criarJanela()
+    app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && criarJanela())
+  } catch (erro) {
+    console.error(erro)
+    dialog.showErrorBox('Não foi possível abrir o Saint Luiger', `${(erro as Error).message}\n\nSeus dados não foram alterados. Fale com o suporte.`)
+    app.quit()
+  }
+})
+
+app.on('second-instance', () => {
+  if (janela) {
+    if (janela.isMinimized()) janela.restore()
+    janela.focus()
+  }
+})
+app.on('window-all-closed', () => app.quit())

@@ -51,7 +51,9 @@ describe('banco e migrações', () => {
       migrar(v1)
       v1.prepare("INSERT INTO config (chave, valor, atualizado_em) VALUES ('k', 'v', 't')").run()
       v1.close()
-      const antiga = versaoAtual(abrirBanco(caminho))
+      const sonda = abrirBanco(caminho)
+      const antiga = versaoAtual(sonda)
+      sonda.close() // no Windows, arquivo aberto não pode ser apagado
       // Simula uma versão futura do programa com uma migração nova.
       MIGRACOES.push({ versao: 999, nome: 'teste', sql: 'CREATE TABLE nova (id TEXT);' })
       try {

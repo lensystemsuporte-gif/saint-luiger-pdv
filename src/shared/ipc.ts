@@ -142,6 +142,7 @@ export interface EstadoNuvem {
   erro: string
   cofreDisponivel: boolean
 }
+export interface ProblemaEnvio { entidade: string; entidadeId: string; erro: string }
 export interface ResultadoEnvio { enviados: number; pendentes: number; comProblema: number; erro: string }
 export type ResultadoNuvem = { ok: true } | { ok: false; mensagem: string }
 
@@ -372,6 +373,7 @@ export interface Canais {
   'nuvem:sql': { args: [token: string, email: string]; ret: string }
   'nuvem:conectar': { args: [token: string, email: string, senha: string]; ret: Promise<ResultadoNuvem> }
   'nuvem:enviar-agora': { args: [token: string]; ret: Promise<ResultadoEnvio> }
+  'nuvem:problemas': { args: [token: string]; ret: ProblemaEnvio[] }
   'nuvem:tentar-de-novo': { args: [token: string]; ret: void }
   'nuvem:desconectar': { args: [token: string]; ret: void }
   'produtos:importar': { args: [token: string, csv: string, aplicar: boolean]; ret: ResultadoImportacao }
@@ -434,6 +436,7 @@ export const CANAIS: readonly Canal[] = [
   'nuvem:sql',
   'nuvem:conectar',
   'nuvem:enviar-agora',
+  'nuvem:problemas',
   'nuvem:tentar-de-novo',
   'nuvem:desconectar',
   'produtos:importar',

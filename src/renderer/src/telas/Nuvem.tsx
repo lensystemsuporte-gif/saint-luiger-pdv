@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { EstadoNuvem, SessaoInfo } from '../../../shared/ipc'
+import type { EstadoNuvem, ProblemaEnvio, SessaoInfo } from '../../../shared/ipc'
 import { mensagemDe } from '../util'
 
 const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho'
@@ -22,11 +22,12 @@ export function Nuvem({ sessao }: { sessao: SessaoInfo }) {
   const [senha, setSenha] = useState('')
   const [aviso, setAviso] = useState('')
   const [erro, setErro] = useState('')
+  const [problemas, setProblemas] = useState<ProblemaEnvio[]>([])
   const [copiado, setCopiado] = useState(false)
   const [ocupado, setOcupado] = useState(false)
 
   const carregar = useCallback(async () => {
-    try { const x = await window.api.invoke('nuvem:estado', token); setE(x); if (x.email) setEmail(x.email) } catch (er) { setErro(mensagemDe(er)) }
+    try { const x = await window.api.invoke('nuvem:estado', token); setE(x); if (x.email) setEmail(x.email); setProblemas(x.comProblema > 0 ? await window.api.invoke('nuvem:problemas', token) : []) } catch (er) { setErro(mensagemDe(er)) }
   }, [token])
   useEffect(() => { void carregar() }, [carregar])
 
@@ -75,6 +76,11 @@ export function Nuvem({ sessao }: { sessao: SessaoInfo }) {
           <p className="text-suave">Aguardando envio: <b>{e.pendentes}</b> registro(s). O envio é automático, a cada 20 segundos, quando há internet.</p>
           <p className="text-suave">Último envio: <b>{e.ultimoEnvioEm ? new Date(e.ultimoEnvioEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'ainda não enviou'}</b></p>
           {e.comProblema > 0 && <p role="alert" className="rounded-lg bg-aviso-cl px-3 py-2 font-medium text-aviso">{e.comProblema} registro(s) a nuvem recusou. Fale com o suporte; depois de corrigir, use "Tentar de novo".</p>}
+          {problemas.length > 0 && (
+            <ul className="max-h-40 space-y-1 overflow-auto rounded-lg border border-linha p-2 text-xs">
+              {problemas.slice(0, 8).map((p) => <li key={p.entidade + p.entidadeId}><b>{p.entidade}</b>: {p.erro || 'recusado'}</li>)}
+            </ul>
+          )}
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={ocupado} onClick={() => void enviarAgora()} className="h-10 rounded-lg bg-marinho px-4 font-semibold text-white disabled:opacity-50">{ocupado ? 'Enviando…' : 'Enviar agora'}</button>
             {e.comProblema > 0 && <button type="button" disabled={ocupado} onClick={() => void tentarDeNovo()} className="h-10 rounded-lg border border-linha px-4 font-semibold">Tentar de novo</button>}

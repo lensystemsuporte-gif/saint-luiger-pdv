@@ -98,6 +98,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'metas:mes': (token) => lojas.metaMes(texto(token, 'token')),
     'nuvem:estado': (token) => ({ ...nuvem.estado(texto(token, 'token')), ...sync.contagens(), ultimoEnvioEm: sync.ultimoEnvio() }),
     'nuvem:enviar-agora': async (token) => { nuvem.estado(texto(token, 'token')); return sync.ciclo(1000) },
+    'nuvem:problemas': (token) => { nuvem.estado(texto(token, 'token')); return sync.problemas() },
     'nuvem:tentar-de-novo': (token) => { nuvem.estado(texto(token, 'token')); sync.tentarDeNovo() },
     'nuvem:sql': (token, email) => nuvem.sqlRegistro(texto(token, 'token'), texto(email, 'email')),
     'nuvem:conectar': (token, email, senha) => nuvem.conectar(texto(token, 'token'), texto(email, 'email'), texto(senha, 'senha')),

@@ -5,12 +5,12 @@ await new pg.Client({host:'localhost',port:54329,user:'postgres',database:'postg
 const c=new pg.Client({host:'localhost',port:54329,user:'postgres',database:'rls_t2'});await c.connect()
 await c.query(`DO $$ BEGIN CREATE ROLE anon NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$; DO $$ BEGIN CREATE ROLE authenticated NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
  CREATE SCHEMA auth; CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT coalesce(nullif(current_setting('request.jwt.claims', true),''),'{}')::jsonb $$;
- GRANT USAGE ON SCHEMA auth, public TO anon, authenticated; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
- CREATE SCHEMA app; GRANT USAGE ON SCHEMA app TO anon, authenticated;`)
+ GRANT USAGE ON SCHEMA auth, public TO anon, authenticated; 
+ CREATE SCHEMA app;`)
 await c.query(fs.readFileSync(d+'20261214000001_base.sql','utf8').replace('CREATE SCHEMA IF NOT EXISTS app;',''))
 await c.query(fs.readFileSync(d+'20261215000002_catalogo_e_vendas.sql','utf8'))
 await c.query(fs.readFileSync(d+'20261215000003_versao_monotona.sql','utf8'))
-await c.query('GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated; GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO authenticated, anon')
+await c.query(fs.readFileSync(d+'20261215000004_permissoes_api.sql','utf8'))
 let ok=0,falhas=[];const T=(n,x)=>{x?ok++:falhas.push(n)}
 const L1='11111111-1111-4111-8111-111111111111',L2='22222222-2222-4222-8222-222222222222',ts="'2026-12-14T10:00:00Z'"
 const U1='a0000000-0000-4000-8000-000000000002',U2='a0000000-0000-4000-8000-000000000003'

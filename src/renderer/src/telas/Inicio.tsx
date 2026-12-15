@@ -79,6 +79,7 @@ export function Inicio({ sessao, estado, aoSair }: { sessao: SessaoInfo; estado:
               <div className="flex justify-between"><dt className="text-suave">Operador nº</dt><dd className="font-semibold">{u.codigo}</dd></div>
               <div className="flex justify-between"><dt className="text-suave">Sessão válida até</dt><dd className="font-semibold">{new Date(sessao.expiraEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</dd></div>
               <div className="flex justify-between"><dt className="text-suave">Versão</dt><dd className="font-semibold">{estado.versao}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-suave">Atualização</dt><dd className="text-right font-semibold">{{ inativa: '—', procurando: 'procurando…', atualizada: 'em dia', baixando: 'baixando', pronta: 'pronta para instalar', erro: `sem conexão (${atualizacao.mensagem ?? ''})` }[atualizacao.situacao]}</dd></div>
             </dl>
           </div>
           <div className="rounded-2xl bg-white p-6 ring-1 ring-linha">

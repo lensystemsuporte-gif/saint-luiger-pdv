@@ -1,7 +1,7 @@
 {
   "name": "saint-luiger-pdv",
   "productName": "Saint Luiger PDV",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "PDV e gestão da Sorvetes Saint Luiger",
   "private": true,
   "main": "./out/main/index.js",
@@ -62,13 +62,14 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Saint Luiger PDV"
+      "shortcutName": "Saint Luiger PDV",
+      "artifactName": "Saint-Luiger-PDV-Setup-${version}.${ext}"
     },
     "publish": [
       {
         "provider": "github",
-      "owner": "lensystemsuporte-gif",
-      "repo": "saint-luiger-pdv",
+        "owner": "lensystemsuporte-gif",
+        "repo": "saint-luiger-pdv",
         "releaseType": "release"
       }
     ]

@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
+import { appendFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { abrirEMigrar } from './db/banco'
 import { criarHandlers, registrarIpc } from './ipc'
@@ -51,7 +52,13 @@ app.whenReady().then(() => {
     const db = abrirEMigrar(caminho)
     garantirPermissoesDoAdmin(db)
     // Atualização automática só no programa instalado (em desenvolvimento não há o que baixar).
-    const atualizacao = criarAtualizacao(dev || process.env.SAINT_LUIGER_SEM_ATUALIZACAO ? null : autoUpdater)
+    const atualizacao = criarAtualizacao(dev || process.env.SAINT_LUIGER_SEM_ATUALIZACAO ? null : autoUpdater, undefined, (linha) => {
+      try {
+        const pasta = join(app.getPath('userData'), 'logs')
+        mkdirSync(pasta, { recursive: true })
+        appendFileSync(join(pasta, 'atualizacao.log'), `${new Date().toISOString()} ${linha}\n`)
+      } catch { /* log nunca pode derrubar o caixa */ }
+    })
     registrarIpc(ipcMain, criarHandlers(db, app.getVersion(), undefined, atualizacao))
     app.on('before-quit', () => db.close())
     criarJanela()

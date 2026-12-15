@@ -46,6 +46,7 @@ export interface EstadoAtualizacao {
   situacao: 'inativa' | 'procurando' | 'atualizada' | 'baixando' | 'pronta' | 'erro'
   versaoNova?: string
   percentual?: number
+  mensagem?: string
 }
 
 export interface DadosConfiguracaoInicial {

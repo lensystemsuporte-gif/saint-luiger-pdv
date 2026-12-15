@@ -35,7 +35,8 @@ function criarJanela(): void {
       sandbox: true,
     },
   })
-  janela.once('ready-to-show', () => janela?.show())
+  janela.once('ready-to-show', () => { if (janela && !janela.isDestroyed()) janela.show() })
+  janela.on('closed', () => { janela = null })
   // Nada de abrir sites dentro do programa nem navegar para fora.
   janela.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url)
@@ -52,7 +53,7 @@ function criarJanela(): void {
 const impressora: Impressora = {
   listar: async () => {
     if (process.env.SAINT_LUIGER_IMPRESSAO_ARQUIVO) return ['Impressora de teste']
-    const w = janela ?? BrowserWindow.getAllWindows()[0]
+    const w = janela && !janela.isDestroyed() ? janela : BrowserWindow.getAllWindows()[0]
     return w ? (await w.webContents.getPrintersAsync()).map((p) => p.name) : []
   },
   imprimir: (html, nome) =>
@@ -127,7 +128,7 @@ app.whenReady().then(() => {
 })
 
 app.on('second-instance', () => {
-  if (janela) {
+  if (janela && !janela.isDestroyed()) {
     if (janela.isMinimized()) janela.restore()
     janela.focus()
   }

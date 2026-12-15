@@ -9,6 +9,7 @@ await c.query(`DO $$ BEGIN CREATE ROLE anon NOLOGIN; EXCEPTION WHEN duplicate_ob
  CREATE SCHEMA app; GRANT USAGE ON SCHEMA app TO anon, authenticated;`)
 await c.query(fs.readFileSync(d+'20261214000001_base.sql','utf8').replace('CREATE SCHEMA IF NOT EXISTS app;',''))
 await c.query(fs.readFileSync(d+'20261215000002_catalogo_e_vendas.sql','utf8'))
+await c.query(fs.readFileSync(d+'20261215000003_versao_monotona.sql','utf8'))
 await c.query('GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated; GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO authenticated, anon')
 let ok=0,falhas=[];const T=(n,x)=>{x?ok++:falhas.push(n)}
 const L1='11111111-1111-4111-8111-111111111111',L2='22222222-2222-4222-8222-222222222222',ts="'2026-12-14T10:00:00Z'"
@@ -48,6 +49,15 @@ await como(t1,async()=>{
  await c.query(`INSERT INTO estoque_movimentos (id,loja_id,produto_id,tipo,qtd_milli,criado_em) VALUES ('30000000-0000-4000-8000-000000000002','${L1}','${P}','entrada',1000,${ts})`)
  T('estoque não se altera',(await c.query(`UPDATE estoque_movimentos SET qtd_milli=5`)).rowCount===0)
  T('lançamento de outra loja é barrado',await falha(`INSERT INTO lancamentos (id,loja_id,tipo,categoria,valor_centavos,data,usuario_id,criado_em,atualizado_em) VALUES ('40000000-0000-4000-8000-000000000001','${L2}','despesa','Aluguel',100,'2026-12-01','${U2}',${ts},${ts})`))
+})
+await como(t1,async()=>{
+ const PP='d0000000-0000-4000-8000-000000000001'
+ T('versão pode pular (1 → 4)',(await c.query(`UPDATE produtos SET preco_centavos=250, versao=4 WHERE id='${PP}'`)).rowCount===1)
+ T('versão igual é recusada',await falha(`UPDATE produtos SET preco_centavos=260, versao=4 WHERE id='${PP}'`))
+ T('versão menor é recusada',await falha(`UPDATE produtos SET preco_centavos=260, versao=2 WHERE id='${PP}'`))
+ T('PATCH com filtro versao<N não faz nada se a nuvem já está igual ou à frente',(await c.query(`UPDATE produtos SET preco_centavos=1 WHERE id='${PP}' AND versao < 4`)).rowCount===0)
+ const ins=await c.query(`INSERT INTO produtos (id,nome,preco_centavos,criado_em,atualizado_em) VALUES ('${PP}','Pic',199,${ts},${ts}) ON CONFLICT (id) DO NOTHING`)
+ T('reenviar o mesmo insert não duplica nem dá erro',ins.rowCount===0)
 })
 await como(adm,async()=>{
  T('admin vê vendas das duas lojas',(await c.query('SELECT 1 FROM vendas')).rowCount===1)

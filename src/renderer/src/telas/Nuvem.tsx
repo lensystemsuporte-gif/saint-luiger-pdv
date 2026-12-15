@@ -46,6 +46,16 @@ export function Nuvem({ sessao }: { sessao: SessaoInfo }) {
       await carregar()
     } catch (er) { setErro(mensagemDe(er)) } finally { setOcupado(false) }
   }
+  const enviarAgora = async () => {
+    setErro(''); setAviso(''); setOcupado(true)
+    try {
+      const r = await window.api.invoke('nuvem:enviar-agora', token)
+      if (r.erro) setErro(r.erro); else setAviso(r.enviados ? `${r.enviados} registro(s) enviado(s).` : 'Tudo já está na nuvem.')
+      await carregar()
+    } catch (er) { setErro(mensagemDe(er)) } finally { setOcupado(false) }
+  }
+  const tentarDeNovo = async () => { await window.api.invoke('nuvem:tentar-de-novo', token); await enviarAgora() }
+  useEffect(() => { const t = setInterval(() => void carregar(), 15_000); return () => clearInterval(t) }, [carregar])
   const desconectar = async () => { await window.api.invoke('nuvem:desconectar', token); setAviso('Desconectado.'); await carregar() }
 
   return (
@@ -62,8 +72,14 @@ export function Nuvem({ sessao }: { sessao: SessaoInfo }) {
       {e?.conectado ? (
         <section className="cartao space-y-2 p-5 text-sm">
           <p>Este computador está ligado à conta <b>{e.email}</b>{e.conectadaEm && <> desde {new Date(e.conectadaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</>}.</p>
-          <p className="text-suave">Aguardando envio: <b>{e.pendentes}</b> registro(s). A sincronização automática vem no próximo passo.</p>
-          <button type="button" onClick={() => void desconectar()} className="h-10 rounded-lg border border-linha px-4 font-semibold">Desconectar</button>
+          <p className="text-suave">Aguardando envio: <b>{e.pendentes}</b> registro(s). O envio é automático, a cada 20 segundos, quando há internet.</p>
+          <p className="text-suave">Último envio: <b>{e.ultimoEnvioEm ? new Date(e.ultimoEnvioEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'ainda não enviou'}</b></p>
+          {e.comProblema > 0 && <p role="alert" className="rounded-lg bg-aviso-cl px-3 py-2 font-medium text-aviso">{e.comProblema} registro(s) a nuvem recusou. Fale com o suporte; depois de corrigir, use "Tentar de novo".</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={ocupado} onClick={() => void enviarAgora()} className="h-10 rounded-lg bg-marinho px-4 font-semibold text-white disabled:opacity-50">{ocupado ? 'Enviando…' : 'Enviar agora'}</button>
+            {e.comProblema > 0 && <button type="button" disabled={ocupado} onClick={() => void tentarDeNovo()} className="h-10 rounded-lg border border-linha px-4 font-semibold">Tentar de novo</button>}
+            <button type="button" onClick={() => void desconectar()} className="h-10 rounded-lg border border-linha px-4 font-semibold">Desconectar</button>
+          </div>
         </section>
       ) : (
         <>

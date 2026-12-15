@@ -29,16 +29,15 @@ export function criarNuvem(db: Banco, auth: Auth, agora: Relogio, op: OpcoesNuve
 
   const ids = (): { lojaId: string; terminalId: string } => ({ lojaId: lerConfig(db, 'terminal_loja_id') ?? '', terminalId: lerConfig(db, 'terminal_id') ?? '' })
 
-  function estado(token: string): EstadoNuvem {
+  function estado(token: string): Omit<EstadoNuvem, 'pendentes' | 'comProblema' | 'ultimoEnvioEm'> {
     auth.exigirPermissao(token, 'config.gerenciar')
     const { lojaId, terminalId } = ids()
-    const pendentes = (db.prepare('SELECT COUNT(*) AS n FROM sync_outbox WHERE enviado_em IS NULL').get() as { n: number }).n
     return {
       lojaId, terminalId,
       email: lerConfig(db, 'nuvem_email') ?? '',
       conectado: !!lerConfig(db, 'nuvem_senha') && !!lerConfig(db, 'nuvem_conectada_em'),
       conectadaEm: lerConfig(db, 'nuvem_conectada_em'),
-      pendentes, erro: ultimoErro,
+      erro: ultimoErro,
       cofreDisponivel: op.cofre.disponivel(),
     }
   }

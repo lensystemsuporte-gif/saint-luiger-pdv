@@ -137,9 +137,12 @@ export interface EstadoNuvem {
   conectado: boolean
   conectadaEm: string | null
   pendentes: number
+  comProblema: number
+  ultimoEnvioEm: string | null
   erro: string
   cofreDisponivel: boolean
 }
+export interface ResultadoEnvio { enviados: number; pendentes: number; comProblema: number; erro: string }
 export type ResultadoNuvem = { ok: true } | { ok: false; mensagem: string }
 
 export type ResultadoSalvar = { ok: true; id: string } | { ok: false; erros: Record<string, string> }
@@ -368,6 +371,8 @@ export interface Canais {
   'nuvem:estado': { args: [token: string]; ret: EstadoNuvem }
   'nuvem:sql': { args: [token: string, email: string]; ret: string }
   'nuvem:conectar': { args: [token: string, email: string, senha: string]; ret: Promise<ResultadoNuvem> }
+  'nuvem:enviar-agora': { args: [token: string]; ret: Promise<ResultadoEnvio> }
+  'nuvem:tentar-de-novo': { args: [token: string]; ret: void }
   'nuvem:desconectar': { args: [token: string]; ret: void }
   'produtos:importar': { args: [token: string, csv: string, aplicar: boolean]; ret: ResultadoImportacao }
   'produtos:excluir': { args: [token: string, id: string]; ret: void }
@@ -428,6 +433,8 @@ export const CANAIS: readonly Canal[] = [
   'nuvem:estado',
   'nuvem:sql',
   'nuvem:conectar',
+  'nuvem:enviar-agora',
+  'nuvem:tentar-de-novo',
   'nuvem:desconectar',
   'produtos:importar',
   'produtos:excluir',

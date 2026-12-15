@@ -18,6 +18,8 @@ const BASE = `
   atualizado_em TEXT NOT NULL,
   versao        INTEGER NOT NULL DEFAULT 1`
 
+import { sqlSincronizacao } from './sync-tabelas'
+
 export const MIGRACOES: Migracao[] = [
   {
     versao: 1,
@@ -322,6 +324,11 @@ CREATE TABLE lancamentos (
 );
 CREATE INDEX idx_lancamentos_data ON lancamentos(loja_id, data);
 `,
+  },
+  {
+    versao: 7,
+    nome: 'sincronização: fila de envio com gatilhos e controle de tentativas',
+    sql: sqlSincronizacao(),
   },
 ]
 

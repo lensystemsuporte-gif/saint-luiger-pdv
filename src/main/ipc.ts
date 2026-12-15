@@ -13,6 +13,7 @@ import { criarProdutos } from './servicos/produtos'
 import { criarGestao } from './servicos/gestao'
 import { criarLojas } from './servicos/lojas'
 import { criarNuvem, type OpcoesNuvem } from './servicos/nuvem'
+import { criarSincronizacao } from './servicos/sincronizacao'
 import { configuracaoInicial, precisaConfiguracaoInicial } from './servicos/setup'
 
 export type Handlers = { [K in Canal]: (...args: Canais[K]['args']) => Canais[K]['ret'] }
@@ -48,6 +49,13 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const lojas = criarLojas(db, auth, agora)
   const semNuvem: OpcoesNuvem = { http: async () => { throw new Error('offline') }, cofre: { disponivel: () => false, cifrar: (t) => t, decifrar: (t) => t }, url: '', chavePublica: '' }
   const nuvem = criarNuvem(db, auth, agora, opcoes.nuvem ?? semNuvem)
+  const sync = criarSincronizacao(db, nuvem.acessoAtual, agora, opcoes.nuvem ?? semNuvem)
+  if (opcoes.nuvem) {
+    // Envio automático: a cada 20 segundos, se este computador estiver conectado. Falha nunca derruba o caixa.
+    const tick = (): void => { void sync.ciclo().then((r) => { if (r.enviados > 0) opcoes.log?.(`sync: ${r.enviados} enviado(s), ${r.pendentes} pendente(s)`) }).catch((e) => opcoes.log?.(`sync: ${String(e)}`)) }
+    setTimeout(tick, 5000).unref?.()
+    setInterval(tick, 20_000).unref?.()
+  }
   const caixa = criarCaixa(db, auth, agora)
   const estoque = criarEstoque(db, auth, agora)
   const funcionarios = criarFuncionarios(db, auth, agora)
@@ -88,7 +96,9 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'lojas:listar': (token) => lojas.listar(texto(token, 'token')),
     'lojas:salvar': (token, dados) => lojas.salvar(texto(token, 'token'), dados),
     'metas:mes': (token) => lojas.metaMes(texto(token, 'token')),
-    'nuvem:estado': (token) => nuvem.estado(texto(token, 'token')),
+    'nuvem:estado': (token) => ({ ...nuvem.estado(texto(token, 'token')), ...sync.contagens(), ultimoEnvioEm: sync.ultimoEnvio() }),
+    'nuvem:enviar-agora': async (token) => { nuvem.estado(texto(token, 'token')); return sync.ciclo(1000) },
+    'nuvem:tentar-de-novo': (token) => { nuvem.estado(texto(token, 'token')); sync.tentarDeNovo() },
     'nuvem:sql': (token, email) => nuvem.sqlRegistro(texto(token, 'token'), texto(email, 'email')),
     'nuvem:conectar': (token, email, senha) => nuvem.conectar(texto(token, 'token'), texto(email, 'email'), texto(senha, 'senha')),
     'nuvem:desconectar': (token) => nuvem.desconectar(texto(token, 'token')),

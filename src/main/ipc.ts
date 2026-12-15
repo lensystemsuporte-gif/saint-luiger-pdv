@@ -10,6 +10,7 @@ import { criarEstoque } from './servicos/estoque'
 import { criarFechamentos, type Impressora } from './servicos/fechamentos'
 import { criarFuncionarios } from './servicos/funcionarios'
 import { criarProdutos } from './servicos/produtos'
+import { criarGestao } from './servicos/gestao'
 import { configuracaoInicial, precisaConfiguracaoInicial } from './servicos/setup'
 
 export type Handlers = { [K in Canal]: (...args: Canais[K]['args']) => Canais[K]['ret'] }
@@ -39,6 +40,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   }
   const auth = criarAuth(db, agora)
   const produtos = criarProdutos(db, auth, agora)
+  const gestao = criarGestao(db, auth, agora)
   const caixa = criarCaixa(db, auth, agora)
   const estoque = criarEstoque(db, auth, agora)
   const funcionarios = criarFuncionarios(db, auth, agora)
@@ -72,6 +74,10 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'produtos:listar': (token, filtro) => produtos.listar(texto(token, 'token'), filtro ?? {}),
     'produtos:salvar': (token, dados) => produtos.salvar(texto(token, 'token'), dados),
     'produtos:importar': (token, csv, aplicar) => produtos.importar(texto(token, 'token'), texto(csv, 'csv'), aplicar === true),
+    'financeiro:resumo': (token, tipo, ref) => gestao.resumo(texto(token, 'token'), tipo, texto(ref, 'referencia')),
+    'financeiro:salvar': (token, dados) => gestao.salvar(texto(token, 'token'), dados),
+    'financeiro:excluir': (token, id) => gestao.excluir(texto(token, 'token'), texto(id, 'id')),
+    'relatorios:vendas': (token, tipo, ref) => gestao.vendas(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'produtos:excluir': (token, id) => produtos.excluir(texto(token, 'token'), texto(id, 'id')),
     'produtos:por-codigo': (token, codigo) => produtos.porCodigo(texto(token, 'token'), texto(codigo, 'codigo')),
     'categorias:listar': (token) => produtos.listarCategorias(texto(token, 'token')),

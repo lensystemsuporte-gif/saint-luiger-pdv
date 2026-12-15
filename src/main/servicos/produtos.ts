@@ -245,6 +245,8 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
     const existentes = carregar()
     const porCodigoMapa = new Map<string, ProdutoLinha>()
     for (const p of existentes) for (const c of p.codigos) porCodigoMapa.set(c, p)
+    const porNomeMapa = new Map(existentes.map((p) => [normalizar(p.nome), p]))
+    const nomesNoArquivo = new Map<string, number>()
     const usadosNoArquivo = new Map<string, number>()
     const saida: LinhaImportacao[] = []
     const trabalho: { l: (typeof lida.linhas)[number]; atual?: ProdutoLinha }[] = []
@@ -260,7 +262,13 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
           usadosNoArquivo.set(c, usadosNoArquivo.get(c) ?? l.linha)
         }
       }
-      const atual = erro ? undefined : porCodigoMapa.get(l.codigos[0] ?? '') ?? l.codigos.map((c) => porCodigoMapa.get(c)).find(Boolean)
+      if (!erro && l.codigos.length === 0) {
+        const antes = nomesNoArquivo.get(normalizar(l.nome))
+        if (antes) erro = `Produto sem código repetido (já está na linha ${antes}).`
+        nomesNoArquivo.set(normalizar(l.nome), nomesNoArquivo.get(normalizar(l.nome)) ?? l.linha)
+      }
+      // Com código: acha pelo código. Sem código: acha pelo nome igual (assim reimportar não duplica).
+      const atual = erro ? undefined : l.codigos.length ? l.codigos.map((c) => porCodigoMapa.get(c)).find(Boolean) : porNomeMapa.get(normalizar(l.nome))
       if (!erro) {
         const dados = montar(l, atual, cats)
         const e = validar(dados)

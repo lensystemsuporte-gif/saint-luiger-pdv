@@ -5,7 +5,6 @@ import { PERMISSOES } from '../../../shared/permissoes'
 import type { EstadoApp, EstadoAtualizacao, SessaoInfo } from '../../../shared/ipc'
 
 const PROXIMAS = [
-  'Relatórios e financeiro',
   'Sincronização entre as lojas',
 ]
 

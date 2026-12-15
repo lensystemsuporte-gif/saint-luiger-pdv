@@ -41,7 +41,7 @@ export function ImportarProdutos({ token, aoFechar }: { token: string; aoFechar:
     <Janela titulo="Importar produtos de planilha" aoFechar={() => aoFechar(!!r?.aplicado)} largura="max-w-2xl">
       {!r?.aplicado && (
         <div className="space-y-3 text-sm">
-          <p className="text-suave">Salve sua planilha como <b>CSV</b>. Colunas aceitas: <b>Nome</b>, <b>Código de barras</b>, <b>Categoria</b>, <b>Unidade</b> (UN ou KG), <b>Preço</b>, <b>Custo</b>, <b>Fornecedor</b>. Nome e Preço são obrigatórios. Quem já tem o mesmo código de barras é <b>atualizado</b>.</p>
+          <p className="text-suave">Salve sua planilha como <b>CSV</b>. Colunas aceitas: <b>Nome</b>, <b>Código de barras</b>, <b>Categoria</b>, <b>Unidade</b> (UN ou KG), <b>Preço</b>, <b>Custo</b>, <b>Fornecedor</b>. Nome e Preço são obrigatórios. Código de barras é opcional. Quem já existe (mesmo código, ou mesmo nome quando não tem código) é <b>atualizado</b>.</p>
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex h-10 cursor-pointer items-center rounded-lg bg-marinho px-4 font-semibold text-white">
               Escolher arquivo

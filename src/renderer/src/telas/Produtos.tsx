@@ -126,7 +126,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
                   <td className="text-right tabular-nums">{formatarReais(p.precoCentavos)}{p.unidade === 'KG' ? '/kg' : ''}</td>
                   <td className="text-right tabular-nums">{p.custoCentavos ? formatarReais(p.custoCentavos) : '—'}</td>
                   <td className="text-right tabular-nums">{m === null || !p.custoCentavos ? '—' : `${m.toString().replace('.', ',')}%`}</td>
-                  <td className="text-xs text-suave">{p.codigos.length ? p.codigos.join(', ') : <span className="text-vermelho">sem código</span>}</td>
+                  <td className="text-xs text-suave">{p.codigos.length ? p.codigos.join(', ') : <span className="text-suave">sem código · vende pelo toque ou nome</span>}</td>
                 </tr>
               )
             })}
@@ -229,7 +229,7 @@ function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, t
         </Campo>
         <div className="col-span-2 max-[700px]:col-span-1"><Campo rotulo="Fornecedor"><input className={entrada} value={f.fornecedor} disabled={somenteLeitura} onChange={(e) => set('fornecedor', e.target.value)} /></Campo></div>
         <div className="col-span-2 max-[700px]:col-span-1">
-          <Campo rotulo="Códigos de barras" erro={erros.codigos} dica="Bipe o código com o leitor e ele entra na lista. Um produto pode ter vários.">
+          <Campo rotulo="Códigos de barras" erro={erros.codigos} dica="Opcional. Sem código, o produto aparece na grade do caixa e é achado pelo nome (tecla End). Se tiver, bipe aqui; pode ter vários.">
             <div className="flex gap-2">
               <input className={entrada} value={codigo} disabled={somenteLeitura} inputMode="numeric" onChange={(e) => setCodigo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); adicionarCodigo() } }} placeholder="Bipe aqui" />
               <button type="button" disabled={somenteLeitura} onClick={adicionarCodigo} className="h-11 shrink-0 rounded-lg px-4 font-semibold text-marinho ring-1 ring-linha hover:bg-fundo disabled:opacity-40">Adicionar</button>

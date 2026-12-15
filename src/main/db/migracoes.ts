@@ -305,6 +305,24 @@ CREATE TABLE caixa_movimentos (
 CREATE INDEX idx_movcaixa_sessao ON caixa_movimentos(caixa_sessao_id);
 `,
   },
+  {
+    versao: 6,
+    nome: 'financeiro: lançamentos de receitas e despesas da loja',
+    sql: `
+CREATE TABLE lancamentos (
+  id TEXT PRIMARY KEY,
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  tipo TEXT NOT NULL CHECK (tipo IN ('receita', 'despesa')),
+  categoria TEXT NOT NULL,
+  descricao TEXT NOT NULL DEFAULT '',
+  valor_centavos INTEGER NOT NULL CHECK (valor_centavos > 0),
+  data TEXT NOT NULL,
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  excluido_em TEXT,${BASE}
+);
+CREATE INDEX idx_lancamentos_data ON lancamentos(loja_id, data);
+`,
+  },
 ]
 
 export function versaoAtual(db: DatabaseSync): number {

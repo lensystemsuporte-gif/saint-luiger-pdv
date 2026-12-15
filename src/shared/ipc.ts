@@ -98,6 +98,34 @@ export interface ResultadoImportacao {
   categoriasNovas: string[]
 }
 
+export interface LancamentoDados { id?: string; tipo: 'receita' | 'despesa'; categoria: string; descricao: string; valorCentavos: number; data: string }
+export interface LancamentoLinha extends LancamentoDados { id: string; usuarioNome: string }
+export interface ResumoFinanceiro {
+  tipo: TipoPeriodo
+  de: string
+  ate: string
+  vendasCentavos: number
+  custoCentavos: number
+  lucroBrutoCentavos: number
+  despesasCaixaCentavos: number
+  receitasExtrasCentavos: number
+  despesasLancadasCentavos: number
+  resultadoCentavos: number
+  despesasPorCategoria: { categoria: string; valorCentavos: number }[]
+  lancamentos: LancamentoLinha[]
+}
+export interface RelatorioVendas {
+  tipo: TipoPeriodo
+  de: string
+  ate: string
+  vendas: number
+  totalCentavos: number
+  lucroCentavos: number
+  produtos: { produtoId: string; nome: string; unidade: 'UN' | 'KG'; qtdMilli: number; totalCentavos: number; lucroCentavos: number }[]
+  porCategoria: { nome: string; totalCentavos: number }[]
+  porHora: { hora: number; vendas: number; totalCentavos: number }[]
+}
+
 export type ResultadoSalvar = { ok: true; id: string } | { ok: false; erros: Record<string, string> }
 
 export interface CaixaSessao {
@@ -314,6 +342,10 @@ export interface Canais {
   'perfis:salvar': { args: [token: string, perfilId: string, permissoes: string[]]; ret: void }
   'produtos:listar': { args: [token: string, filtro: FiltroProdutos]; ret: ProdutoLinha[] }
   'produtos:salvar': { args: [token: string, dados: ProdutoDados]; ret: ResultadoSalvar }
+  'financeiro:resumo': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: ResumoFinanceiro }
+  'financeiro:salvar': { args: [token: string, dados: LancamentoDados]; ret: ResultadoSalvar }
+  'financeiro:excluir': { args: [token: string, id: string]; ret: void }
+  'relatorios:vendas': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: RelatorioVendas }
   'produtos:importar': { args: [token: string, csv: string, aplicar: boolean]; ret: ResultadoImportacao }
   'produtos:excluir': { args: [token: string, id: string]; ret: void }
   'produtos:por-codigo': { args: [token: string, codigo: string]; ret: ProdutoLinha | null }
@@ -363,6 +395,10 @@ export const CANAIS: readonly Canal[] = [
   'sessao:sair',
   'produtos:listar',
   'produtos:salvar',
+  'financeiro:resumo',
+  'financeiro:salvar',
+  'financeiro:excluir',
+  'relatorios:vendas',
   'produtos:importar',
   'produtos:excluir',
   'produtos:por-codigo',

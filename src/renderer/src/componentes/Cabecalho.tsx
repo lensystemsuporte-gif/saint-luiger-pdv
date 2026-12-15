@@ -3,12 +3,13 @@ import { Avatar } from './Avatar'
 import { Icone } from './Icones'
 import { Logo } from './Logo'
 
-export type Tela = 'inicio' | 'pdv' | 'produtos' | 'estoque' | 'funcionarios' | 'backup'
+export type Tela = 'inicio' | 'pdv' | 'produtos' | 'estoque' | 'funcionarios' | 'backup' | 'fechamentos'
 
-const MENU: { tela: Tela; rotulo: string; icone: 'inicio' | 'produtos' | 'estoque' | 'equipe' | 'backup'; grupo: string; permissao?: string }[] = [
+const MENU: { tela: Tela; rotulo: string; icone: 'inicio' | 'produtos' | 'estoque' | 'equipe' | 'backup' | 'fechamentos'; grupo: string; permissao?: string }[] = [
   { tela: 'inicio', rotulo: 'Início', icone: 'inicio', grupo: 'Visão geral' },
   { tela: 'produtos', rotulo: 'Produtos', icone: 'produtos', grupo: 'Operação', permissao: 'produtos.ver' },
   { tela: 'estoque', rotulo: 'Estoque', icone: 'estoque', grupo: 'Operação', permissao: 'estoque.ver' },
+  { tela: 'fechamentos', rotulo: 'Fechamentos', icone: 'fechamentos', grupo: 'Operação', permissao: 'caixa.ver' },
   { tela: 'funcionarios', rotulo: 'Funcionários', icone: 'equipe', grupo: 'Administração', permissao: 'funcionarios.gerenciar' },
   { tela: 'backup', rotulo: 'Backup', icone: 'backup', grupo: 'Administração', permissao: 'config.gerenciar' },
 ]

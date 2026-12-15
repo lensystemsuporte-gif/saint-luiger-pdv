@@ -5,6 +5,7 @@ const C: Record<string, string> = {
   estoque: 'M3 21V9l9-6 9 6v12M7 21v-7h10v7',
   equipe: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',
   backup: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
+  fechamentos: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4',
   sair: 'M9 21H5V3h4M16 17l5-5-5-5M21 12H9',
 }
 export function Icone({ nome }: { nome: keyof typeof C }) {

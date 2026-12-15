@@ -1,11 +1,12 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { abrirEMigrar } from './db/banco'
 import { aplicarRestauracaoPendente, backupDoDiaSeFaltar } from './servicos/backup'
 import { criarHandlers, registrarIpc } from './ipc'
 import { autoUpdater } from 'electron-updater'
 import { criarAtualizacao } from './servicos/atualizacao'
+import type { Impressora } from './servicos/fechamentos'
 import { semearCategorias } from './servicos/produtos'
 import { garantirPermissoesDoAdmin } from './servicos/permissoes'
 
@@ -47,6 +48,33 @@ function criarJanela(): void {
   else janela.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
+/** Imprime pelo driver do Windows (Epson TM-T20 etc.). Com SAINT_LUIGER_IMPRESSAO_ARQUIVO, só grava o cupom num arquivo (usado nos testes). */
+const impressora: Impressora = {
+  listar: async () => {
+    if (process.env.SAINT_LUIGER_IMPRESSAO_ARQUIVO) return ['Impressora de teste']
+    const w = janela ?? BrowserWindow.getAllWindows()[0]
+    return w ? (await w.webContents.getPrintersAsync()).map((p) => p.name) : []
+  },
+  imprimir: (html, nome) =>
+    new Promise<void>((resolve, reject) => {
+      if (process.env.SAINT_LUIGER_IMPRESSAO_ARQUIVO) {
+        writeFileSync(process.env.SAINT_LUIGER_IMPRESSAO_ARQUIVO, html)
+        return resolve()
+      }
+      const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } })
+      w.webContents.once('did-fail-load', (_e, _c, descricao) => { w.destroy(); reject(new Error(descricao)) })
+      w.webContents.once('did-finish-load', () => {
+        w.webContents.print({ silent: !!nome, deviceName: nome ?? undefined, printBackground: false, margins: { marginType: 'none' } }, (ok, motivo) => {
+          w.destroy()
+          // Quem fecha a janela de impressão do Windows não está errando nada.
+          if (ok || motivo === 'cancelled' || motivo === 'Print job canceled') resolve()
+          else reject(new Error(motivo))
+        })
+      })
+      void w.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
+    }),
+}
+
 app.whenReady().then(() => {
   if (!dev) Menu.setApplicationMenu(null)
   try {
@@ -81,6 +109,7 @@ app.whenReady().then(() => {
     registrarIpc(ipcMain, criarHandlers(db, app.getVersion(), undefined, atualizacao, {
       pastaDados,
       log: registrar,
+      impressora,
       escolherPasta: async () => {
         const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Escolha a pasta para a cópia extra dos backups', properties: ['openDirectory', 'createDirectory'] })
         return r.canceled ? null : (r.filePaths[0] ?? null)

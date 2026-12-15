@@ -143,6 +143,52 @@ CREATE TABLE sync_estado (
 );
 `,
   },
+  {
+    versao: 2,
+    nome: 'produtos: categorias, produtos, códigos de barras e histórico de preços',
+    sql: `
+CREATE TABLE categorias (
+  id TEXT PRIMARY KEY,
+  nome TEXT NOT NULL,
+  preco_padrao_centavos INTEGER CHECK (preco_padrao_centavos IS NULL OR preco_padrao_centavos >= 0),
+  ordem INTEGER NOT NULL DEFAULT 0,${BASE},
+  excluido_em TEXT
+);
+CREATE UNIQUE INDEX ux_categorias_nome ON categorias(lower(nome)) WHERE excluido_em IS NULL;
+
+CREATE TABLE produtos (
+  id TEXT PRIMARY KEY,
+  nome TEXT NOT NULL,
+  categoria_id TEXT REFERENCES categorias(id),
+  unidade TEXT NOT NULL DEFAULT 'UN' CHECK (unidade IN ('UN', 'KG')),
+  preco_centavos INTEGER NOT NULL CHECK (preco_centavos >= 0),
+  custo_centavos INTEGER NOT NULL DEFAULT 0 CHECK (custo_centavos >= 0),
+  fornecedor TEXT NOT NULL DEFAULT '',
+  foto TEXT,
+  ativo INTEGER NOT NULL DEFAULT 1,${BASE},
+  excluido_em TEXT
+);
+CREATE INDEX idx_produtos_categoria ON produtos(categoria_id);
+
+-- Um produto pode ter vários códigos de barras; um código nunca aponta para dois produtos.
+CREATE TABLE produto_codigos_barras (
+  codigo TEXT PRIMARY KEY,
+  produto_id TEXT NOT NULL REFERENCES produtos(id) ON DELETE CASCADE,
+  criado_em TEXT NOT NULL
+);
+CREATE INDEX idx_codigos_produto ON produto_codigos_barras(produto_id);
+
+CREATE TABLE produto_precos_historico (
+  id TEXT PRIMARY KEY,
+  produto_id TEXT NOT NULL REFERENCES produtos(id),
+  preco_antigo_centavos INTEGER,
+  preco_novo_centavos INTEGER NOT NULL,
+  usuario_id TEXT,
+  data TEXT NOT NULL
+);
+CREATE INDEX idx_historico_produto ON produto_precos_historico(produto_id);
+`,
+  },
 ]
 
 export function versaoAtual(db: DatabaseSync): number {

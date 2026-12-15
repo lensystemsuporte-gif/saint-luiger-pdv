@@ -49,6 +49,40 @@ export interface EstadoAtualizacao {
   mensagem?: string
 }
 
+export interface CategoriaLinha {
+  id: string
+  nome: string
+  precoPadraoCentavos: number | null
+  produtos: number
+}
+
+export interface ProdutoDados {
+  id?: string
+  nome: string
+  categoriaId: string | null
+  unidade: 'UN' | 'KG'
+  precoCentavos: number
+  custoCentavos: number
+  fornecedor: string
+  ativo: boolean
+  codigos: string[]
+}
+
+export interface ProdutoLinha extends ProdutoDados {
+  id: string
+  categoriaNome: string | null
+  atualizadoEm: string
+  versao: number
+}
+
+export interface FiltroProdutos {
+  busca?: string
+  categoriaId?: string
+  incluirInativos?: boolean
+}
+
+export type ResultadoSalvar = { ok: true; id: string } | { ok: false; erros: Record<string, string> }
+
 export interface DadosConfiguracaoInicial {
   empresa: {
     razao: string
@@ -82,6 +116,13 @@ export interface Canais {
   'login:entrar': { args: [usuarioId: string, pin: string]; ret: ResultadoLogin }
   'sessao:atual': { args: [token: string]; ret: SessaoInfo | null }
   'sessao:sair': { args: [token: string]; ret: void }
+  'produtos:listar': { args: [token: string, filtro: FiltroProdutos]; ret: ProdutoLinha[] }
+  'produtos:salvar': { args: [token: string, dados: ProdutoDados]; ret: ResultadoSalvar }
+  'produtos:excluir': { args: [token: string, id: string]; ret: void }
+  'produtos:por-codigo': { args: [token: string, codigo: string]; ret: ProdutoLinha | null }
+  'categorias:listar': { args: [token: string]; ret: CategoriaLinha[] }
+  'categorias:salvar': { args: [token: string, dados: { id?: string; nome: string; precoPadraoCentavos: number | null }]; ret: ResultadoSalvar }
+  'categorias:excluir': { args: [token: string, id: string]; ret: void }
   'atualizacao:estado': { args: []; ret: EstadoAtualizacao }
   'atualizacao:instalar': { args: [token: string]; ret: boolean }
 }
@@ -95,6 +136,13 @@ export const CANAIS: readonly Canal[] = [
   'login:entrar',
   'sessao:atual',
   'sessao:sair',
+  'produtos:listar',
+  'produtos:salvar',
+  'produtos:excluir',
+  'produtos:por-codigo',
+  'categorias:listar',
+  'categorias:salvar',
+  'categorias:excluir',
   'atualizacao:estado',
   'atualizacao:instalar',
 ]

@@ -51,16 +51,17 @@ describe('banco e migrações', () => {
       migrar(v1)
       v1.prepare("INSERT INTO config (chave, valor, atualizado_em) VALUES ('k', 'v', 't')").run()
       v1.close()
+      const antiga = versaoAtual(abrirBanco(caminho))
       // Simula uma versão futura do programa com uma migração nova.
-      MIGRACOES.push({ versao: 2, nome: 'teste', sql: 'CREATE TABLE nova (id TEXT);' })
+      MIGRACOES.push({ versao: 999, nome: 'teste', sql: 'CREATE TABLE nova (id TEXT);' })
       try {
         const db = abrirEMigrar(caminho)
-        expect(versaoAtual(db)).toBe(2)
+        expect(versaoAtual(db)).toBe(999)
         const copias = readdirSync(join(pasta, 'backups'))
         expect(copias).toHaveLength(1)
-        expect(copias[0]).toMatch(/antes-da-migracao-v1-/)
+        expect(copias[0]).toMatch(new RegExp(`antes-da-migracao-v${antiga}-`))
         const copia = abrirBanco(join(pasta, 'backups', copias[0]))
-        expect(versaoAtual(copia)).toBe(1)
+        expect(versaoAtual(copia)).toBe(antiga)
         expect(copia.prepare("SELECT valor FROM config WHERE chave='k'").get()).toEqual({ valor: 'v' })
         copia.close()
         db.close()
@@ -74,10 +75,11 @@ describe('banco e migrações', () => {
   it('uma migração que falha não deixa nada pela metade', () => {
     const db = abrirBanco(':memory:')
     migrar(db)
-    MIGRACOES.push({ versao: 2, nome: 'quebrada', sql: 'CREATE TABLE ok_1 (id TEXT); CREATE TABLE ok_1 (id TEXT);' })
+    const antes = versaoAtual(db)
+    MIGRACOES.push({ versao: 999, nome: 'quebrada', sql: 'CREATE TABLE ok_1 (id TEXT); CREATE TABLE ok_1 (id TEXT);' })
     try {
-      expect(() => migrar(db)).toThrow(/Falha na migração 2/)
-      expect(versaoAtual(db)).toBe(1)
+      expect(() => migrar(db)).toThrow(/Falha na migração 999/)
+      expect(versaoAtual(db)).toBe(antes)
       expect(db.prepare("SELECT name FROM sqlite_master WHERE name='ok_1'").get()).toBeUndefined()
     } finally {
       MIGRACOES.pop()

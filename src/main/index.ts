@@ -5,6 +5,7 @@ import { abrirEMigrar } from './db/banco'
 import { criarHandlers, registrarIpc } from './ipc'
 import { autoUpdater } from 'electron-updater'
 import { criarAtualizacao } from './servicos/atualizacao'
+import { semearCategorias } from './servicos/produtos'
 import { garantirPermissoesDoAdmin } from './servicos/permissoes'
 
 const dev = !app.isPackaged
@@ -51,6 +52,8 @@ app.whenReady().then(() => {
     const caminho = join(app.getPath('userData'), 'dados', 'saint-luiger.db')
     const db = abrirEMigrar(caminho)
     garantirPermissoesDoAdmin(db)
+    // Instalações antigas (0.3.x) ganham as categorias das plaquinhas; só acontece uma vez e só se já houver loja configurada.
+    if (db.prepare('SELECT 1 AS x FROM empresa').get()) semearCategorias(db, () => new Date())
     // Atualização automática só no programa instalado (em desenvolvimento não há o que baixar).
     const atualizacao = criarAtualizacao(dev || process.env.SAINT_LUIGER_SEM_ATUALIZACAO ? null : autoUpdater, undefined, (linha) => {
       try {

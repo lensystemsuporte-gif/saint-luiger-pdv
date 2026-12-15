@@ -1,0 +1,231 @@
+import type { Banco } from '../db/banco'
+import { transacao } from '../db/banco'
+import type { CategoriaLinha, FiltroProdutos, ProdutoDados, ProdutoLinha, ResultadoSalvar } from '../../shared/ipc'
+import type { Auth } from './auth'
+import { auditar, lerConfig, gravarConfig, novoId, type Relogio } from './base'
+
+/** Linhas de preço das plaquinhas da loja. O preço padrão já vem preenchido ao criar um produto da categoria. */
+export const CATEGORIAS_PADRAO: { nome: string; preco: number }[] = [
+  { nome: 'Gigaton', preco: 1000 },
+  { nome: 'Picolés Extrusados', preco: 950 },
+  { nome: 'Picolés de Fruta', preco: 199 },
+  { nome: 'Picolés ao Leite', preco: 349 },
+]
+
+/** Cria as categorias iniciais uma única vez (se o dono apagar, não voltam). */
+export function semearCategorias(db: Banco, agora: Relogio): void {
+  if (lerConfig(db, 'categorias_semeadas')) return
+  const t = agora().toISOString()
+  transacao(db, () => {
+    const ins = db.prepare(
+      'INSERT INTO categorias (id, nome, preco_padrao_centavos, ordem, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    CATEGORIAS_PADRAO.forEach((c, i) => ins.run(novoId(), c.nome, c.preco, i, t, t))
+    gravarConfig(db, 'categorias_semeadas', '1', agora)
+  })
+}
+
+/** Para buscar sem se importar com acento ou maiúscula: "acai" acha "Açaí". */
+export const normalizar = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
+const CODIGO_OK = /^\d{3,14}$/
+const inteiroOk = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 99_999_999
+
+interface Linha {
+  id: string
+  nome: string
+  categoria_id: string | null
+  categoria_nome: string | null
+  unidade: 'UN' | 'KG'
+  preco_centavos: number
+  custo_centavos: number
+  fornecedor: string
+  ativo: number
+  atualizado_em: string
+  versao: number
+}
+
+export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
+  const hoje = (): string => agora().toISOString()
+
+  function carregar(onde = '', ...args: string[]): ProdutoLinha[] {
+    const linhas = db
+      .prepare(
+        `SELECT p.id, p.nome, p.categoria_id, c.nome AS categoria_nome, p.unidade, p.preco_centavos, p.custo_centavos,
+                p.fornecedor, p.ativo, p.atualizado_em, p.versao
+           FROM produtos p LEFT JOIN categorias c ON c.id = p.categoria_id
+          WHERE p.excluido_em IS NULL ${onde}`,
+      )
+      .all(...args) as unknown as Linha[]
+    const codigos = new Map<string, string[]>()
+    for (const r of db.prepare('SELECT produto_id, codigo FROM produto_codigos_barras ORDER BY criado_em, codigo').all() as { produto_id: string; codigo: string }[]) {
+      codigos.set(r.produto_id, [...(codigos.get(r.produto_id) ?? []), r.codigo])
+    }
+    return linhas
+      .map((l) => ({
+        id: l.id,
+        nome: l.nome,
+        categoriaId: l.categoria_id,
+        categoriaNome: l.categoria_nome,
+        unidade: l.unidade,
+        precoCentavos: l.preco_centavos,
+        custoCentavos: l.custo_centavos,
+        fornecedor: l.fornecedor,
+        ativo: l.ativo === 1,
+        codigos: codigos.get(l.id) ?? [],
+        atualizadoEm: l.atualizado_em,
+        versao: l.versao,
+      }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  }
+
+  function listar(token: string, filtro: FiltroProdutos = {}): ProdutoLinha[] {
+    auth.exigirPermissao(token, 'produtos.ver')
+    let r = carregar()
+    if (!filtro.incluirInativos) r = r.filter((p) => p.ativo)
+    if (filtro.categoriaId) r = r.filter((p) => p.categoriaId === filtro.categoriaId)
+    const busca = normalizar(filtro.busca ?? '')
+    if (busca) r = r.filter((p) => normalizar(p.nome).includes(busca) || p.codigos.some((c) => c.includes(busca)))
+    return r
+  }
+
+  /** Para o caixa: bipou, achou. Só produto ativo. */
+  function porCodigo(token: string, codigo: string): ProdutoLinha | null {
+    auth.exigirPermissao(token, 'produtos.ver')
+    const c = codigo.trim()
+    if (!CODIGO_OK.test(c)) return null
+    return carregar('AND p.ativo = 1 AND p.id = (SELECT produto_id FROM produto_codigos_barras WHERE codigo = ?)', c)[0] ?? null
+  }
+
+  function validar(d: ProdutoDados): Record<string, string> {
+    const e: Record<string, string> = {}
+    if (typeof d.nome !== 'string' || d.nome.trim().length < 2) e.nome = 'Informe o nome do produto.'
+    else if (d.nome.trim().length > 80) e.nome = 'Nome muito longo (máximo 80 letras).'
+    if (d.unidade !== 'UN' && d.unidade !== 'KG') e.unidade = 'Escolha unidade ou quilo.'
+    if (!inteiroOk(d.precoCentavos)) e.preco = 'Preço inválido.'
+    if (!inteiroOk(d.custoCentavos)) e.custo = 'Custo inválido.'
+    else if (inteiroOk(d.precoCentavos) && d.custoCentavos > d.precoCentavos && d.precoCentavos > 0) e.custo = 'O custo está maior que o preço de venda.'
+    if (!Array.isArray(d.codigos) || d.codigos.some((c) => typeof c !== 'string' || !CODIGO_OK.test(c))) e.codigos = 'Código de barras: só números, de 3 a 14 dígitos.'
+    else if (new Set(d.codigos).size !== d.codigos.length) e.codigos = 'Há um código repetido na lista.'
+    if (d.categoriaId) {
+      const c = db.prepare('SELECT 1 AS x FROM categorias WHERE id = ? AND excluido_em IS NULL').get(d.categoriaId)
+      if (!c) e.categoria = 'Categoria não encontrada.'
+    }
+    return e
+  }
+
+  function salvar(token: string, d: ProdutoDados): ResultadoSalvar {
+    const s = auth.exigirPermissao(token, 'produtos.editar')
+    const erros = validar(d)
+    if (Object.keys(erros).length) return { ok: false, erros }
+    const nome = d.nome.trim()
+    const lojaId = lerConfig(db, 'terminal_loja_id')
+
+    // Código de barras já usado em outro produto: diz qual, para a equipe corrigir na hora.
+    for (const c of d.codigos) {
+      const dono = db
+        .prepare(
+          `SELECT p.id, p.nome FROM produto_codigos_barras b JOIN produtos p ON p.id = b.produto_id WHERE b.codigo = ?`,
+        )
+        .get(c) as { id: string; nome: string } | undefined
+      if (dono && dono.id !== d.id) return { ok: false, erros: { codigos: `O código ${c} já pertence a "${dono.nome}".` } }
+    }
+
+    return transacao(db, () => {
+      const t = hoje()
+      if (d.id) {
+        const atual = db.prepare('SELECT preco_centavos FROM produtos WHERE id = ? AND excluido_em IS NULL').get(d.id) as { preco_centavos: number } | undefined
+        if (!atual) return { ok: false as const, erros: { geral: 'Produto não encontrado.' } }
+        const mudouPreco = atual.preco_centavos !== d.precoCentavos
+        if (mudouPreco && !s.permissoes.includes('produtos.preco')) throw new Error('Sem permissão para alterar o preço de venda.')
+        db.prepare(
+          `UPDATE produtos SET nome=?, categoria_id=?, unidade=?, preco_centavos=?, custo_centavos=?, fornecedor=?, ativo=?,
+                  atualizado_em=?, versao=versao+1 WHERE id=?`,
+        ).run(nome, d.categoriaId, d.unidade, d.precoCentavos, d.custoCentavos, d.fornecedor.trim(), d.ativo ? 1 : 0, t, d.id)
+        if (mudouPreco) {
+          db.prepare('INSERT INTO produto_precos_historico (id, produto_id, preco_antigo_centavos, preco_novo_centavos, usuario_id, data) VALUES (?,?,?,?,?,?)')
+            .run(novoId(), d.id, atual.preco_centavos, d.precoCentavos, s.usuario.id, t)
+          auditar(db, agora, { usuarioId: s.usuario.id, lojaId, acao: 'PRECO_ALTERADO', detalhe: `${nome}: ${atual.preco_centavos} → ${d.precoCentavos} centavos` })
+        }
+        db.prepare('DELETE FROM produto_codigos_barras WHERE produto_id = ?').run(d.id)
+        gravarCodigos(d.id, d.codigos, t)
+        auditar(db, agora, { usuarioId: s.usuario.id, lojaId, acao: 'PRODUTO_EDITADO', detalhe: nome })
+        return { ok: true as const, id: d.id }
+      }
+      const id = novoId()
+      db.prepare(
+        `INSERT INTO produtos (id, nome, categoria_id, unidade, preco_centavos, custo_centavos, fornecedor, ativo, criado_em, atualizado_em)
+         VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      ).run(id, nome, d.categoriaId, d.unidade, d.precoCentavos, d.custoCentavos, d.fornecedor.trim(), d.ativo ? 1 : 0, t, t)
+      db.prepare('INSERT INTO produto_precos_historico (id, produto_id, preco_antigo_centavos, preco_novo_centavos, usuario_id, data) VALUES (?,?,?,?,?,?)')
+        .run(novoId(), id, null, d.precoCentavos, s.usuario.id, t)
+      gravarCodigos(id, d.codigos, t)
+      auditar(db, agora, { usuarioId: s.usuario.id, lojaId, acao: 'PRODUTO_CRIADO', detalhe: nome })
+      return { ok: true as const, id }
+    })
+  }
+
+  function gravarCodigos(produtoId: string, codigos: string[], t: string): void {
+    const ins = db.prepare('INSERT INTO produto_codigos_barras (codigo, produto_id, criado_em) VALUES (?,?,?)')
+    for (const c of codigos) ins.run(c, produtoId, t)
+  }
+
+  /** Exclusão lógica: o histórico de vendas continua apontando para o produto. Os códigos ficam livres para reuso. */
+  function excluir(token: string, id: string): void {
+    const s = auth.exigirPermissao(token, 'produtos.editar')
+    transacao(db, () => {
+      const p = db.prepare('SELECT nome FROM produtos WHERE id = ? AND excluido_em IS NULL').get(id) as { nome: string } | undefined
+      if (!p) throw new Error('Produto não encontrado.')
+      const t = hoje()
+      db.prepare('UPDATE produtos SET excluido_em=?, ativo=0, atualizado_em=?, versao=versao+1 WHERE id=?').run(t, t, id)
+      db.prepare('DELETE FROM produto_codigos_barras WHERE produto_id = ?').run(id)
+      auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'PRODUTO_EXCLUIDO', detalhe: p.nome })
+    })
+  }
+
+  function listarCategorias(token: string): CategoriaLinha[] {
+    auth.exigirPermissao(token, 'produtos.ver')
+    return (
+      db
+        .prepare(
+          `SELECT c.id, c.nome, c.preco_padrao_centavos AS preco,
+                  (SELECT COUNT(*) FROM produtos p WHERE p.categoria_id = c.id AND p.excluido_em IS NULL) AS produtos
+             FROM categorias c WHERE c.excluido_em IS NULL ORDER BY c.ordem, c.nome`,
+        )
+        .all() as { id: string; nome: string; preco: number | null; produtos: number }[]
+    ).map((c) => ({ id: c.id, nome: c.nome, precoPadraoCentavos: c.preco, produtos: c.produtos }))
+  }
+
+  function salvarCategoria(token: string, d: { id?: string; nome: string; precoPadraoCentavos: number | null }): ResultadoSalvar {
+    const s = auth.exigirPermissao(token, 'produtos.editar')
+    const nome = typeof d.nome === 'string' ? d.nome.trim() : ''
+    if (nome.length < 2) return { ok: false, erros: { nome: 'Informe o nome da categoria.' } }
+    if (d.precoPadraoCentavos !== null && !inteiroOk(d.precoPadraoCentavos)) return { ok: false, erros: { preco: 'Preço inválido.' } }
+    const igual = db.prepare('SELECT id FROM categorias WHERE lower(nome) = lower(?) AND excluido_em IS NULL').get(nome) as { id: string } | undefined
+    if (igual && igual.id !== d.id) return { ok: false, erros: { nome: 'Já existe uma categoria com esse nome.' } }
+    const t = hoje()
+    if (d.id) {
+      const r = db.prepare('UPDATE categorias SET nome=?, preco_padrao_centavos=?, atualizado_em=?, versao=versao+1 WHERE id=? AND excluido_em IS NULL').run(nome, d.precoPadraoCentavos, t, d.id)
+      if (r.changes === 0) return { ok: false, erros: { geral: 'Categoria não encontrada.' } }
+      auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'CATEGORIA_EDITADA', detalhe: nome })
+      return { ok: true, id: d.id }
+    }
+    const id = novoId()
+    const ordem = (db.prepare('SELECT COALESCE(MAX(ordem), -1) + 1 AS o FROM categorias').get() as { o: number }).o
+    db.prepare('INSERT INTO categorias (id, nome, preco_padrao_centavos, ordem, criado_em, atualizado_em) VALUES (?,?,?,?,?,?)').run(id, nome, d.precoPadraoCentavos, ordem, t, t)
+    auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'CATEGORIA_CRIADA', detalhe: nome })
+    return { ok: true, id }
+  }
+
+  function excluirCategoria(token: string, id: string): void {
+    const s = auth.exigirPermissao(token, 'produtos.editar')
+    const usados = (db.prepare('SELECT COUNT(*) AS n FROM produtos WHERE categoria_id = ? AND excluido_em IS NULL').get(id) as { n: number }).n
+    if (usados > 0) throw new Error(`Esta categoria tem ${usados} produto(s). Mude-os de categoria antes de excluir.`)
+    const t = hoje()
+    const r = db.prepare('UPDATE categorias SET excluido_em=?, atualizado_em=?, versao=versao+1 WHERE id=? AND excluido_em IS NULL').run(t, t, id)
+    if (r.changes === 0) throw new Error('Categoria não encontrada.')
+    auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'CATEGORIA_EXCLUIDA', detalhe: id })
+  }
+
+  return { listar, porCodigo, salvar, excluir, listarCategorias, salvarCategoria, excluirCategoria }
+}

@@ -4,6 +4,7 @@ import { CANAIS } from '../shared/ipc'
 import { criarAuth } from './servicos/auth'
 import { lerConfig, type Relogio } from './servicos/base'
 import { criarAtualizacao, type Atualizacao } from './servicos/atualizacao'
+import { criarProdutos } from './servicos/produtos'
 import { configuracaoInicial, precisaConfiguracaoInicial } from './servicos/setup'
 
 export type Handlers = { [K in Canal]: (...args: Canais[K]['args']) => Canais[K]['ret'] }
@@ -16,6 +17,7 @@ const texto = (v: unknown, nome: string): string => {
 /** Toda a lógica que a tela pode pedir. Funções puras sobre o banco: testáveis sem abrir janela. */
 export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => new Date(), atualizacao: Atualizacao = criarAtualizacao(null)): Handlers {
   const auth = criarAuth(db, agora)
+  const produtos = criarProdutos(db, auth, agora)
   return {
     'app:estado': (): EstadoApp => {
       const empresa = db.prepare('SELECT fantasia, razao, cnpj FROM empresa LIMIT 1').get() as EstadoApp['empresa'] | undefined
@@ -36,6 +38,13 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'login:entrar': (usuarioId, pin) => auth.entrar(texto(usuarioId, 'usuarioId'), texto(pin, 'pin')),
     'sessao:atual': (token) => auth.sessaoAtual(texto(token, 'token')),
     'sessao:sair': (token) => auth.sair(texto(token, 'token')),
+    'produtos:listar': (token, filtro) => produtos.listar(texto(token, 'token'), filtro ?? {}),
+    'produtos:salvar': (token, dados) => produtos.salvar(texto(token, 'token'), dados),
+    'produtos:excluir': (token, id) => produtos.excluir(texto(token, 'token'), texto(id, 'id')),
+    'produtos:por-codigo': (token, codigo) => produtos.porCodigo(texto(token, 'token'), texto(codigo, 'codigo')),
+    'categorias:listar': (token) => produtos.listarCategorias(texto(token, 'token')),
+    'categorias:salvar': (token, dados) => produtos.salvarCategoria(texto(token, 'token'), dados),
+    'categorias:excluir': (token, id) => produtos.excluirCategoria(texto(token, 'token'), texto(id, 'id')),
     'atualizacao:estado': () => atualizacao.estado(),
     // Reiniciar o programa só com alguém logado: evita que qualquer coisa derrube o caixa.
     'atualizacao:instalar': (token) => (auth.sessaoAtual(texto(token, 'token')) ? atualizacao.instalar() : false),

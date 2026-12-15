@@ -1,3 +1,4 @@
+import { semearCategorias } from './produtos'
 import type { Banco } from '../db/banco'
 import { transacao } from '../db/banco'
 import { cnpjValido, formatarCnpj, formatarCep, soDigitos } from '../../core/documentos'
@@ -65,5 +66,6 @@ export function configuracaoInicial(db: Banco, agora: Relogio, d: DadosConfigura
     ).run(adminId, d.adminNome.trim(), hashPin(d.adminPin), t, t)
     auditar(db, agora, { usuarioId: adminId, lojaId, terminalId, acao: 'SETUP_INICIAL', detalhe: `Empresa ${e.fantasia.trim()}` })
   })
+  semearCategorias(db, agora)
   return { ok: true }
 }

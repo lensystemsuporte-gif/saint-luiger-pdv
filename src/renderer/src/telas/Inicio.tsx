@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PERMISSOES } from '../../../shared/permissoes'
 import type { EstadoApp, EstadoAtualizacao, SessaoInfo } from '../../../shared/ipc'
-import { Avatar } from '../componentes/Avatar'
-import { Logo } from '../componentes/Logo'
+import { Cabecalho, type Tela } from '../componentes/Cabecalho'
 
 const PROXIMAS = [
   'Produtos e código de barras',
@@ -10,10 +9,10 @@ const PROXIMAS = [
   'Caixa: abertura, sangria e fechamento',
   'Estoque por loja e alertas',
   'Financeiro e relatórios',
-  'Nota fiscal (NFC-e)',
+  'Fechamento do dia, semana e mês (impresso)',
 ]
 
-export function Inicio({ sessao, estado, aoSair }: { sessao: SessaoInfo; estado: EstadoApp; aoSair: () => void }) {
+export function Inicio({ sessao, estado, aoSair, aoNavegar }: { sessao: SessaoInfo; estado: EstadoApp; aoSair: () => void; aoNavegar: (t: Tela) => void }) {
   const u = sessao.usuario
   const grupos = [...new Set(PERMISSOES.map((p) => p[0]))]
   const [atualizacao, setAtualizacao] = useState<EstadoAtualizacao>({ situacao: 'inativa' })
@@ -25,16 +24,7 @@ export function Inicio({ sessao, estado, aoSair }: { sessao: SessaoInfo; estado:
   }, [])
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-4 bg-marinho px-6 py-3 text-white">
-        <Logo className="h-12 w-12" />
-        <b className="text-lg">Saint Luiger</b>
-        <span className="text-sm text-white/70">{estado.loja ? `Loja ${estado.loja.codigo} · ${estado.loja.nome}` : ''}</span>
-        <span className="ml-auto flex items-center gap-3">
-          <Avatar nome={u.nome} cor={u.cor} />
-          <span className="text-sm leading-tight"><b className="block">{u.nome}</b><small className="text-white/70">{u.perfilNome}</small></span>
-          <button type="button" onClick={aoSair} className="ml-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20">Sair</button>
-        </span>
-      </header>
+      <Cabecalho sessao={sessao} estado={estado} tela="inicio" aoNavegar={aoNavegar} aoSair={aoSair} />
       {atualizacao.situacao === 'baixando' && (
         <div className="bg-turquesa/15 px-6 py-2 text-sm text-marinho">Baixando a versão {atualizacao.versaoNova} ({atualizacao.percentual ?? 0}%). Você pode continuar trabalhando.</div>
       )}

@@ -1,0 +1,320 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { formatarReais, lerReais } from '../../../core/dinheiro'
+import { conferirPagamento, FORMAS, formatarQuantidade, lerQuantidade, somaItens, totalItem, type FormaPagamento } from '../../../core/vendas'
+import type { CaixaSessao, CategoriaLinha, ProdutoLinha, ResultadoFechamento, ResumoCaixa, SessaoInfo, VendaResultado } from '../../../shared/ipc'
+import { mensagemDe, uuid } from '../util'
+
+const entrada = 'h-12 w-full rounded-lg border border-linha bg-white px-3 text-lg outline-none focus:border-marinho'
+const NOTAS = [200, 500, 1000, 2000, 5000, 10000]
+
+interface Linha { produto: ProdutoLinha; qtdMilli: number }
+
+function Janela({ titulo, aoFechar, children, largura = 'max-w-lg' }: { titulo: string; aoFechar: () => void; children: React.ReactNode; largura?: string }) {
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => e.key === 'Escape' && aoFechar()
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  }, [aoFechar])
+  return (
+    <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-10 flex items-start justify-center overflow-auto bg-marinho-esc/50 p-6">
+      <div className={`w-full ${largura} rounded-2xl bg-white p-6 shadow-xl`}>
+        <div className="mb-4 flex items-center"><h2 className="text-xl font-bold">{titulo}</h2><button type="button" onClick={aoFechar} aria-label="Fechar" className="ml-auto h-9 w-9 rounded-lg text-xl hover:bg-fundo">×</button></div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function Pdv({ sessao }: { sessao: SessaoInfo }) {
+  const token = sessao.token
+  const [caixa, setCaixa] = useState<CaixaSessao | null | undefined>(undefined)
+  const [produtos, setProdutos] = useState<ProdutoLinha[]>([])
+  const [categorias, setCategorias] = useState<CategoriaLinha[]>([])
+  const [categoriaId, setCategoriaId] = useState('')
+  const [linhas, setLinhas] = useState<Linha[]>([])
+  const [selecionada, setSelecionada] = useState<number>(-1)
+  const [leitura, setLeitura] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [janela, setJanela] = useState<null | 'pagar' | 'quantidade' | 'peso' | 'fechar'>(null)
+  const [pesando, setPesando] = useState<ProdutoLinha | null>(null)
+  const [concluida, setConcluida] = useState<VendaResultado | null>(null)
+  const campo = useRef<HTMLInputElement>(null)
+
+  const carregar = useCallback(async () => {
+    const [c, p, cat] = await Promise.all([
+      window.api.invoke('caixa:atual', token),
+      window.api.invoke('produtos:listar', token, {}),
+      window.api.invoke('categorias:listar', token),
+    ])
+    setCaixa(c)
+    setProdutos(p)
+    setCategorias(cat)
+  }, [token])
+  useEffect(() => { void carregar() }, [carregar])
+  useEffect(() => { if (!janela && !concluida) campo.current?.focus() }, [janela, concluida, caixa, linhas])
+
+  const total = somaItens(linhas.map((l) => ({ precoCentavos: l.produto.precoCentavos, qtdMilli: l.qtdMilli })))
+
+  const adicionar = useCallback((p: ProdutoLinha, qtdMilli: number) => {
+    setAviso('')
+    setLinhas((atual) => {
+      const i = atual.findIndex((l) => l.produto.id === p.id)
+      if (i >= 0 && p.unidade === 'UN') {
+        const nova = atual.map((l, k) => (k === i ? { ...l, qtdMilli: Math.min(l.qtdMilli + qtdMilli, 999_000) } : l))
+        setSelecionada(i)
+        return nova
+      }
+      setSelecionada(atual.length)
+      return [...atual, { produto: p, qtdMilli }]
+    })
+  }, [])
+
+  const tocarProduto = (p: ProdutoLinha) => { if (p.unidade === 'KG') { setPesando(p); setJanela('peso') } else adicionar(p, 1000) }
+
+  /** Campo do leitor: "7891995000101" soma 1; "3*7891995000101" soma 3; texto filtra a grade. */
+  const aoLer = () => {
+    const t = leitura.trim()
+    if (!t) return
+    const m = /^(\d{1,3})\*(\d{3,14})$/.exec(t)
+    const codigo = m ? m[2] : /^\d{3,14}$/.test(t) ? t : null
+    if (!codigo) return
+    const p = produtos.find((x) => x.codigos.includes(codigo))
+    setLeitura('')
+    if (!p) { setAviso(`Código ${codigo} não encontrado.`); return }
+    if (p.unidade === 'KG') { setPesando(p); setJanela('peso'); return }
+    adicionar(p, m ? Number(m[1]) * 1000 : 1000)
+  }
+
+  const limpar = useCallback(() => { setLinhas([]); setSelecionada(-1); setAviso('') }, [])
+
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (!caixa || janela || concluida) return
+      if (e.key === 'F1') { e.preventDefault(); limpar() }
+      else if (e.key === 'F2') { e.preventDefault(); if (linhas.length) setJanela('quantidade') }
+      else if (e.key === 'F3') { e.preventDefault(); if (linhas.length) setJanela('pagar') }
+    }
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  }, [caixa, janela, concluida, linhas.length, limpar])
+
+  const grade = useMemo(() => produtos.filter((p) => !categoriaId || p.categoriaId === categoriaId).filter((p) => {
+    const n = leitura.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+    return !n || /^\d/.test(n) || p.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(n)
+  }), [produtos, categoriaId, leitura])
+
+  if (caixa === undefined) return <div className="flex h-full items-center justify-center text-suave">Carregando…</div>
+  if (caixa === null) return <AbrirCaixa sessao={sessao} aoAbrir={(c) => setCaixa(c)} />
+
+  return (
+    <div className="grid h-full grid-cols-[minmax(0,1fr)_26rem] gap-4 overflow-hidden p-4 max-[1100px]:grid-cols-[minmax(0,1fr)_22rem]">
+      <section className="flex min-h-0 flex-col gap-3">
+        <input ref={campo} value={leitura} onChange={(e) => setLeitura(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && aoLer()} placeholder="Bipe o código ou digite o nome  ·  3*código soma 3" aria-label="Leitor de código de barras" className={entrada} />
+        {aviso && <p role="alert" className="rounded-lg bg-vermelho/10 px-4 py-2 font-semibold text-vermelho">{aviso}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setCategoriaId('')} className={`h-11 rounded-full px-5 font-semibold ${!categoriaId ? 'bg-marinho text-white' : 'bg-white ring-1 ring-linha'}`}>Todos</button>
+          {categorias.map((c) => <button key={c.id} type="button" onClick={() => setCategoriaId(c.id)} className={`h-11 rounded-full px-5 font-semibold ${categoriaId === c.id ? 'bg-marinho text-white' : 'bg-white ring-1 ring-linha'}`}>{c.nome}</button>)}
+        </div>
+        <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3 overflow-auto pb-2">
+          {grade.map((p) => (
+            <button key={p.id} type="button" onClick={() => tocarProduto(p)} className="flex min-h-24 flex-col justify-between rounded-xl bg-white p-3 text-left ring-1 ring-linha hover:ring-2 hover:ring-marinho active:scale-[0.98]">
+              <span className="font-semibold leading-tight">{p.nome}</span>
+              <span className="text-lg font-bold text-vermelho tabular-nums">{formatarReais(p.precoCentavos)}{p.unidade === 'KG' ? '/kg' : ''}</span>
+            </button>
+          ))}
+          {grade.length === 0 && <p className="col-span-full py-10 text-center text-suave">Nenhum produto. Cadastre em <b>Produtos</b>.</p>}
+        </div>
+      </section>
+
+      <aside className="flex min-h-0 flex-col rounded-2xl bg-white ring-1 ring-linha">
+        <div className="flex items-center justify-between border-b border-linha px-4 py-3 text-sm text-suave"><span>Caixa nº {caixa.numero}</span><span>{linhas.length} item(ns)</span></div>
+        <ul className="min-h-0 flex-1 overflow-auto">
+          {linhas.map((l, i) => (
+            <li key={l.produto.id} onClick={() => setSelecionada(i)} className={`cursor-pointer border-b border-linha px-4 py-3 ${selecionada === i ? 'bg-turquesa/10' : ''}`}>
+              <div className="flex justify-between gap-2"><b className="leading-tight">{l.produto.nome}</b><b className="tabular-nums">{formatarReais(totalItem(l.produto.precoCentavos, l.qtdMilli))}</b></div>
+              <div className="mt-1 flex items-center justify-between text-sm text-suave">
+                <span>{formatarQuantidade(l.qtdMilli, l.produto.unidade)} × {formatarReais(l.produto.precoCentavos)}</span>
+                <button type="button" onClick={(e) => { e.stopPropagation(); setLinhas((x) => x.filter((_, k) => k !== i)); setSelecionada(-1) }} className="rounded px-2 text-vermelho hover:bg-fundo">remover</button>
+              </div>
+            </li>
+          ))}
+          {linhas.length === 0 && <li className="px-4 py-10 text-center text-suave">Nenhum item. Bipe ou toque num produto.</li>}
+        </ul>
+        <div className="space-y-3 border-t border-linha p-4">
+          <div className="flex items-end justify-between rounded-xl bg-marinho px-4 py-3 text-white"><span>Total</span><b className="text-4xl tabular-nums">{formatarReais(total)}</b></div>
+          <div className="grid grid-cols-3 gap-2 text-sm font-semibold">
+            <button type="button" onClick={limpar} disabled={!linhas.length} className="h-12 rounded-lg ring-1 ring-linha hover:bg-fundo disabled:opacity-40">F1 Limpar</button>
+            <button type="button" onClick={() => setJanela('quantidade')} disabled={!linhas.length} className="h-12 rounded-lg ring-1 ring-linha hover:bg-fundo disabled:opacity-40">F2 Qtd.</button>
+            <button type="button" onClick={() => setJanela('pagar')} disabled={!linhas.length} className="h-12 rounded-lg bg-vermelho text-white hover:opacity-90 disabled:opacity-40">F3 Pagar</button>
+          </div>
+          {sessao.permissoes.includes('caixa.fechar') && <button type="button" onClick={() => setJanela('fechar')} className="h-10 w-full rounded-lg text-sm font-semibold text-suave ring-1 ring-linha hover:bg-fundo">Fechar caixa</button>}
+        </div>
+      </aside>
+
+      {janela === 'peso' && pesando && <Quantidade titulo={`Peso — ${pesando.nome}`} unidade="KG" aoFechar={() => { setJanela(null); setPesando(null) }} aoConfirmar={(q) => { adicionar(pesando, q); setJanela(null); setPesando(null) }} />}
+      {janela === 'quantidade' && linhas.length > 0 && (() => {
+        const i = selecionada >= 0 ? selecionada : linhas.length - 1
+        const l = linhas[i]
+        return <Quantidade titulo={`Quantidade — ${l.produto.nome}`} unidade={l.produto.unidade} aoFechar={() => setJanela(null)} aoConfirmar={(q) => { setLinhas((x) => x.map((y, k) => (k === i ? { ...y, qtdMilli: q } : y))); setJanela(null) }} />
+      })()}
+      {janela === 'pagar' && <Pagamento total={total} aoFechar={() => setJanela(null)} token={token} linhas={linhas} aoConcluir={(r) => { setJanela(null); setConcluida(r); limpar() }} />}
+      {janela === 'fechar' && <FecharCaixa token={token} aoFechar={() => setJanela(null)} aoFechado={() => { setJanela(null); setCaixa(null); limpar() }} />}
+      {concluida && <VendaConcluida r={concluida} aoFechar={() => setConcluida(null)} />}
+    </div>
+  )
+}
+
+function Quantidade({ titulo, unidade, aoFechar, aoConfirmar }: { titulo: string; unidade: 'UN' | 'KG'; aoFechar: () => void; aoConfirmar: (qtdMilli: number) => void }) {
+  const [t, setT] = useState('')
+  const q = lerQuantidade(t, unidade)
+  return (
+    <Janela titulo={titulo} aoFechar={aoFechar}>
+      <form onSubmit={(e) => { e.preventDefault(); if (q) aoConfirmar(q) }}>
+        <input autoFocus value={t} onChange={(e) => setT(e.target.value)} inputMode="decimal" aria-label={unidade === 'KG' ? 'Peso' : 'Quantidade'} placeholder={unidade === 'KG' ? 'Ex.: 0,350 ou 350 (gramas)' : 'Ex.: 3'} className={entrada} />
+        <p className="mt-2 h-5 text-sm text-suave">{q ? `= ${formatarQuantidade(q, unidade)}` : t ? 'Valor inválido.' : ''}</p>
+        <button type="submit" disabled={!q} className="mt-4 h-12 w-full rounded-lg bg-marinho font-bold text-white disabled:opacity-40">Confirmar</button>
+      </form>
+    </Janela>
+  )
+}
+
+function Pagamento({ total, token, linhas, aoFechar, aoConcluir }: { total: number; token: string; linhas: Linha[]; aoFechar: () => void; aoConcluir: (r: VendaResultado) => void }) {
+  const [pagos, setPagos] = useState<{ forma: FormaPagamento; valorCentavos: number }[]>([])
+  const [forma, setForma] = useState<FormaPagamento>('dinheiro')
+  const [valor, setValor] = useState('')
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const idVenda = useRef(uuid()) // o mesmo id em toda tentativa: reenviar nunca duplica a venda
+  const recebido = pagos.reduce((t, p) => t + p.valorCentavos, 0)
+  const conf = conferirPagamento(total, pagos)
+  const falta = Math.max(0, total - recebido)
+  const troco = conf.ok ? conf.troco : 0
+
+  const adicionar = (centavos?: number) => {
+    const v = centavos ?? (valor.trim() === '' ? falta : lerReais(valor))
+    if (!v || v <= 0) { setErro('Informe um valor válido.'); return }
+    setErro('')
+    setPagos((x) => [...x, { forma, valorCentavos: v }])
+    setValor('')
+  }
+
+  const finalizar = async () => {
+    setEnviando(true)
+    try {
+      const r = await window.api.invoke('vendas:registrar', token, { id: idVenda.current, itens: linhas.map((l) => ({ produtoId: l.produto.id, qtdMilli: l.qtdMilli })), pagamentos: pagos })
+      aoConcluir(r)
+    } catch (e) {
+      setErro(mensagemDe(e))
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Janela titulo="Pagamento" aoFechar={aoFechar} largura="max-w-xl">
+      <div className="mb-4 flex items-end justify-between rounded-xl bg-marinho px-4 py-3 text-white"><span>Total a pagar</span><b className="text-4xl tabular-nums">{formatarReais(total)}</b></div>
+      <div className="grid grid-cols-2 gap-2">
+        {FORMAS.map((f) => <button key={f.id} type="button" onClick={() => setForma(f.id)} aria-pressed={forma === f.id} className={`h-12 rounded-lg font-semibold ${forma === f.id ? 'bg-marinho text-white' : 'ring-1 ring-linha hover:bg-fundo'}`}>{f.nome}</button>)}
+      </div>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); adicionar() }}>
+        <input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" aria-label="Valor recebido" placeholder={falta > 0 ? `Vazio = ${formatarReais(falta)}` : 'Valor'} className={entrada} />
+        <button type="submit" className="h-12 shrink-0 rounded-lg px-5 font-bold text-marinho ring-1 ring-linha hover:bg-fundo">Adicionar</button>
+      </form>
+      {forma === 'dinheiro' && <div className="mt-2 flex flex-wrap gap-2">{NOTAS.map((n) => <button key={n} type="button" onClick={() => adicionar(n)} className="h-10 rounded-lg px-3 text-sm font-semibold ring-1 ring-linha hover:bg-fundo">{formatarReais(n)}</button>)}</div>}
+      <ul className="mt-4 space-y-1 text-sm">
+        {pagos.map((p, i) => <li key={i} className="flex items-center justify-between rounded-lg bg-fundo px-3 py-2"><span>{FORMAS.find((f) => f.id === p.forma)?.nome}</span><span className="flex items-center gap-3 tabular-nums"><b>{formatarReais(p.valorCentavos)}</b><button type="button" aria-label="Remover pagamento" onClick={() => setPagos((x) => x.filter((_, k) => k !== i))} className="text-vermelho">×</button></span></li>)}
+      </ul>
+      <div className="mt-4 grid grid-cols-2 gap-3 text-center">
+        <div className="rounded-xl p-3 ring-1 ring-linha"><div className="text-sm text-suave">Falta receber</div><b className={`text-3xl tabular-nums ${falta > 0 ? 'text-vermelho' : ''}`}>{formatarReais(falta)}</b></div>
+        <div className="rounded-xl p-3 ring-1 ring-linha"><div className="text-sm text-suave">Troco</div><b className="text-3xl tabular-nums text-emerald-700">{formatarReais(troco)}</b></div>
+      </div>
+      {(erro || (!conf.ok && pagos.length > 0 && falta === 0)) && <p role="alert" className="mt-3 text-sm font-medium text-vermelho">{erro || (!conf.ok ? conf.erro : '')}</p>}
+      <button type="button" disabled={!conf.ok || enviando} onClick={() => void finalizar()} className="mt-4 h-14 w-full rounded-lg bg-vermelho text-lg font-bold text-white disabled:opacity-40">{enviando ? 'Gravando…' : 'Finalizar venda'}</button>
+    </Janela>
+  )
+}
+
+function VendaConcluida({ r, aoFechar }: { r: VendaResultado; aoFechar: () => void }) {
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') aoFechar() }
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  }, [aoFechar])
+  return (
+    <div role="dialog" aria-label="Venda concluída" className="fixed inset-0 z-20 flex items-center justify-center bg-marinho-esc/60 p-6">
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-xl">
+        <div className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Venda nº {r.numero} concluída</div>
+        <div className="mt-4 text-sm text-suave">Total</div><b className="text-4xl tabular-nums">{formatarReais(r.totalCentavos)}</b>
+        <div className="mt-4 text-sm text-suave">Troco</div><b className="text-6xl tabular-nums text-emerald-700">{formatarReais(r.trocoCentavos)}</b>
+        <button type="button" autoFocus onClick={aoFechar} className="mt-8 h-14 w-full rounded-lg bg-marinho text-lg font-bold text-white">Nova venda (Enter)</button>
+      </div>
+    </div>
+  )
+}
+
+function AbrirCaixa({ sessao, aoAbrir }: { sessao: SessaoInfo; aoAbrir: (c: CaixaSessao) => void }) {
+  const [v, setV] = useState('')
+  const [erro, setErro] = useState('')
+  const pode = sessao.permissoes.includes('caixa.abrir')
+  const valor = v.trim() === '' ? 0 : lerReais(v)
+  const abrir = async () => {
+    if (valor === null) { setErro('Valor inválido.'); return }
+    try { aoAbrir(await window.api.invoke('caixa:abrir', sessao.token, valor)) } catch (e) { setErro(mensagemDe(e)) }
+  }
+  return (
+    <div className="flex h-full items-center justify-center p-6">
+      <form onSubmit={(e) => { e.preventDefault(); void abrir() }} className="w-full max-w-sm rounded-2xl bg-white p-8 ring-1 ring-linha">
+        <h1 className="text-2xl font-bold">Caixa fechado</h1>
+        {pode ? (
+          <>
+            <p className="mt-1 text-suave">Informe o dinheiro que está na gaveta para começar.</p>
+            <label className="mt-5 block text-sm font-semibold" htmlFor="inicial">Valor inicial (R$)</label>
+            <input id="inicial" autoFocus value={v} onChange={(e) => setV(e.target.value)} inputMode="decimal" placeholder="0,00" className={`${entrada} mt-1`} />
+            {erro && <p role="alert" className="mt-2 text-sm font-medium text-vermelho">{erro}</p>}
+            <button type="submit" className="mt-5 h-12 w-full rounded-lg bg-marinho font-bold text-white">Abrir caixa</button>
+          </>
+        ) : <p className="mt-2 text-suave">Peça a um gerente para abrir o caixa.</p>}
+      </form>
+    </div>
+  )
+}
+
+function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: () => void; aoFechado: () => void }) {
+  const [r, setR] = useState<ResumoCaixa | null>(null)
+  const [contado, setContado] = useState('')
+  const [erro, setErro] = useState('')
+  const [feito, setFeito] = useState<ResultadoFechamento | null>(null)
+  useEffect(() => { void window.api.invoke('caixa:resumo', token).then(setR) }, [token])
+  const valor = lerReais(contado)
+  const fechar = async () => {
+    if (valor === null) { setErro('Informe o dinheiro contado.'); return }
+    try { setFeito(await window.api.invoke('caixa:fechar', token, valor)) } catch (e) { setErro(mensagemDe(e)) }
+  }
+  if (feito) {
+    const d = feito.diferencaCentavos
+    return (
+      <Janela titulo={`Caixa nº ${feito.numero} fechado`} aoFechar={aoFechado}>
+        <p className="text-sm text-suave">Dinheiro esperado {formatarReais(feito.resumo.esperadoDinheiroCentavos)} · contado {formatarReais(feito.contadoCentavos)}</p>
+        <p className={`mt-3 text-3xl font-bold ${d === 0 ? 'text-emerald-700' : 'text-vermelho'}`}>{d === 0 ? 'Caixa batendo' : d > 0 ? `Sobra de ${formatarReais(d)}` : `Falta de ${formatarReais(-d)}`}</p>
+        <button type="button" onClick={aoFechado} className="mt-6 h-12 w-full rounded-lg bg-marinho font-bold text-white">Concluir</button>
+      </Janela>
+    )
+  }
+  return (
+    <Janela titulo="Fechar caixa" aoFechar={aoFechar}>
+      {r && (
+        <dl className="space-y-1 text-sm">
+          <div className="flex justify-between"><dt>Vendas</dt><dd><b>{r.vendas}</b> · {formatarReais(r.totalVendidoCentavos)}</dd></div>
+          {FORMAS.map((f) => <div key={f.id} className="flex justify-between text-suave"><dt>{f.nome}</dt><dd className="tabular-nums">{formatarReais(r.porForma[f.id] ?? 0)}</dd></div>)}
+          <div className="flex justify-between"><dt>Dinheiro inicial</dt><dd className="tabular-nums">{formatarReais(r.sessao.valorInicialCentavos)}</dd></div>
+        </dl>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); void fechar() }} className="mt-4">
+        <label htmlFor="contado" className="block text-sm font-semibold">Dinheiro contado na gaveta (R$)</label>
+        <input id="contado" autoFocus value={contado} onChange={(e) => setContado(e.target.value)} inputMode="decimal" placeholder="0,00" className={`${entrada} mt-1`} />
+        <p className="mt-1 text-xs text-suave">Conte primeiro; o sistema só mostra a diferença depois.</p>
+        {erro && <p role="alert" className="mt-2 text-sm font-medium text-vermelho">{erro}</p>}
+        <button type="submit" className="mt-4 h-12 w-full rounded-lg bg-vermelho font-bold text-white">Fechar caixa</button>
+      </form>
+    </Janela>
+  )
+}

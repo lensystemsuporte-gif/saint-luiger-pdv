@@ -83,6 +83,44 @@ export interface FiltroProdutos {
 
 export type ResultadoSalvar = { ok: true; id: string } | { ok: false; erros: Record<string, string> }
 
+export interface CaixaSessao {
+  id: string
+  numero: number
+  abertaEm: string
+  valorInicialCentavos: number
+  operadorNome: string
+}
+
+export interface ResumoCaixa {
+  sessao: CaixaSessao
+  vendas: number
+  totalVendidoCentavos: number
+  porForma: Record<string, number>
+  esperadoDinheiroCentavos: number
+}
+
+export interface ResultadoFechamento {
+  numero: number
+  resumo: ResumoCaixa
+  contadoCentavos: number
+  diferencaCentavos: number
+}
+
+export interface VendaEntrada {
+  /** Gerado pela tela (UUID). Reenviar a mesma venda nunca duplica. */
+  id: string
+  itens: { produtoId: string; qtdMilli: number }[]
+  pagamentos: { forma: 'dinheiro' | 'pix' | 'cartao_debito' | 'cartao_credito'; valorCentavos: number }[]
+}
+
+export interface VendaResultado {
+  id: string
+  numero: number
+  totalCentavos: number
+  trocoCentavos: number
+  repetida: boolean
+}
+
 export interface DadosConfiguracaoInicial {
   empresa: {
     razao: string
@@ -123,6 +161,11 @@ export interface Canais {
   'categorias:listar': { args: [token: string]; ret: CategoriaLinha[] }
   'categorias:salvar': { args: [token: string, dados: { id?: string; nome: string; precoPadraoCentavos: number | null }]; ret: ResultadoSalvar }
   'categorias:excluir': { args: [token: string, id: string]; ret: void }
+  'caixa:atual': { args: [token: string]; ret: CaixaSessao | null }
+  'caixa:abrir': { args: [token: string, valorInicialCentavos: number]; ret: CaixaSessao }
+  'caixa:resumo': { args: [token: string]; ret: ResumoCaixa | null }
+  'caixa:fechar': { args: [token: string, contadoCentavos: number]; ret: ResultadoFechamento }
+  'vendas:registrar': { args: [token: string, venda: VendaEntrada]; ret: VendaResultado }
   'atualizacao:estado': { args: []; ret: EstadoAtualizacao }
   'atualizacao:instalar': { args: [token: string]; ret: boolean }
 }
@@ -143,6 +186,11 @@ export const CANAIS: readonly Canal[] = [
   'categorias:listar',
   'categorias:salvar',
   'categorias:excluir',
+  'caixa:atual',
+  'caixa:abrir',
+  'caixa:resumo',
+  'caixa:fechar',
+  'vendas:registrar',
   'atualizacao:estado',
   'atualizacao:instalar',
 ]

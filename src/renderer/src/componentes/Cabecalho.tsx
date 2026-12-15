@@ -2,10 +2,11 @@ import type { EstadoApp, SessaoInfo } from '../../../shared/ipc'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
 
-export type Tela = 'inicio' | 'produtos'
+export type Tela = 'inicio' | 'pdv' | 'produtos'
 
 const MENU: { tela: Tela; rotulo: string; permissao?: string }[] = [
   { tela: 'inicio', rotulo: 'Início' },
+  { tela: 'pdv', rotulo: 'PDV', permissao: 'pdv.vender' },
   { tela: 'produtos', rotulo: 'Produtos', permissao: 'produtos.ver' },
 ]
 

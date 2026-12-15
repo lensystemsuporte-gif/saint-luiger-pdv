@@ -2,7 +2,7 @@ import type { Banco } from '../db/banco'
 import { transacao } from '../db/banco'
 import type { CategoriaLinha, FiltroProdutos, ProdutoDados, ProdutoLinha, ResultadoSalvar } from '../../shared/ipc'
 import type { Auth } from './auth'
-import { auditar, lerConfig, gravarConfig, novoId, type Relogio } from './base'
+import { auditar, ErroNegocio, lerConfig, gravarConfig, novoId, type Relogio } from './base'
 
 /** Linhas de preço das plaquinhas da loja. O preço padrão já vem preenchido ao criar um produto da categoria. */
 export const CATEGORIAS_PADRAO: { nome: string; preco: number }[] = [
@@ -137,7 +137,7 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
         const atual = db.prepare('SELECT preco_centavos FROM produtos WHERE id = ? AND excluido_em IS NULL').get(d.id) as { preco_centavos: number } | undefined
         if (!atual) return { ok: false as const, erros: { geral: 'Produto não encontrado.' } }
         const mudouPreco = atual.preco_centavos !== d.precoCentavos
-        if (mudouPreco && !s.permissoes.includes('produtos.preco')) throw new Error('Sem permissão para alterar o preço de venda.')
+        if (mudouPreco && !s.permissoes.includes('produtos.preco')) throw new ErroNegocio('Sem permissão para alterar o preço de venda.')
         db.prepare(
           `UPDATE produtos SET nome=?, categoria_id=?, unidade=?, preco_centavos=?, custo_centavos=?, fornecedor=?, ativo=?,
                   atualizado_em=?, versao=versao+1 WHERE id=?`,
@@ -175,7 +175,7 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
     const s = auth.exigirPermissao(token, 'produtos.editar')
     transacao(db, () => {
       const p = db.prepare('SELECT nome FROM produtos WHERE id = ? AND excluido_em IS NULL').get(id) as { nome: string } | undefined
-      if (!p) throw new Error('Produto não encontrado.')
+      if (!p) throw new ErroNegocio('Produto não encontrado.')
       const t = hoje()
       db.prepare('UPDATE produtos SET excluido_em=?, ativo=0, atualizado_em=?, versao=versao+1 WHERE id=?').run(t, t, id)
       db.prepare('DELETE FROM produto_codigos_barras WHERE produto_id = ?').run(id)
@@ -220,10 +220,10 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
   function excluirCategoria(token: string, id: string): void {
     const s = auth.exigirPermissao(token, 'produtos.editar')
     const usados = (db.prepare('SELECT COUNT(*) AS n FROM produtos WHERE categoria_id = ? AND excluido_em IS NULL').get(id) as { n: number }).n
-    if (usados > 0) throw new Error(`Esta categoria tem ${usados} produto(s). Mude-os de categoria antes de excluir.`)
+    if (usados > 0) throw new ErroNegocio(`Esta categoria tem ${usados} produto(s). Mude-os de categoria antes de excluir.`)
     const t = hoje()
     const r = db.prepare('UPDATE categorias SET excluido_em=?, atualizado_em=?, versao=versao+1 WHERE id=? AND excluido_em IS NULL').run(t, t, id)
-    if (r.changes === 0) throw new Error('Categoria não encontrada.')
+    if (r.changes === 0) throw new ErroNegocio('Categoria não encontrada.')
     auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'CATEGORIA_EXCLUIDA', detalhe: id })
   }
 

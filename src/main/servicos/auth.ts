@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import type { Banco } from '../db/banco'
 import { verificarPin } from '../../core/pin'
 import type { LojaResumo, ResultadoLogin, SessaoInfo, UsuarioLogin } from '../../shared/ipc'
-import { auditar, lerConfig, type Relogio } from './base'
+import { auditar, lerConfig, type Relogio, ErroNegocio } from './base'
 import { permissoesDoUsuario } from './permissoes'
 
 export const TENTATIVAS_ATE_BLOQUEAR = 5
@@ -145,8 +145,8 @@ export function criarAuth(db: Banco, agora: Relogio = () => new Date()) {
   /** Para as telas que exigem permissão: lança erro se a sessão for inválida ou não tiver a permissão. */
   function exigirPermissao(token: string, permissao: string): SessaoInfo {
     const s = sessaoAtual(token)
-    if (!s) throw new Error('Sessão expirada. Entre novamente.')
-    if (!s.permissoes.includes(permissao)) throw new Error('Sem permissão para esta operação.')
+    if (!s) throw new ErroNegocio('Sessão expirada. Entre novamente.')
+    if (!s.permissoes.includes(permissao)) throw new ErroNegocio('Sem permissão para esta operação.')
     return s
   }
 

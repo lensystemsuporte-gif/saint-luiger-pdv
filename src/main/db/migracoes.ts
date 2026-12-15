@@ -189,6 +189,72 @@ CREATE TABLE produto_precos_historico (
 CREATE INDEX idx_historico_produto ON produto_precos_historico(produto_id);
 `,
   },
+  {
+    versao: 3,
+    nome: 'caixa e vendas: sessões de caixa, vendas, itens e pagamentos',
+    sql: `
+CREATE TABLE caixa_sessoes (
+  id TEXT PRIMARY KEY,
+  numero INTEGER NOT NULL UNIQUE,
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  terminal_id TEXT NOT NULL REFERENCES terminais(id),
+  operador_id TEXT NOT NULL REFERENCES usuarios(id),
+  aberta_em TEXT NOT NULL,
+  valor_inicial_centavos INTEGER NOT NULL CHECK (valor_inicial_centavos >= 0),
+  fechada_em TEXT,
+  fechada_por TEXT REFERENCES usuarios(id),
+  contado_centavos INTEGER,
+  esperado_centavos INTEGER,
+  diferenca_centavos INTEGER,${BASE}
+);
+-- Um caixa aberto por computador, garantido pelo próprio banco.
+CREATE UNIQUE INDEX ux_caixa_aberto ON caixa_sessoes(terminal_id) WHERE fechada_em IS NULL;
+
+CREATE TABLE vendas (
+  id TEXT PRIMARY KEY,
+  numero INTEGER NOT NULL,
+  caixa_sessao_id TEXT NOT NULL REFERENCES caixa_sessoes(id),
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  terminal_id TEXT NOT NULL REFERENCES terminais(id),
+  operador_id TEXT NOT NULL REFERENCES usuarios(id),
+  criada_em TEXT NOT NULL,
+  subtotal_centavos INTEGER NOT NULL,
+  desconto_centavos INTEGER NOT NULL DEFAULT 0,
+  total_centavos INTEGER NOT NULL CHECK (total_centavos >= 0),
+  troco_centavos INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'concluida' CHECK (status IN ('concluida', 'cancelada')),
+  cancelada_em TEXT,
+  cancelada_por TEXT REFERENCES usuarios(id),
+  motivo_cancelamento TEXT,${BASE},
+  UNIQUE (terminal_id, numero)
+);
+CREATE INDEX idx_vendas_caixa ON vendas(caixa_sessao_id);
+CREATE INDEX idx_vendas_data ON vendas(criada_em);
+
+CREATE TABLE venda_itens (
+  id TEXT PRIMARY KEY,
+  venda_id TEXT NOT NULL REFERENCES vendas(id) ON DELETE CASCADE,
+  produto_id TEXT NOT NULL REFERENCES produtos(id),
+  nome TEXT NOT NULL,
+  unidade TEXT NOT NULL,
+  qtd_milli INTEGER NOT NULL CHECK (qtd_milli > 0),
+  preco_unit_centavos INTEGER NOT NULL,
+  custo_unit_centavos INTEGER NOT NULL DEFAULT 0,
+  total_centavos INTEGER NOT NULL
+);
+CREATE INDEX idx_itens_venda ON venda_itens(venda_id);
+CREATE INDEX idx_itens_produto ON venda_itens(produto_id);
+
+CREATE TABLE venda_pagamentos (
+  id TEXT PRIMARY KEY,
+  venda_id TEXT NOT NULL REFERENCES vendas(id) ON DELETE CASCADE,
+  forma TEXT NOT NULL CHECK (forma IN ('dinheiro', 'pix', 'cartao_debito', 'cartao_credito')),
+  valor_centavos INTEGER NOT NULL CHECK (valor_centavos > 0),
+  recebido_centavos INTEGER NOT NULL CHECK (recebido_centavos > 0)
+);
+CREATE INDEX idx_pagamentos_venda ON venda_pagamentos(venda_id);
+`,
+  },
 ]
 
 export function versaoAtual(db: DatabaseSync): number {

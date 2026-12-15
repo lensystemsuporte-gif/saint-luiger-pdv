@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { Banco } from '../db/banco'
 
+/** Erro que a pessoa pode ler na tela (ex.: "Abra o caixa antes de vender"). Qualquer outro erro vira mensagem genérica. */
+export class ErroNegocio extends Error {}
+
 export type Relogio = () => Date
 
 export const novoId = (): string => randomUUID()

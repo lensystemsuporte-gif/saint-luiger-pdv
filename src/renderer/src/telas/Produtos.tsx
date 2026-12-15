@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatarReais, lerReais, margemPercentual } from '../../../core/dinheiro'
 import type { CategoriaLinha, ProdutoDados, ProdutoLinha, SessaoInfo } from '../../../shared/ipc'
+import { mensagemDe } from '../util'
 
 const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho disabled:bg-fundo disabled:text-suave'
 const centavosParaTexto = (c: number): string => (c / 100).toFixed(2).replace('.', ',')
@@ -187,14 +188,14 @@ function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, t
       if (r.ok) await aoSalvar()
       else setErros(r.erros)
     } catch (x) {
-      setErros({ geral: (x as Error).message })
+      setErros({ geral: mensagemDe(x) })
     } finally {
       setSalvando(false)
     }
   }
 
   const excluir = async () => {
-    try { await window.api.invoke('produtos:excluir', token, f.id!); await aoSalvar() } catch (x) { setErros({ geral: (x as Error).message }) }
+    try { await window.api.invoke('produtos:excluir', token, f.id!); await aoSalvar() } catch (x) { setErros({ geral: mensagemDe(x) }) }
   }
 
   return (
@@ -268,7 +269,7 @@ function GerenciarCategorias({ categorias, token, aoFechar }: { categorias: Cate
     if (r.ok) { setNome(''); setPreco(''); setErro(''); await recarregar() } else setErro(Object.values(r.erros)[0] ?? 'Não foi possível salvar.')
   }
   const excluir = async (id: string) => {
-    try { await window.api.invoke('categorias:excluir', token, id); setErro(''); await recarregar() } catch (x) { setErro((x as Error).message) }
+    try { await window.api.invoke('categorias:excluir', token, id); setErro(''); await recarregar() } catch (x) { setErro(mensagemDe(x)) }
   }
   return (
     <Modal titulo="Categorias" aoFechar={aoFechar}>

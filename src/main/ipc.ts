@@ -2,8 +2,9 @@ import type { Banco } from './db/banco'
 import type { Canais, Canal, EstadoApp } from '../shared/ipc'
 import { CANAIS } from '../shared/ipc'
 import { criarAuth } from './servicos/auth'
-import { lerConfig, type Relogio } from './servicos/base'
+import { ErroNegocio, lerConfig, type Relogio } from './servicos/base'
 import { criarAtualizacao, type Atualizacao } from './servicos/atualizacao'
+import { criarCaixa } from './servicos/caixa'
 import { criarProdutos } from './servicos/produtos'
 import { configuracaoInicial, precisaConfiguracaoInicial } from './servicos/setup'
 
@@ -18,6 +19,7 @@ const texto = (v: unknown, nome: string): string => {
 export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => new Date(), atualizacao: Atualizacao = criarAtualizacao(null)): Handlers {
   const auth = criarAuth(db, agora)
   const produtos = criarProdutos(db, auth, agora)
+  const caixa = criarCaixa(db, auth, agora)
   return {
     'app:estado': (): EstadoApp => {
       const empresa = db.prepare('SELECT fantasia, razao, cnpj FROM empresa LIMIT 1').get() as EstadoApp['empresa'] | undefined
@@ -45,6 +47,11 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'categorias:listar': (token) => produtos.listarCategorias(texto(token, 'token')),
     'categorias:salvar': (token, dados) => produtos.salvarCategoria(texto(token, 'token'), dados),
     'categorias:excluir': (token, id) => produtos.excluirCategoria(texto(token, 'token'), texto(id, 'id')),
+    'caixa:atual': (token) => caixa.atual(texto(token, 'token')),
+    'caixa:abrir': (token, valor) => caixa.abrir(texto(token, 'token'), valor),
+    'caixa:resumo': (token) => caixa.resumo(texto(token, 'token')),
+    'caixa:fechar': (token, contado) => caixa.fechar(texto(token, 'token'), contado),
+    'vendas:registrar': (token, venda) => caixa.registrarVenda(texto(token, 'token'), venda),
     'atualizacao:estado': () => atualizacao.estado(),
     // Reiniciar o programa só com alguém logado: evita que qualquer coisa derrube o caixa.
     'atualizacao:instalar': (token) => (auth.sessaoAtual(texto(token, 'token')) ? atualizacao.instalar() : false),
@@ -62,6 +69,7 @@ export function registrarIpc(ipcMain: IpcMainLike, handlers: Handlers): void {
       try {
         return (handlers[canal] as (...a: unknown[]) => unknown)(...args)
       } catch (erro) {
+        if (erro instanceof ErroNegocio) throw erro
         console.error(`[ipc:${canal}]`, erro)
         throw new Error('Não foi possível concluir a operação. Tente novamente.')
       }

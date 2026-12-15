@@ -10,6 +10,7 @@ import { Funcionarios } from './telas/Funcionarios'
 import { Backup } from './telas/Backup'
 import { Fechamentos } from './telas/Fechamentos'
 import { Financeiro } from './telas/Financeiro'
+import { Lojas } from './telas/Lojas'
 import { Relatorios } from './telas/Relatorios'
 import { Login } from './telas/Login'
 
@@ -43,7 +44,7 @@ export function App() {
   if (!estado) return <div className="flex h-full items-center justify-center text-suave">Carregando…</div>
   if (!estado.configurado) return <Configuracao aoConcluir={() => void carregar()} />
   if (!sessao) return <Login estado={estado} aviso={aviso} aoEntrar={(s) => { setAviso(''); setSessao(s); setTela(s.usuario.perfilId === 'operador' ? 'pdv' : s.usuario.perfilId === 'estoquista' ? 'estoque' : 'inicio') }} />
-  const temGestao = ['produtos.ver', 'estoque.ver', 'caixa.ver', 'relatorios.ver', 'financeiro.ver', 'funcionarios.gerenciar', 'config.gerenciar'].some((p) => sessao.permissoes.includes(p))
+  const temGestao = ['produtos.ver', 'estoque.ver', 'caixa.ver', 'relatorios.ver', 'financeiro.ver', 'funcionarios.gerenciar', 'lojas.gerenciar', 'config.gerenciar'].some((p) => sessao.permissoes.includes(p))
   if (tela === 'pdv' && sessao.permissoes.includes('pdv.vender')) {
     return (
       <div className="flex h-full flex-col">
@@ -58,6 +59,7 @@ export function App() {
     : tela === 'fechamentos' && sessao.permissoes.includes('caixa.ver') ? <Fechamentos sessao={sessao} />
     : tela === 'relatorios' && sessao.permissoes.includes('relatorios.ver') ? <Relatorios sessao={sessao} />
     : tela === 'financeiro' && sessao.permissoes.includes('financeiro.ver') ? <Financeiro sessao={sessao} />
+    : tela === 'lojas' && sessao.permissoes.includes('lojas.gerenciar') ? <Lojas sessao={sessao} />
     : tela === 'backup' && sessao.permissoes.includes('config.gerenciar') ? <Backup sessao={sessao} />
     : tela === 'funcionarios' && sessao.permissoes.includes('funcionarios.gerenciar') ? <Funcionarios sessao={sessao} />
     : <Inicio sessao={sessao} estado={estado} />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { PainelBackup, SaldoEstoque } from '../../../shared/ipc'
+import type { MetaMes, PainelBackup, SaldoEstoque } from '../../../shared/ipc'
 import { horasDesde } from './Backup'
+import { formatarReais } from '../../../core/dinheiro'
 import { PERMISSOES } from '../../../shared/permissoes'
 import type { EstadoApp, EstadoAtualizacao, SessaoInfo } from '../../../shared/ipc'
 
@@ -14,6 +15,10 @@ export function Inicio({ sessao, estado }: { sessao: SessaoInfo; estado: EstadoA
   const [alertas, setAlertas] = useState<SaldoEstoque[]>([])
   useEffect(() => {
     if (sessao.permissoes.includes('estoque.ver')) void window.api.invoke('estoque:saldos', sessao.token).then((l) => setAlertas(l.filter((i) => i.status !== 'ok')))
+  }, [sessao])
+  const [meta, setMeta] = useState<MetaMes | null>(null)
+  useEffect(() => {
+    if (sessao.permissoes.includes('relatorios.ver')) void window.api.invoke('metas:mes', sessao.token).then(setMeta).catch(() => undefined)
   }, [sessao])
   const [backup, setBackup] = useState<PainelBackup | null>(null)
   useEffect(() => {
@@ -42,6 +47,19 @@ export function Inicio({ sessao, estado }: { sessao: SessaoInfo; estado: EstadoA
         <section className="space-y-4">
           <div><h1 className="text-2xl font-bold tracking-tight">Olá, {u.nome.split(' ')[0]}!</h1>
           <p className="mt-1 text-suave">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+          {meta && (() => {
+            const pct = Math.min(100, Math.round((meta.vendidoCentavos / meta.metaCentavos) * 100))
+            const esperado = Math.round((meta.metaCentavos * meta.diaDoMes) / meta.diasNoMes)
+            const emDia = meta.vendidoCentavos >= esperado
+            return (
+              <div className="cartao p-5">
+                <div className="flex items-baseline justify-between"><h2 className="text-[15px] font-bold">Meta do mês · {meta.lojaNome}</h2><b className="text-xl tabular-nums">{pct}%</b></div>
+                <div className="mt-3 h-3 overflow-hidden rounded-full bg-fundo" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da meta do mês"><div className={`h-full rounded-full ${meta.vendidoCentavos >= meta.metaCentavos ? 'bg-ok' : 'bg-turquesa'}`} style={{ width: `${pct}%` }} /></div>
+                <p className="mt-2 text-sm text-suave">Vendido <b className="text-tinta">{formatarReais(meta.vendidoCentavos)}</b> de {formatarReais(meta.metaCentavos)}.
+                  {meta.vendidoCentavos >= meta.metaCentavos ? ' Meta batida! 🎉' : emDia ? ' Você está no ritmo.' : ` Para estar no ritmo, já seriam ${formatarReais(esperado)}.`}</p>
+              </div>
+            )
+          })()}
           <div className="cartao p-5">
             <h2 className="mb-3 text-[15px] font-bold">O que o seu perfil pode fazer</h2>
             <div className="space-y-3">

@@ -8,6 +8,7 @@ const C: Record<string, string> = {
   fechamentos: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4',
   relatorios: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   financeiro: 'M12 2v20M17 6.5C16 5 14.3 4.5 12 4.5c-2.8 0-4.5 1.3-4.5 3.2 0 4.8 9.500 2.300 9.500 7.100 0 2-1.900 3.200-5 3.200-2.500 0-4.300-.8-5.300-2.500',
+  lojas: 'M3 9l1.500-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6',
   sair: 'M9 21H5V3h4M16 17l5-5-5-5M21 12H9',
 }
 export function Icone({ nome }: { nome: keyof typeof C }) {

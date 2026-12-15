@@ -255,6 +255,35 @@ CREATE TABLE venda_pagamentos (
 CREATE INDEX idx_pagamentos_venda ON venda_pagamentos(venda_id);
 `,
   },
+  {
+    versao: 4,
+    nome: 'estoque: movimentos por loja e estoque mínimo',
+    sql: `
+-- O saldo é a SOMA dos movimentos (nunca um número editado à mão): cada entrada, venda e perda deixa rastro.
+CREATE TABLE estoque_movimentos (
+  id TEXT PRIMARY KEY,
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  produto_id TEXT NOT NULL REFERENCES produtos(id),
+  tipo TEXT NOT NULL CHECK (tipo IN ('entrada', 'saida', 'venda', 'perda', 'ajuste', 'transferencia_saida', 'transferencia_entrada', 'estorno')),
+  qtd_milli INTEGER NOT NULL CHECK (qtd_milli <> 0),   -- positivo entra, negativo sai
+  motivo TEXT NOT NULL DEFAULT '',
+  usuario_id TEXT REFERENCES usuarios(id),
+  referencia_id TEXT,                                  -- ex.: id da venda
+  criado_em TEXT NOT NULL
+);
+CREATE INDEX idx_estoque_loja_produto ON estoque_movimentos(loja_id, produto_id);
+CREATE INDEX idx_estoque_data ON estoque_movimentos(criado_em);
+
+CREATE TABLE produto_loja (
+  produto_id TEXT NOT NULL REFERENCES produtos(id),
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  estoque_minimo_milli INTEGER NOT NULL DEFAULT 0 CHECK (estoque_minimo_milli >= 0),
+  atualizado_em TEXT NOT NULL,
+  versao INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (produto_id, loja_id)
+);
+`,
+  },
 ]
 
 export function versaoAtual(db: DatabaseSync): number {

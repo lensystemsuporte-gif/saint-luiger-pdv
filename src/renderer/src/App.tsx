@@ -3,6 +3,7 @@ import type { EstadoApp, SessaoInfo } from '../../shared/ipc'
 import { Configuracao } from './telas/Configuracao'
 import { Cabecalho, type Tela } from './componentes/Cabecalho'
 import { Inicio } from './telas/Inicio'
+import { Estoque } from './telas/Estoque'
 import { Pdv } from './telas/Pdv'
 import { Produtos } from './telas/Produtos'
 import { Login } from './telas/Login'
@@ -36,12 +37,20 @@ export function App() {
 
   if (!estado) return <div className="flex h-full items-center justify-center text-suave">Carregando…</div>
   if (!estado.configurado) return <Configuracao aoConcluir={() => void carregar()} />
-  if (!sessao) return <Login estado={estado} aviso={aviso} aoEntrar={(s) => { setAviso(''); setSessao(s); setTela(s.usuario.perfilId === 'operador' ? 'pdv' : 'inicio') }} />
+  if (!sessao) return <Login estado={estado} aviso={aviso} aoEntrar={(s) => { setAviso(''); setSessao(s); setTela(s.usuario.perfilId === 'operador' ? 'pdv' : s.usuario.perfilId === 'estoquista' ? 'estoque' : 'inicio') }} />
   if (tela === 'pdv' && sessao.permissoes.includes('pdv.vender')) {
     return (
       <div className="flex h-full flex-col">
         <Cabecalho sessao={sessao} estado={estado} tela={tela} aoNavegar={setTela} aoSair={() => void sair()} />
         <main className="min-h-0 flex-1"><Pdv sessao={sessao} /></main>
+      </div>
+    )
+  }
+  if (tela === 'estoque' && sessao.permissoes.includes('estoque.ver')) {
+    return (
+      <div className="flex h-full flex-col">
+        <Cabecalho sessao={sessao} estado={estado} tela={tela} aoNavegar={setTela} aoSair={() => void sair()} />
+        <main className="min-h-0 flex-1"><Estoque sessao={sessao} /></main>
       </div>
     )
   }

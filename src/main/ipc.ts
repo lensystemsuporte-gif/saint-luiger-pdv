@@ -5,6 +5,7 @@ import { criarAuth } from './servicos/auth'
 import { ErroNegocio, lerConfig, type Relogio } from './servicos/base'
 import { criarAtualizacao, type Atualizacao } from './servicos/atualizacao'
 import { criarCaixa } from './servicos/caixa'
+import { criarEstoque } from './servicos/estoque'
 import { criarProdutos } from './servicos/produtos'
 import { configuracaoInicial, precisaConfiguracaoInicial } from './servicos/setup'
 
@@ -20,6 +21,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const auth = criarAuth(db, agora)
   const produtos = criarProdutos(db, auth, agora)
   const caixa = criarCaixa(db, auth, agora)
+  const estoque = criarEstoque(db, auth, agora)
   return {
     'app:estado': (): EstadoApp => {
       const empresa = db.prepare('SELECT fantasia, razao, cnpj FROM empresa LIMIT 1').get() as EstadoApp['empresa'] | undefined
@@ -52,6 +54,11 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'caixa:resumo': (token) => caixa.resumo(texto(token, 'token')),
     'caixa:fechar': (token, contado) => caixa.fechar(texto(token, 'token'), contado),
     'vendas:registrar': (token, venda) => caixa.registrarVenda(texto(token, 'token'), venda),
+    'estoque:saldos': (token) => estoque.saldos(texto(token, 'token')),
+    'estoque:movimentar': (token, d) => estoque.movimentar(texto(token, 'token'), d),
+    'estoque:ajustar': (token, d) => estoque.ajustar(texto(token, 'token'), d),
+    'estoque:minimo': (token, id, min) => estoque.minimo(texto(token, 'token'), texto(id, 'id'), min),
+    'estoque:historico': (token, id) => estoque.historico(texto(token, 'token'), texto(id, 'id')),
     'atualizacao:estado': () => atualizacao.estado(),
     // Reiniciar o programa só com alguém logado: evita que qualquer coisa derrube o caixa.
     'atualizacao:instalar': (token) => (auth.sessaoAtual(texto(token, 'token')) ? atualizacao.instalar() : false),

@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react'
+import type { SaldoEstoque } from '../../../shared/ipc'
 import { PERMISSOES } from '../../../shared/permissoes'
 import type { EstadoApp, EstadoAtualizacao, SessaoInfo } from '../../../shared/ipc'
 import { Cabecalho, type Tela } from '../componentes/Cabecalho'
 
 const PROXIMAS = [
-  'Produtos e código de barras',
-  'PDV: venda, pagamento e troco',
-  'Caixa: abertura, sangria e fechamento',
-  'Estoque por loja e alertas',
-  'Financeiro e relatórios',
-  'Fechamento do dia, semana e mês (impresso)',
+  'Desconto, cancelamento, sangria e despesa',
+  'Cadastro de funcionários e permissões',
+  'Impressão do fechamento (dia, semana, mês)',
+  'Relatórios e financeiro',
+  'Sincronização entre as lojas',
 ]
 
 export function Inicio({ sessao, estado, aoSair, aoNavegar }: { sessao: SessaoInfo; estado: EstadoApp; aoSair: () => void; aoNavegar: (t: Tela) => void }) {
   const u = sessao.usuario
   const grupos = [...new Set(PERMISSOES.map((p) => p[0]))]
+  const [alertas, setAlertas] = useState<SaldoEstoque[]>([])
+  useEffect(() => {
+    if (sessao.permissoes.includes('estoque.ver')) void window.api.invoke('estoque:saldos', sessao.token).then((l) => setAlertas(l.filter((i) => i.status !== 'ok')))
+  }, [sessao])
   const [atualizacao, setAtualizacao] = useState<EstadoAtualizacao>({ situacao: 'inativa' })
   useEffect(() => {
     const ler = () => void window.api.invoke('atualizacao:estado').then(setAtualizacao)
@@ -72,6 +76,14 @@ export function Inicio({ sessao, estado, aoSair, aoNavegar }: { sessao: SessaoIn
               <div className="flex justify-between gap-4"><dt className="text-suave">Atualização</dt><dd className="text-right font-semibold">{{ inativa: '—', procurando: 'procurando…', atualizada: 'em dia', baixando: 'baixando', pronta: 'pronta para instalar', erro: `sem conexão (${atualizacao.mensagem ?? ''})` }[atualizacao.situacao]}</dd></div>
             </dl>
           </div>
+          {alertas.length > 0 && (
+            <div className="rounded-2xl bg-white p-6 ring-1 ring-amber-300">
+              <h2 className="mb-1 text-lg font-bold">Estoque baixo{estado.loja ? ` — Loja ${estado.loja.codigo}` : ''}</h2>
+              <p className="mb-3 text-sm text-suave">{alertas.length} produto(s) pedem atenção.</p>
+              <ul className="space-y-1 text-sm">{alertas.slice(0, 6).map((a) => <li key={a.produtoId} className="flex justify-between"><span>{a.nome}</span><b className={a.status === 'baixo' ? 'text-amber-700' : 'text-vermelho'}>{a.status === 'baixo' ? 'baixo' : a.status}</b></li>)}</ul>
+              {alertas.length > 6 && <p className="mt-2 text-xs text-suave">e mais {alertas.length - 6} na tela Estoque.</p>}
+            </div>
+          )}
           <div className="rounded-2xl bg-white p-6 ring-1 ring-linha">
             <h2 className="mb-3 text-lg font-bold">Próximas etapas</h2>
             <ol className="list-decimal space-y-1.5 pl-5 text-sm text-suave">{PROXIMAS.map((p) => <li key={p}>{p}</li>)}</ol>

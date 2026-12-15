@@ -3,6 +3,7 @@ import { transacao } from '../db/banco'
 import type { CaixaSessao, ResultadoFechamento, ResumoCaixa, VendaEntrada, VendaResultado } from '../../shared/ipc'
 import { conferirPagamento, totalItem } from '../../core/vendas'
 import type { Auth } from './auth'
+import { baixarPorVenda } from './estoque'
 import { auditar, ErroNegocio, lerConfig, novoId, type Relogio } from './base'
 
 const PRIMEIRO_NUMERO_CAIXA = 10000001
@@ -145,6 +146,7 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
       const insPag = db.prepare('INSERT INTO venda_pagamentos (id, venda_id, forma, valor_centavos, recebido_centavos) VALUES (?,?,?,?,?)')
       for (const p of v.pagamentos.filter((x) => x.forma !== 'dinheiro')) insPag.run(novoId(), v.id, p.forma, p.valorCentavos, p.valorCentavos)
       if (pag.dinheiroRecebido > 0 && pag.dinheiroLiquido > 0) insPag.run(novoId(), v.id, 'dinheiro', pag.dinheiroLiquido, pag.dinheiroRecebido)
+      baixarPorVenda(db, lojaId, v.id, u.usuario.id, linhas.map((l) => ({ produtoId: l.p.id, qtdMilli: l.qtdMilli })), t)
       return { id: v.id, numero, totalCentavos: subtotal, trocoCentavos: pag.troco, repetida: false }
     })
   }

@@ -2,12 +2,13 @@ import type { EstadoApp, SessaoInfo } from '../../../shared/ipc'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
 
-export type Tela = 'inicio' | 'pdv' | 'produtos'
+export type Tela = 'inicio' | 'pdv' | 'produtos' | 'estoque'
 
 const MENU: { tela: Tela; rotulo: string; permissao?: string }[] = [
   { tela: 'inicio', rotulo: 'Início' },
   { tela: 'pdv', rotulo: 'PDV', permissao: 'pdv.vender' },
   { tela: 'produtos', rotulo: 'Produtos', permissao: 'produtos.ver' },
+  { tela: 'estoque', rotulo: 'Estoque', permissao: 'estoque.ver' },
 ]
 
 export function Cabecalho({ sessao, estado, tela, aoNavegar, aoSair }: { sessao: SessaoInfo; estado: EstadoApp; tela: Tela; aoNavegar: (t: Tela) => void; aoSair: () => void }) {

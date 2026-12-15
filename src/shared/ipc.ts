@@ -121,6 +121,27 @@ export interface VendaResultado {
   repetida: boolean
 }
 
+export type StatusEstoque = 'ok' | 'baixo' | 'zerado' | 'negativo'
+
+export interface SaldoEstoque {
+  produtoId: string
+  nome: string
+  categoriaNome: string | null
+  unidade: 'UN' | 'KG'
+  saldoMilli: number
+  minimoMilli: number
+  status: StatusEstoque
+}
+
+export interface MovimentoEstoque {
+  id: string
+  tipo: string
+  qtdMilli: number
+  motivo: string
+  usuarioNome: string | null
+  criadoEm: string
+}
+
 export interface DadosConfiguracaoInicial {
   empresa: {
     razao: string
@@ -166,6 +187,11 @@ export interface Canais {
   'caixa:resumo': { args: [token: string]; ret: ResumoCaixa | null }
   'caixa:fechar': { args: [token: string, contadoCentavos: number]; ret: ResultadoFechamento }
   'vendas:registrar': { args: [token: string, venda: VendaEntrada]; ret: VendaResultado }
+  'estoque:saldos': { args: [token: string]; ret: SaldoEstoque[] }
+  'estoque:movimentar': { args: [token: string, dados: { produtoId: string; tipo: 'entrada' | 'perda' | 'saida'; qtdMilli: number; motivo: string }]; ret: void }
+  'estoque:ajustar': { args: [token: string, dados: { produtoId: string; contadoMilli: number; motivo: string }]; ret: { diferencaMilli: number } }
+  'estoque:minimo': { args: [token: string, produtoId: string, minimoMilli: number]; ret: void }
+  'estoque:historico': { args: [token: string, produtoId: string]; ret: MovimentoEstoque[] }
   'atualizacao:estado': { args: []; ret: EstadoAtualizacao }
   'atualizacao:instalar': { args: [token: string]; ret: boolean }
 }
@@ -191,6 +217,11 @@ export const CANAIS: readonly Canal[] = [
   'caixa:resumo',
   'caixa:fechar',
   'vendas:registrar',
+  'estoque:saldos',
+  'estoque:movimentar',
+  'estoque:ajustar',
+  'estoque:minimo',
+  'estoque:historico',
   'atualizacao:estado',
   'atualizacao:instalar',
 ]

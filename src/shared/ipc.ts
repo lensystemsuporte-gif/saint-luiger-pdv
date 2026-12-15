@@ -130,6 +130,18 @@ export interface LojaDados { id?: string; nome: string; endereco: string; cidade
 export interface LojaLinha extends LojaDados { id: string; codigo: string; vendidoMesCentavos: number }
 export interface MetaMes { lojaNome: string; metaCentavos: number; vendidoCentavos: number; diasNoMes: number; diaDoMes: number }
 
+export interface EstadoNuvem {
+  lojaId: string
+  terminalId: string
+  email: string
+  conectado: boolean
+  conectadaEm: string | null
+  pendentes: number
+  erro: string
+  cofreDisponivel: boolean
+}
+export type ResultadoNuvem = { ok: true } | { ok: false; mensagem: string }
+
 export type ResultadoSalvar = { ok: true; id: string } | { ok: false; erros: Record<string, string> }
 
 export interface CaixaSessao {
@@ -353,6 +365,10 @@ export interface Canais {
   'lojas:listar': { args: [token: string]; ret: LojaLinha[] }
   'lojas:salvar': { args: [token: string, dados: LojaDados]; ret: ResultadoSalvar }
   'metas:mes': { args: [token: string]; ret: MetaMes | null }
+  'nuvem:estado': { args: [token: string]; ret: EstadoNuvem }
+  'nuvem:sql': { args: [token: string, email: string]; ret: string }
+  'nuvem:conectar': { args: [token: string, email: string, senha: string]; ret: Promise<ResultadoNuvem> }
+  'nuvem:desconectar': { args: [token: string]; ret: void }
   'produtos:importar': { args: [token: string, csv: string, aplicar: boolean]; ret: ResultadoImportacao }
   'produtos:excluir': { args: [token: string, id: string]; ret: void }
   'produtos:por-codigo': { args: [token: string, codigo: string]; ret: ProdutoLinha | null }
@@ -409,6 +425,10 @@ export const CANAIS: readonly Canal[] = [
   'lojas:listar',
   'lojas:salvar',
   'metas:mes',
+  'nuvem:estado',
+  'nuvem:sql',
+  'nuvem:conectar',
+  'nuvem:desconectar',
   'produtos:importar',
   'produtos:excluir',
   'produtos:por-codigo',

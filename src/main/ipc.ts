@@ -12,6 +12,7 @@ import { criarFuncionarios } from './servicos/funcionarios'
 import { criarProdutos } from './servicos/produtos'
 import { criarGestao } from './servicos/gestao'
 import { criarLojas } from './servicos/lojas'
+import { criarNuvem, type OpcoesNuvem } from './servicos/nuvem'
 import { configuracaoInicial, precisaConfiguracaoInicial } from './servicos/setup'
 
 export type Handlers = { [K in Canal]: (...args: Canais[K]['args']) => Canais[K]['ret'] }
@@ -32,6 +33,8 @@ export interface OpcoesHandlers {
   log?: (linha: string) => void
   /** Impressora do Windows. Sem ela (testes), imprimir devolve um erro claro. */
   impressora?: Impressora
+  /** Conexão com o Supabase (HTTP e cofre da senha). Sem ela (testes), a tela Nuvem fica inativa. */
+  nuvem?: OpcoesNuvem
 }
 
 export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => new Date(), atualizacao: Atualizacao = criarAtualizacao(null), opcoes: OpcoesHandlers = {}): Handlers {
@@ -43,6 +46,8 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const produtos = criarProdutos(db, auth, agora)
   const gestao = criarGestao(db, auth, agora)
   const lojas = criarLojas(db, auth, agora)
+  const semNuvem: OpcoesNuvem = { http: async () => { throw new Error('offline') }, cofre: { disponivel: () => false, cifrar: (t) => t, decifrar: (t) => t }, url: '', chavePublica: '' }
+  const nuvem = criarNuvem(db, auth, agora, opcoes.nuvem ?? semNuvem)
   const caixa = criarCaixa(db, auth, agora)
   const estoque = criarEstoque(db, auth, agora)
   const funcionarios = criarFuncionarios(db, auth, agora)
@@ -83,6 +88,10 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'lojas:listar': (token) => lojas.listar(texto(token, 'token')),
     'lojas:salvar': (token, dados) => lojas.salvar(texto(token, 'token'), dados),
     'metas:mes': (token) => lojas.metaMes(texto(token, 'token')),
+    'nuvem:estado': (token) => nuvem.estado(texto(token, 'token')),
+    'nuvem:sql': (token, email) => nuvem.sqlRegistro(texto(token, 'token'), texto(email, 'email')),
+    'nuvem:conectar': (token, email, senha) => nuvem.conectar(texto(token, 'token'), texto(email, 'email'), texto(senha, 'senha')),
+    'nuvem:desconectar': (token) => nuvem.desconectar(texto(token, 'token')),
     'produtos:excluir': (token, id) => produtos.excluir(texto(token, 'token'), texto(id, 'id')),
     'produtos:por-codigo': (token, codigo) => produtos.porCodigo(texto(token, 'token'), texto(codigo, 'codigo')),
     'categorias:listar': (token) => produtos.listarCategorias(texto(token, 'token')),

@@ -11,6 +11,7 @@ import { Backup } from './telas/Backup'
 import { Fechamentos } from './telas/Fechamentos'
 import { Financeiro } from './telas/Financeiro'
 import { Lojas } from './telas/Lojas'
+import { Nuvem } from './telas/Nuvem'
 import { Relatorios } from './telas/Relatorios'
 import { Login } from './telas/Login'
 
@@ -60,6 +61,7 @@ export function App() {
     : tela === 'relatorios' && sessao.permissoes.includes('relatorios.ver') ? <Relatorios sessao={sessao} />
     : tela === 'financeiro' && sessao.permissoes.includes('financeiro.ver') ? <Financeiro sessao={sessao} />
     : tela === 'lojas' && sessao.permissoes.includes('lojas.gerenciar') ? <Lojas sessao={sessao} />
+    : tela === 'nuvem' && sessao.permissoes.includes('config.gerenciar') ? <Nuvem sessao={sessao} />
     : tela === 'backup' && sessao.permissoes.includes('config.gerenciar') ? <Backup sessao={sessao} />
     : tela === 'funcionarios' && sessao.permissoes.includes('funcionarios.gerenciar') ? <Funcionarios sessao={sessao} />
     : <Inicio sessao={sessao} estado={estado} />

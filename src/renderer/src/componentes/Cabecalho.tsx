@@ -3,9 +3,9 @@ import { Avatar } from './Avatar'
 import { Icone } from './Icones'
 import { Logo } from './Logo'
 
-export type Tela = 'inicio' | 'pdv' | 'produtos' | 'estoque' | 'funcionarios' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'lojas'
+export type Tela = 'inicio' | 'pdv' | 'produtos' | 'estoque' | 'funcionarios' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'lojas' | 'nuvem'
 
-const MENU: { tela: Tela; rotulo: string; icone: 'inicio' | 'produtos' | 'estoque' | 'equipe' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'lojas'; grupo: string; permissao?: string }[] = [
+const MENU: { tela: Tela; rotulo: string; icone: 'inicio' | 'produtos' | 'estoque' | 'equipe' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'lojas' | 'nuvem'; grupo: string; permissao?: string }[] = [
   { tela: 'inicio', rotulo: 'Início', icone: 'inicio', grupo: 'Visão geral' },
   { tela: 'produtos', rotulo: 'Produtos', icone: 'produtos', grupo: 'Operação', permissao: 'produtos.ver' },
   { tela: 'estoque', rotulo: 'Estoque', icone: 'estoque', grupo: 'Operação', permissao: 'estoque.ver' },
@@ -14,6 +14,7 @@ const MENU: { tela: Tela; rotulo: string; icone: 'inicio' | 'produtos' | 'estoqu
   { tela: 'financeiro', rotulo: 'Financeiro', icone: 'financeiro', grupo: 'Gestão', permissao: 'financeiro.ver' },
   { tela: 'lojas', rotulo: 'Lojas e metas', icone: 'lojas', grupo: 'Administração', permissao: 'lojas.gerenciar' },
   { tela: 'funcionarios', rotulo: 'Funcionários', icone: 'equipe', grupo: 'Administração', permissao: 'funcionarios.gerenciar' },
+  { tela: 'nuvem', rotulo: 'Nuvem', icone: 'nuvem', grupo: 'Administração', permissao: 'config.gerenciar' },
   { tela: 'backup', rotulo: 'Backup', icone: 'backup', grupo: 'Administração', permissao: 'config.gerenciar' },
 ]
 

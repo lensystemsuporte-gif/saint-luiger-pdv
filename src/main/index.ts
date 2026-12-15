@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { abrirEMigrar } from './db/banco'
@@ -7,6 +7,7 @@ import { criarHandlers, registrarIpc } from './ipc'
 import { autoUpdater } from 'electron-updater'
 import { criarAtualizacao } from './servicos/atualizacao'
 import type { Impressora } from './servicos/fechamentos'
+import { NUVEM } from '../shared/nuvem'
 import { semearCategorias } from './servicos/produtos'
 import { garantirPermissoesDoAdmin } from './servicos/permissoes'
 
@@ -111,6 +112,16 @@ app.whenReady().then(() => {
       pastaDados,
       log: registrar,
       impressora,
+      nuvem: {
+        url: NUVEM.url,
+        chavePublica: NUVEM.chavePublica,
+        http: async (url, init) => { const r = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) }); return { status: r.status, json: () => r.json() } },
+        cofre: {
+          disponivel: () => safeStorage.isEncryptionAvailable(),
+          cifrar: (t) => safeStorage.encryptString(t).toString('base64'),
+          decifrar: (t) => safeStorage.decryptString(Buffer.from(t, 'base64')),
+        },
+      },
       escolherPasta: async () => {
         const r = await dialog.showOpenDialog(janela ?? undefined!, { title: 'Escolha a pasta para a cópia extra dos backups', properties: ['openDirectory', 'createDirectory'] })
         return r.canceled ? null : (r.filePaths[0] ?? null)

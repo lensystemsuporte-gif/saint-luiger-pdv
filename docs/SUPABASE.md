@@ -39,3 +39,6 @@ A chave `anon` é pública por natureza; quem protege os dados são as regras de
 
 ## Teste das regras de segurança
 `supabase/testes/rls.mjs` roda 18 verificações num Postgres de verdade (isolamento entre lojas, auditoria só de acrescentar, conflito de versão, etc.).
+
+## Segunda parte do esquema (catálogo, caixa, vendas, estoque, financeiro)
+Aplique `supabase/migrations/20261215000002_catalogo_e_vendas.sql` no SQL Editor (depois da primeira). Teste das regras: `supabase/testes/rls-vendas.mjs` (19 verificações: isolamento entre lojas, venda que só pode ser cancelada, estoque e auditoria que só se acrescentam).

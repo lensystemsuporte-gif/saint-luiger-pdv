@@ -96,6 +96,9 @@ export interface ResumoCaixa {
   vendas: number
   totalVendidoCentavos: number
   porForma: Record<string, number>
+  suprimentoCentavos: number
+  sangriaCentavos: number
+  despesaCentavos: number
   esperadoDinheiroCentavos: number
 }
 
@@ -111,6 +114,27 @@ export interface VendaEntrada {
   id: string
   itens: { produtoId: string; qtdMilli: number }[]
   pagamentos: { forma: 'dinheiro' | 'pix' | 'cartao_debito' | 'cartao_credito'; valorCentavos: number }[]
+  /** Desconto no total da venda. Exige a permissão de desconto ou o PIN de um gerente. */
+  desconto?: { centavos: number; motivo: string }
+  pinGerente?: string
+}
+
+export interface VendaLinha {
+  id: string
+  numero: number
+  criadaEm: string
+  totalCentavos: number
+  descontoCentavos: number
+  status: 'concluida' | 'cancelada'
+  formas: string[]
+  operadorNome: string
+}
+
+export interface MovimentoCaixaEntrada {
+  tipo: 'sangria' | 'suprimento' | 'despesa'
+  valorCentavos: number
+  motivo: string
+  pinGerente?: string
 }
 
 export interface VendaResultado {
@@ -192,6 +216,10 @@ export interface Canais {
   'estoque:ajustar': { args: [token: string, dados: { produtoId: string; contadoMilli: number; motivo: string }]; ret: { diferencaMilli: number } }
   'estoque:minimo': { args: [token: string, produtoId: string, minimoMilli: number]; ret: void }
   'estoque:historico': { args: [token: string, produtoId: string]; ret: MovimentoEstoque[] }
+  'vendas:caixa': { args: [token: string]; ret: VendaLinha[] }
+  'vendas:cancelar': { args: [token: string, dados: { vendaId: string; motivo: string; pinGerente?: string }]; ret: void }
+  'caixa:movimento': { args: [token: string, dados: MovimentoCaixaEntrada]; ret: void }
+  'autorizacao:necessaria': { args: [token: string, permissao: string]; ret: boolean }
   'atualizacao:estado': { args: []; ret: EstadoAtualizacao }
   'atualizacao:instalar': { args: [token: string]; ret: boolean }
 }
@@ -222,6 +250,10 @@ export const CANAIS: readonly Canal[] = [
   'estoque:ajustar',
   'estoque:minimo',
   'estoque:historico',
+  'vendas:caixa',
+  'vendas:cancelar',
+  'caixa:movimento',
+  'autorizacao:necessaria',
   'atualizacao:estado',
   'atualizacao:instalar',
 ]

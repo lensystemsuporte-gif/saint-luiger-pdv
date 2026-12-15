@@ -284,6 +284,27 @@ CREATE TABLE produto_loja (
 );
 `,
   },
+  {
+    versao: 5,
+    nome: 'caixa: desconto autorizado e movimentos de caixa (sangria, suprimento, despesa)',
+    sql: `
+ALTER TABLE vendas ADD COLUMN desconto_autorizado_por TEXT REFERENCES usuarios(id);
+ALTER TABLE vendas ADD COLUMN desconto_motivo TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE caixa_movimentos (
+  id TEXT PRIMARY KEY,
+  caixa_sessao_id TEXT NOT NULL REFERENCES caixa_sessoes(id),
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  tipo TEXT NOT NULL CHECK (tipo IN ('sangria', 'suprimento', 'despesa')),
+  valor_centavos INTEGER NOT NULL CHECK (valor_centavos > 0),
+  motivo TEXT NOT NULL,
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  autorizado_por TEXT REFERENCES usuarios(id),
+  criado_em TEXT NOT NULL
+);
+CREATE INDEX idx_movcaixa_sessao ON caixa_movimentos(caixa_sessao_id);
+`,
+  },
 ]
 
 export function versaoAtual(db: DatabaseSync): number {

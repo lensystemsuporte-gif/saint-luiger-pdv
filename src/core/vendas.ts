@@ -56,3 +56,18 @@ export function conferirPagamento(totalCentavos: number, pagamentos: PagamentoEn
   if (dinheiro > 0 && troco >= dinheiro) return { ok: false, erro: 'O dinheiro informado não é necessário: o cartão/PIX já cobre a venda.' }
   return { ok: true, troco, dinheiroLiquido: dinheiro - troco, dinheiroRecebido: dinheiro }
 }
+
+/** "10%" → 10% do total · "2,50" → R$ 2,50. Vazio → 0. Inválido ou maior/igual ao total → null. */
+export function lerDesconto(texto: string, totalCentavos: number): number | null {
+  const t = texto.trim()
+  if (t === '') return 0
+  let c: number | null
+  if (t.endsWith('%')) {
+    const n = Number(t.slice(0, -1).replace(',', '.'))
+    c = Number.isFinite(n) && n > 0 ? Math.round((totalCentavos * n) / 100) : null
+  } else {
+    const m = /^R?\$?\s*(\d+(?:[.,]\d{1,2})?)$/.exec(t.replace(/\s/g, ''))
+    c = m ? Math.round(Number(m[1].replace(',', '.')) * 100) : null
+  }
+  return c !== null && c > 0 && c < totalCentavos ? c : null
+}

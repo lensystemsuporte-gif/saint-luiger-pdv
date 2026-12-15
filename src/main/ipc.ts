@@ -59,6 +59,10 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'estoque:ajustar': (token, d) => estoque.ajustar(texto(token, 'token'), d),
     'estoque:minimo': (token, id, min) => estoque.minimo(texto(token, 'token'), texto(id, 'id'), min),
     'estoque:historico': (token, id) => estoque.historico(texto(token, 'token'), texto(id, 'id')),
+    'vendas:caixa': (token) => caixa.vendasDoCaixa(texto(token, 'token')),
+    'vendas:cancelar': (token, d) => caixa.cancelarVenda(texto(token, 'token'), d),
+    'caixa:movimento': (token, d) => caixa.movimento(texto(token, 'token'), d),
+    'autorizacao:necessaria': (token, p) => caixa.precisaAutorizacao(texto(token, 'token'), texto(p, 'permissao')),
     'atualizacao:estado': () => atualizacao.estado(),
     // Reiniciar o programa só com alguém logado: evita que qualquer coisa derrube o caixa.
     'atualizacao:instalar': (token) => (auth.sessaoAtual(texto(token, 'token')) ? atualizacao.instalar() : false),

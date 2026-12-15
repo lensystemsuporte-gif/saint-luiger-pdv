@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatarReais, lerReais } from '../../../core/dinheiro'
-import { conferirPagamento, FORMAS, formatarQuantidade, lerQuantidade, somaItens, totalItem, type FormaPagamento } from '../../../core/vendas'
-import type { CaixaSessao, CategoriaLinha, ProdutoLinha, ResultadoFechamento, ResumoCaixa, SessaoInfo, VendaResultado } from '../../../shared/ipc'
+import { conferirPagamento, FORMAS, formatarQuantidade, lerDesconto, lerQuantidade, somaItens, totalItem, type FormaPagamento } from '../../../core/vendas'
+import type { CaixaSessao, CategoriaLinha, ProdutoLinha, ResultadoFechamento, ResumoCaixa, SessaoInfo, VendaLinha, VendaResultado } from '../../../shared/ipc'
 import { mensagemDe, uuid } from '../util'
 
 const entrada = 'h-12 w-full rounded-lg border border-linha bg-white px-3 text-lg outline-none focus:border-marinho'
@@ -35,7 +35,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
   const [selecionada, setSelecionada] = useState<number>(-1)
   const [leitura, setLeitura] = useState('')
   const [aviso, setAviso] = useState('')
-  const [janela, setJanela] = useState<null | 'pagar' | 'quantidade' | 'peso' | 'fechar'>(null)
+  const [janela, setJanela] = useState<null | 'pagar' | 'quantidade' | 'peso' | 'fechar' | 'movimento' | 'vendas'>(null)
   const [pesando, setPesando] = useState<ProdutoLinha | null>(null)
   const [concluida, setConcluida] = useState<VendaResultado | null>(null)
   const campo = useRef<HTMLInputElement>(null)
@@ -93,6 +93,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
       if (e.key === 'F1') { e.preventDefault(); limpar() }
       else if (e.key === 'F2') { e.preventDefault(); if (linhas.length) setJanela('quantidade') }
       else if (e.key === 'F3') { e.preventDefault(); if (linhas.length) setJanela('pagar') }
+      else if (e.key === 'F4') { e.preventDefault(); setJanela('movimento') }
     }
     window.addEventListener('keydown', f)
     return () => window.removeEventListener('keydown', f)
@@ -147,7 +148,11 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
             <button type="button" onClick={() => setJanela('quantidade')} disabled={!linhas.length} className="h-12 rounded-lg ring-1 ring-linha hover:bg-fundo disabled:opacity-40">F2 Qtd.</button>
             <button type="button" onClick={() => setJanela('pagar')} disabled={!linhas.length} className="h-12 rounded-lg bg-vermelho text-white hover:opacity-90 disabled:opacity-40">F3 Pagar</button>
           </div>
-          {sessao.permissoes.includes('caixa.fechar') && <button type="button" onClick={() => setJanela('fechar')} className="h-10 w-full rounded-lg text-sm font-semibold text-suave ring-1 ring-linha hover:bg-fundo">Fechar caixa</button>}
+          <div className="grid grid-cols-3 gap-2 text-sm font-semibold text-suave">
+            <button type="button" onClick={() => setJanela('movimento')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">F4 Caixa</button>
+            <button type="button" onClick={() => setJanela('vendas')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">Vendas</button>
+            {sessao.permissoes.includes('caixa.fechar') ? <button type="button" onClick={() => setJanela('fechar')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">Fechar caixa</button> : <span />}
+          </div>
         </div>
       </aside>
 
@@ -158,6 +163,8 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
         return <Quantidade titulo={`Quantidade — ${l.produto.nome}`} unidade={l.produto.unidade} aoFechar={() => setJanela(null)} aoConfirmar={(q) => { setLinhas((x) => x.map((y, k) => (k === i ? { ...y, qtdMilli: q } : y))); setJanela(null) }} />
       })()}
       {janela === 'pagar' && <Pagamento total={total} aoFechar={() => setJanela(null)} token={token} linhas={linhas} aoConcluir={(r) => { setJanela(null); setConcluida(r); limpar() }} />}
+      {janela === 'movimento' && <MovimentoCaixa token={token} aoFechar={() => setJanela(null)} aoFeito={() => setJanela(null)} />}
+      {janela === 'vendas' && <VendasDoCaixa token={token} aoFechar={() => setJanela(null)} />}
       {janela === 'fechar' && <FecharCaixa token={token} aoFechar={() => setJanela(null)} aoFechado={() => { setJanela(null); setCaixa(null); limpar() }} />}
       {concluida && <VendaConcluida r={concluida} aoFechar={() => setConcluida(null)} />}
     </div>
@@ -178,13 +185,20 @@ function Quantidade({ titulo, unidade, aoFechar, aoConfirmar }: { titulo: string
   )
 }
 
-function Pagamento({ total, token, linhas, aoFechar, aoConcluir }: { total: number; token: string; linhas: Linha[]; aoFechar: () => void; aoConcluir: (r: VendaResultado) => void }) {
+function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { total: number; token: string; linhas: Linha[]; aoFechar: () => void; aoConcluir: (r: VendaResultado) => void }) {
   const [pagos, setPagos] = useState<{ forma: FormaPagamento; valorCentavos: number }[]>([])
   const [forma, setForma] = useState<FormaPagamento>('dinheiro')
   const [valor, setValor] = useState('')
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
   const idVenda = useRef(uuid()) // o mesmo id em toda tentativa: reenviar nunca duplica a venda
+  const [descTxt, setDescTxt] = useState('')
+  const [pin, setPin] = useState('')
+  const [precisaPin, setPrecisaPin] = useState(false)
+  useEffect(() => { void window.api.invoke('autorizacao:necessaria', token, 'pdv.desconto').then(setPrecisaPin) }, [token])
+  const desc = lerDesconto(descTxt, subtotal)
+  const descCent = desc ?? 0
+  const total = subtotal - descCent
   const recebido = pagos.reduce((t, p) => t + p.valorCentavos, 0)
   const conf = conferirPagamento(total, pagos)
   const falta = Math.max(0, total - recebido)
@@ -199,9 +213,17 @@ function Pagamento({ total, token, linhas, aoFechar, aoConcluir }: { total: numb
   }
 
   const finalizar = async () => {
+    if (desc === null) { setErro('Desconto inválido. Use 5% ou 2,50.'); return }
+    if (descCent > 0 && precisaPin && pin === '') { setErro('Digite o PIN do gerente para dar o desconto.'); return }
     setEnviando(true)
     try {
-      const r = await window.api.invoke('vendas:registrar', token, { id: idVenda.current, itens: linhas.map((l) => ({ produtoId: l.produto.id, qtdMilli: l.qtdMilli })), pagamentos: pagos })
+      const r = await window.api.invoke('vendas:registrar', token, {
+        id: idVenda.current,
+        itens: linhas.map((l) => ({ produtoId: l.produto.id, qtdMilli: l.qtdMilli })),
+        pagamentos: pagos,
+        desconto: descCent > 0 ? { centavos: descCent, motivo: 'Desconto no caixa' } : undefined,
+        pinGerente: descCent > 0 && precisaPin ? pin : undefined,
+      })
       aoConcluir(r)
     } catch (e) {
       setErro(mensagemDe(e))
@@ -211,7 +233,12 @@ function Pagamento({ total, token, linhas, aoFechar, aoConcluir }: { total: numb
 
   return (
     <Janela titulo="Pagamento" aoFechar={aoFechar} largura="max-w-xl">
-      <div className="mb-4 flex items-end justify-between rounded-xl bg-marinho px-4 py-3 text-white"><span>Total a pagar</span><b className="text-4xl tabular-nums">{formatarReais(total)}</b></div>
+      <div className="mb-4 flex items-end justify-between rounded-xl bg-marinho px-4 py-3 text-white"><span>Total a pagar{descCent > 0 && <small className="block text-white/70">com desconto de {formatarReais(descCent)}</small>}</span><b className="text-4xl tabular-nums">{formatarReais(total)}</b></div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <input value={descTxt} onChange={(e) => { setDescTxt(e.target.value); setErro('') }} aria-label="Desconto" placeholder="Desconto: 5% ou 2,50" className="h-10 w-48 rounded-lg border border-linha px-3 text-sm outline-none focus:border-marinho" />
+        {descCent > 0 && precisaPin && <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} type="password" inputMode="numeric" autoComplete="off" aria-label="PIN do gerente" placeholder="PIN do gerente" className="h-10 w-40 rounded-lg border border-linha px-3 text-sm outline-none focus:border-marinho" />}
+        {desc === null && <span role="alert" className="text-sm text-vermelho">Desconto inválido.</span>}
+      </div>
       <div className="grid grid-cols-2 gap-2">
         {FORMAS.map((f) => <button key={f.id} type="button" onClick={() => setForma(f.id)} aria-pressed={forma === f.id} className={`h-12 rounded-lg font-semibold ${forma === f.id ? 'bg-marinho text-white' : 'ring-1 ring-linha hover:bg-fundo'}`}>{f.nome}</button>)}
       </div>
@@ -306,6 +333,9 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
           <div className="flex justify-between"><dt>Vendas</dt><dd><b>{r.vendas}</b> · {formatarReais(r.totalVendidoCentavos)}</dd></div>
           {FORMAS.map((f) => <div key={f.id} className="flex justify-between text-suave"><dt>{f.nome}</dt><dd className="tabular-nums">{formatarReais(r.porForma[f.id] ?? 0)}</dd></div>)}
           <div className="flex justify-between"><dt>Dinheiro inicial</dt><dd className="tabular-nums">{formatarReais(r.sessao.valorInicialCentavos)}</dd></div>
+          {r.suprimentoCentavos > 0 && <div className="flex justify-between text-suave"><dt>Suprimentos</dt><dd className="tabular-nums">+ {formatarReais(r.suprimentoCentavos)}</dd></div>}
+          {r.sangriaCentavos > 0 && <div className="flex justify-between text-suave"><dt>Sangrias</dt><dd className="tabular-nums">− {formatarReais(r.sangriaCentavos)}</dd></div>}
+          {r.despesaCentavos > 0 && <div className="flex justify-between text-suave"><dt>Despesas pagas</dt><dd className="tabular-nums">− {formatarReais(r.despesaCentavos)}</dd></div>}
         </dl>
       )}
       <form onSubmit={(e) => { e.preventDefault(); void fechar() }} className="mt-4">
@@ -315,6 +345,93 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
         {erro && <p role="alert" className="mt-2 text-sm font-medium text-vermelho">{erro}</p>}
         <button type="submit" className="mt-4 h-12 w-full rounded-lg bg-vermelho font-bold text-white">Fechar caixa</button>
       </form>
+    </Janela>
+  )
+}
+
+function CampoPin({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => void }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-semibold">PIN do gerente</span>
+      <input value={valor} onChange={(e) => aoMudar(e.target.value.replace(/\D/g, ''))} type="password" inputMode="numeric" autoComplete="off" className={entrada} />
+    </label>
+  )
+}
+
+function MovimentoCaixa({ token, aoFechar, aoFeito }: { token: string; aoFechar: () => void; aoFeito: () => void }) {
+  const [tipo, setTipo] = useState<'sangria' | 'suprimento' | 'despesa'>('sangria')
+  const [valor, setValor] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [pin, setPin] = useState('')
+  const [precisaPin, setPrecisaPin] = useState(false)
+  const [erro, setErro] = useState('')
+  useEffect(() => { void window.api.invoke('autorizacao:necessaria', token, 'caixa.sangria').then(setPrecisaPin) }, [token])
+  const v = lerReais(valor)
+  const confirmar = async () => {
+    if (!v) { setErro('Informe o valor.'); return }
+    try { await window.api.invoke('caixa:movimento', token, { tipo, valorCentavos: v, motivo, pinGerente: precisaPin ? pin : undefined }); aoFeito() } catch (e) { setErro(mensagemDe(e)) }
+  }
+  return (
+    <Janela titulo="Movimento de caixa" aoFechar={aoFechar}>
+      <form onSubmit={(e) => { e.preventDefault(); void confirmar() }} className="space-y-3">
+        <div className="grid grid-cols-3 gap-2">
+          {([['sangria', 'Sangria'], ['suprimento', 'Suprimento'], ['despesa', 'Despesa']] as const).map(([id, nome]) => (
+            <button key={id} type="button" aria-pressed={tipo === id} onClick={() => setTipo(id)} className={`h-11 rounded-lg font-semibold ${tipo === id ? 'bg-marinho text-white' : 'ring-1 ring-linha hover:bg-fundo'}`}>{nome}</button>
+          ))}
+        </div>
+        <p className="text-sm text-suave">{{ sangria: 'Tirar dinheiro da gaveta (ex.: levar ao cofre).', suprimento: 'Colocar dinheiro na gaveta (ex.: troco).', despesa: 'Pagar algo com o dinheiro do caixa.' }[tipo]}</p>
+        <label className="block"><span className="mb-1 block text-sm font-semibold">Valor (R$)</span><input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" aria-label="Valor" className={entrada} /></label>
+        <label className="block"><span className="mb-1 block text-sm font-semibold">Motivo</span><input value={motivo} onChange={(e) => setMotivo(e.target.value)} aria-label="Motivo" className={entrada} /></label>
+        {precisaPin && <CampoPin valor={pin} aoMudar={setPin} />}
+        {erro && <p role="alert" className="text-sm font-medium text-vermelho">{erro}</p>}
+        <button type="submit" className="h-12 w-full rounded-lg bg-marinho font-bold text-white">Confirmar</button>
+      </form>
+    </Janela>
+  )
+}
+
+const NOME_FORMA: Record<string, string> = { dinheiro: 'Dinheiro', pix: 'PIX', cartao_debito: 'Débito', cartao_credito: 'Crédito' }
+
+function VendasDoCaixa({ token, aoFechar }: { token: string; aoFechar: () => void }) {
+  const [vendas, setVendas] = useState<VendaLinha[]>([])
+  const [cancelando, setCancelando] = useState<VendaLinha | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const [pin, setPin] = useState('')
+  const [precisaPin, setPrecisaPin] = useState(false)
+  const [erro, setErro] = useState('')
+  const recarregar = useCallback(async () => setVendas(await window.api.invoke('vendas:caixa', token)), [token])
+  useEffect(() => { void recarregar(); void window.api.invoke('autorizacao:necessaria', token, 'pdv.cancelar_venda').then(setPrecisaPin) }, [recarregar, token])
+  const cancelar = async () => {
+    try {
+      await window.api.invoke('vendas:cancelar', token, { vendaId: cancelando!.id, motivo, pinGerente: precisaPin ? pin : undefined })
+      setCancelando(null); setMotivo(''); setPin(''); setErro('')
+      await recarregar()
+    } catch (e) { setErro(mensagemDe(e)) }
+  }
+  return (
+    <Janela titulo={cancelando ? `Cancelar venda nº ${cancelando.numero}` : 'Vendas deste caixa'} aoFechar={cancelando ? () => { setCancelando(null); setErro('') } : aoFechar} largura="max-w-xl">
+      {cancelando ? (
+        <form onSubmit={(e) => { e.preventDefault(); void cancelar() }} className="space-y-3">
+          <p className="text-suave">Total {formatarReais(cancelando.totalCentavos)}. Os produtos voltam para o estoque.</p>
+          <label className="block"><span className="mb-1 block text-sm font-semibold">Motivo do cancelamento</span><input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} aria-label="Motivo do cancelamento" className={entrada} /></label>
+          {precisaPin && <CampoPin valor={pin} aoMudar={setPin} />}
+          {erro && <p role="alert" className="text-sm font-medium text-vermelho">{erro}</p>}
+          <button type="submit" className="h-12 w-full rounded-lg bg-vermelho font-bold text-white">Cancelar esta venda</button>
+        </form>
+      ) : (
+        <ul className="max-h-96 divide-y divide-linha overflow-auto rounded-xl ring-1 ring-linha text-sm">
+          {vendas.map((v) => (
+            <li key={v.id} className="flex items-center gap-3 px-4 py-3">
+              <b className="w-12">nº {v.numero}</b>
+              <span className="w-14 text-suave">{new Date(v.criadaEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="flex-1 text-suave">{v.formas.map((f) => NOME_FORMA[f] ?? f).join(' + ')}{v.descontoCentavos > 0 && ` · desc. ${formatarReais(v.descontoCentavos)}`}</span>
+              <b className={`tabular-nums ${v.status === 'cancelada' ? 'text-suave line-through' : ''}`}>{formatarReais(v.totalCentavos)}</b>
+              {v.status === 'cancelada' ? <span className="w-20 text-right text-xs text-vermelho">cancelada</span> : <button type="button" onClick={() => { setCancelando(v); setErro('') }} className="w-20 rounded-lg px-2 py-1 text-vermelho ring-1 ring-linha hover:bg-fundo">Cancelar</button>}
+            </li>
+          ))}
+          {vendas.length === 0 && <li className="px-4 py-8 text-center text-suave">Nenhuma venda neste caixa ainda.</li>}
+        </ul>
+      )}
     </Janela>
   )
 }

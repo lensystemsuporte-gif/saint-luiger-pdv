@@ -5,7 +5,7 @@ import { criarCaixa } from '../src/main/servicos/caixa'
 import { criarProdutos } from '../src/main/servicos/produtos'
 import { novoId } from '../src/main/servicos/base'
 import { hashPin } from '../src/core/pin'
-import { conferirPagamento, lerQuantidade, somaItens, totalItem } from '../src/core/vendas'
+import { conferirPagamento, lerDesconto, lerQuantidade, somaItens, totalItem } from '../src/core/vendas'
 import { bancoConfigurado, lojaPadrao } from './ajuda'
 
 function ambiente() {
@@ -55,6 +55,19 @@ describe('regras de venda (puras)', () => {
     expect(conferirPagamento(1000, [{ forma: 'dinheiro', valorCentavos: 900 }]).ok).toBe(false)
     expect(conferirPagamento(1000, []).ok).toBe(false)
     expect(conferirPagamento(1000, [{ forma: 'pix', valorCentavos: 1000 }, { forma: 'dinheiro', valorCentavos: 100 }]).ok).toBe(false) // troco maior que o dinheiro
+  })
+})
+
+describe('desconto digitado', () => {
+  it('aceita porcentagem e reais, recusa o inválido e o que zera a venda', () => {
+    expect(lerDesconto('10%', 2000)).toBe(200)
+    expect(lerDesconto('2,50', 2000)).toBe(250)
+    expect(lerDesconto('R$ 3', 2000)).toBe(300)
+    expect(lerDesconto('', 2000)).toBe(0)
+    expect(lerDesconto('0', 2000)).toBeNull()
+    expect(lerDesconto('abc', 2000)).toBeNull()
+    expect(lerDesconto('100%', 2000)).toBeNull()
+    expect(lerDesconto('20', 2000)).toBeNull()
   })
 })
 

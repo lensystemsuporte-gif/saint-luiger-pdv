@@ -81,6 +81,23 @@ export interface FiltroProdutos {
   incluirInativos?: boolean
 }
 
+export interface LinhaImportacao {
+  linha: number
+  nome: string
+  acao: 'criar' | 'atualizar' | 'igual' | 'erro'
+  mensagem?: string
+}
+export interface ResultadoImportacao {
+  aplicado: boolean
+  erroGeral?: string
+  linhas: LinhaImportacao[]
+  criar: number
+  atualizar: number
+  iguais: number
+  erros: number
+  categoriasNovas: string[]
+}
+
 export type ResultadoSalvar = { ok: true; id: string } | { ok: false; erros: Record<string, string> }
 
 export interface CaixaSessao {
@@ -241,6 +258,37 @@ export interface PainelBackup {
   ultimoEm: string | null
 }
 
+export type TipoPeriodo = 'dia' | 'semana' | 'mes'
+
+export interface RelatorioPeriodo {
+  tipo: TipoPeriodo
+  /** Datas locais AAAA-MM-DD, início e fim (inclusive). */
+  de: string
+  ate: string
+  lojaNome: string
+  geradoEm: string
+  vendas: number
+  canceladas: number
+  canceladasCentavos: number
+  brutoCentavos: number
+  descontosCentavos: number
+  totalCentavos: number
+  ticketMedioCentavos: number
+  porForma: Record<string, number>
+  porOperador: { usuarioId: string; nome: string; vendas: number; totalCentavos: number }[]
+  porDia: { dia: string; vendas: number; totalCentavos: number }[]
+  sangriaCentavos: number
+  suprimentoCentavos: number
+  despesaCentavos: number
+  caixas: { numero: number; operador: string; abertaEm: string; fechadaEm: string | null; inicialCentavos: number; esperadoCentavos: number | null; contadoCentavos: number | null; diferencaCentavos: number | null }[]
+  diferencaTotalCentavos: number
+}
+
+export interface PainelImpressoras {
+  nomes: string[]
+  atual: string | null
+}
+
 /** canal → { args, ret } */
 export interface Canais {
   'app:estado': { args: []; ret: EstadoApp }
@@ -249,6 +297,11 @@ export interface Canais {
   'login:entrar': { args: [usuarioId: string, pin: string]; ret: ResultadoLogin }
   'sessao:atual': { args: [token: string]; ret: SessaoInfo | null }
   'sessao:sair': { args: [token: string]; ret: void }
+  'fechamentos:relatorio': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: RelatorioPeriodo }
+  'impressao:impressoras': { args: [token: string]; ret: Promise<PainelImpressoras> }
+  'impressao:definir': { args: [token: string, nome: string | null]; ret: void }
+  'impressao:fechamento': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: Promise<void> }
+  'impressao:caixa': { args: [token: string, numeroCaixa: number]; ret: Promise<void> }
   'backup:listar': { args: [token: string]; ret: PainelBackup }
   'backup:agora': { args: [token: string]; ret: { backup: InfoBackup; extraErro: string | null } }
   /** definir=true abre a janela para escolher a pasta; false remove a pasta extra. */
@@ -261,6 +314,7 @@ export interface Canais {
   'perfis:salvar': { args: [token: string, perfilId: string, permissoes: string[]]; ret: void }
   'produtos:listar': { args: [token: string, filtro: FiltroProdutos]; ret: ProdutoLinha[] }
   'produtos:salvar': { args: [token: string, dados: ProdutoDados]; ret: ResultadoSalvar }
+  'produtos:importar': { args: [token: string, csv: string, aplicar: boolean]; ret: ResultadoImportacao }
   'produtos:excluir': { args: [token: string, id: string]; ret: void }
   'produtos:por-codigo': { args: [token: string, codigo: string]; ret: ProdutoLinha | null }
   'categorias:listar': { args: [token: string]; ret: CategoriaLinha[] }
@@ -290,6 +344,11 @@ export const CANAIS: readonly Canal[] = [
   'app:estado',
   'setup:concluir',
   'login:usuarios',
+  'fechamentos:relatorio',
+  'impressao:impressoras',
+  'impressao:definir',
+  'impressao:fechamento',
+  'impressao:caixa',
   'backup:listar',
   'backup:agora',
   'backup:pasta-extra',
@@ -304,6 +363,7 @@ export const CANAIS: readonly Canal[] = [
   'sessao:sair',
   'produtos:listar',
   'produtos:salvar',
+  'produtos:importar',
   'produtos:excluir',
   'produtos:por-codigo',
   'categorias:listar',
@@ -328,5 +388,5 @@ export const CANAIS: readonly Canal[] = [
 ]
 
 export interface ApiExposta {
-  invoke<K extends Canal>(canal: K, ...args: Canais[K]['args']): Promise<Canais[K]['ret']>
+  invoke<K extends Canal>(canal: K, ...args: Canais[K]['args']): Promise<Awaited<Canais[K]['ret']>>
 }

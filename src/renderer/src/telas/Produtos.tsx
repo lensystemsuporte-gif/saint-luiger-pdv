@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatarReais, lerReais, margemPercentual } from '../../../core/dinheiro'
 import type { CategoriaLinha, ProdutoDados, ProdutoLinha, SessaoInfo } from '../../../shared/ipc'
 import { mensagemDe } from '../util'
+import { ImportarProdutos } from './ImportarProdutos'
 
 const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho disabled:bg-fundo disabled:text-suave'
 const centavosParaTexto = (c: number): string => (c / 100).toFixed(2).replace('.', ',')
@@ -40,6 +41,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
   const [inativos, setInativos] = useState(false)
   const [form, setForm] = useState<Form | null>(null)
   const [gerenciando, setGerenciando] = useState(false)
+  const [importando, setImportando] = useState(false)
   const [aviso, setAviso] = useState('')
   const campoBusca = useRef<HTMLInputElement>(null)
 
@@ -52,7 +54,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
     setCategorias(c)
   }, [token])
   useEffect(() => { void carregar() }, [carregar])
-  useEffect(() => { if (!form && !gerenciando) campoBusca.current?.focus() }, [form, gerenciando])
+  useEffect(() => { if (!form && !gerenciando && !importando) campoBusca.current?.focus() }, [form, gerenciando])
 
   const visiveis = useMemo(() => {
     const n = busca.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -87,6 +89,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold tracking-tight">Produtos</h1>
         {podeEditar && <button type="button" onClick={() => setGerenciando(true)} className="h-10 rounded-lg border border-linha bg-white px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Categorias</button>}
+        {podeEditar && <button type="button" onClick={() => setImportando(true)} className="h-10 rounded-lg border border-linha bg-white px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Importar planilha</button>}
         {podeEditar && <button type="button" onClick={() => abrir()} className="h-10 rounded-lg bg-vermelho px-4 text-sm font-semibold text-white hover:bg-vermelho-esc">+ Novo produto</button>}
       </div>
 
@@ -134,6 +137,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
 
       {form && <FormularioProduto form={form} categorias={categorias} podeEditar={podeEditar} podePreco={podePreco} token={token} aviso={aviso}
         aoFechar={() => setForm(null)} aoSalvar={async () => { setForm(null); await carregar() }} />}
+      {importando && <ImportarProdutos token={token} aoFechar={async () => { setImportando(false); await carregar() }} />}
       {gerenciando && <GerenciarCategorias categorias={categorias} token={token} aoFechar={async () => { setGerenciando(false); await carregar() }} />}
     </div>
   )

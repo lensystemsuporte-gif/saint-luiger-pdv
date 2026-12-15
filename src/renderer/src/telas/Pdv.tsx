@@ -26,6 +26,9 @@ function Janela({ titulo, aoFechar, children, largura = 'max-w-lg' }: { titulo: 
   )
 }
 
+/** Pedidos guardados com F7. Ficam só na memória deste terminal (não são venda; somem se o app fechar). */
+const guardados: Linha[][] = []
+
 export function Pdv({ sessao }: { sessao: SessaoInfo }) {
   const token = sessao.token
   const [caixa, setCaixa] = useState<CaixaSessao | null | undefined>(undefined)
@@ -86,6 +89,18 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
     adicionar(p, m ? Number(m[1]) * 1000 : 1000)
   }
 
+  const [qtdGuardados, setQtdGuardados] = useState(guardados.length)
+  /** F7: com itens na tela, guarda o pedido; com a tela vazia, traz de volta o último guardado. */
+  const guardarOuRecuperar = useCallback(() => {
+    if (linhas.length) {
+      guardados.push(linhas); setLinhas([]); setSelecionada(-1)
+      setAviso('Pedido guardado. Aperte F7 para recuperar.')
+    } else if (guardados.length) {
+      const volta = guardados.pop() as Linha[]; setLinhas(volta); setSelecionada(volta.length - 1); setAviso('')
+    } else setAviso('Não há pedido guardado.')
+    setQtdGuardados(guardados.length)
+  }, [linhas])
+
   const limpar = useCallback(() => { setLinhas([]); setSelecionada(-1); setAviso('') }, [])
 
   useEffect(() => {
@@ -95,10 +110,12 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
       else if (e.key === 'F2') { e.preventDefault(); if (linhas.length) setJanela('quantidade') }
       else if (e.key === 'F3') { e.preventDefault(); if (linhas.length) setJanela('pagar') }
       else if (e.key === 'F4') { e.preventDefault(); setJanela('movimento') }
+      else if (e.key === 'F7') { e.preventDefault(); guardarOuRecuperar() }
+      else if (e.key === 'End') { e.preventDefault(); campo.current?.focus(); campo.current?.select() }
     }
     window.addEventListener('keydown', f)
     return () => window.removeEventListener('keydown', f)
-  }, [caixa, janela, concluida, linhas.length, limpar])
+  }, [caixa, janela, concluida, linhas.length, limpar, guardarOuRecuperar])
 
   const grade = useMemo(() => produtos.filter((p) => !categoriaId || p.categoriaId === categoriaId).filter((p) => {
     const n = leitura.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -149,8 +166,9 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
             <button type="button" onClick={() => setJanela('quantidade')} disabled={!linhas.length} className="h-12 rounded-lg border border-linha bg-white shadow-cartao hover:border-[#c9cedd] disabled:opacity-40">F2 Qtd.</button>
             <button type="button" onClick={() => setJanela('pagar')} disabled={!linhas.length} className="h-12 rounded-lg bg-vermelho text-white hover:bg-vermelho-esc disabled:opacity-40">F3 Pagar</button>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-sm font-semibold text-suave">
+          <div className="grid grid-cols-4 gap-2 text-xs font-semibold text-suave">
             <button type="button" onClick={() => setJanela('movimento')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">F4 Caixa</button>
+            <button type="button" onClick={guardarOuRecuperar} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">F7 Guardar{qtdGuardados ? ` (${qtdGuardados})` : ''}</button>
             <button type="button" onClick={() => setJanela('vendas')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">Vendas</button>
             {sessao.permissoes.includes('caixa.fechar') ? <button type="button" onClick={() => setJanela('fechar')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">Fechar caixa</button> : <span />}
           </div>
@@ -311,6 +329,7 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
   const [contado, setContado] = useState('')
   const [erro, setErro] = useState('')
   const [feito, setFeito] = useState<ResultadoFechamento | null>(null)
+  const [impresso, setImpresso] = useState('')
   useEffect(() => { void window.api.invoke('caixa:resumo', token).then(setR) }, [token])
   const valor = lerReais(contado)
   const fechar = async () => {
@@ -323,7 +342,11 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
       <Janela titulo={`Caixa nº ${feito.numero} fechado`} aoFechar={aoFechado}>
         <p className="text-sm text-suave">Dinheiro esperado {formatarReais(feito.resumo.esperadoDinheiroCentavos)} · contado {formatarReais(feito.contadoCentavos)}</p>
         <p className={`mt-3 text-3xl font-bold ${d === 0 ? 'text-emerald-700' : 'text-vermelho'}`}>{d === 0 ? 'Caixa batendo' : d > 0 ? `Sobra de ${formatarReais(d)}` : `Falta de ${formatarReais(-d)}`}</p>
-        <button type="button" onClick={aoFechado} className="mt-6 h-12 w-full rounded-lg bg-marinho font-bold text-white">Concluir</button>
+        {impresso && <p role="status" className="mt-3 text-sm font-medium text-suave">{impresso}</p>}
+        <div className="mt-6 flex gap-2">
+          <button type="button" onClick={async () => { setImpresso('Imprimindo…'); try { await window.api.invoke('impressao:caixa', token, feito.numero); setImpresso('Comprovante enviado para a impressora.') } catch (e) { setImpresso(mensagemDe(e)) } }} className="h-12 flex-1 rounded-lg border border-linha bg-white font-semibold shadow-cartao hover:border-[#c9cedd]">Imprimir comprovante</button>
+          <button type="button" onClick={aoFechado} className="h-12 flex-1 rounded-lg bg-marinho font-bold text-white">Concluir</button>
+        </div>
       </Janela>
     )
   }

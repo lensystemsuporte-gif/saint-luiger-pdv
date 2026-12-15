@@ -7,6 +7,7 @@ import { criarAtualizacao, type Atualizacao } from './servicos/atualizacao'
 import { criarBackup, definirPastaExtra, listarBackups, pastaBackups, prepararRestauracao } from './servicos/backup'
 import { criarCaixa } from './servicos/caixa'
 import { criarEstoque } from './servicos/estoque'
+import { criarFechamentos, type Impressora } from './servicos/fechamentos'
 import { criarFuncionarios } from './servicos/funcionarios'
 import { criarProdutos } from './servicos/produtos'
 import { configuracaoInicial, precisaConfiguracaoInicial } from './servicos/setup'
@@ -27,6 +28,8 @@ export interface OpcoesHandlers {
   /** Reinicia o programa (usado ao restaurar um backup). */
   reiniciar?: () => void
   log?: (linha: string) => void
+  /** Impressora do Windows. Sem ela (testes), imprimir devolve um erro claro. */
+  impressora?: Impressora
 }
 
 export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => new Date(), atualizacao: Atualizacao = criarAtualizacao(null), opcoes: OpcoesHandlers = {}): Handlers {
@@ -39,6 +42,8 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const caixa = criarCaixa(db, auth, agora)
   const estoque = criarEstoque(db, auth, agora)
   const funcionarios = criarFuncionarios(db, auth, agora)
+  const semImpressora: Impressora = { listar: async () => [], imprimir: async () => { throw new ErroNegocio('Impressão não está disponível neste modo.') } }
+  const fechamentos = criarFechamentos(db, auth, agora, opcoes.impressora ?? semImpressora)
   return {
     'app:estado': (): EstadoApp => {
       const empresa = db.prepare('SELECT fantasia, razao, cnpj FROM empresa LIMIT 1').get() as EstadoApp['empresa'] | undefined
@@ -66,6 +71,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'perfis:salvar': (token, id, permissoes) => funcionarios.salvarPerfil(texto(token, 'token'), texto(id, 'perfilId'), Array.isArray(permissoes) ? permissoes.map(String) : []),
     'produtos:listar': (token, filtro) => produtos.listar(texto(token, 'token'), filtro ?? {}),
     'produtos:salvar': (token, dados) => produtos.salvar(texto(token, 'token'), dados),
+    'produtos:importar': (token, csv, aplicar) => produtos.importar(texto(token, 'token'), texto(csv, 'csv'), aplicar === true),
     'produtos:excluir': (token, id) => produtos.excluir(texto(token, 'token'), texto(id, 'id')),
     'produtos:por-codigo': (token, codigo) => produtos.porCodigo(texto(token, 'token'), texto(codigo, 'codigo')),
     'categorias:listar': (token) => produtos.listarCategorias(texto(token, 'token')),
@@ -82,6 +88,11 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
       }
       return r
     },
+    'fechamentos:relatorio': (token, tipo, ref) => fechamentos.relatorio(texto(token, 'token'), tipo, texto(ref, 'referencia')),
+    'impressao:impressoras': (token) => fechamentos.impressoras(texto(token, 'token')),
+    'impressao:definir': (token, nome) => fechamentos.definir(texto(token, 'token'), nome === null ? null : texto(nome, 'nome')),
+    'impressao:fechamento': (token, tipo, ref) => fechamentos.imprimirFechamento(texto(token, 'token'), tipo, texto(ref, 'referencia')),
+    'impressao:caixa': (token, n) => fechamentos.imprimirCaixa(texto(token, 'token'), Number(n)),
     'backup:listar': (token) => {
       auth.exigirPermissao(texto(token, 'token'), 'config.gerenciar')
       return { backups: listarBackups(pastaDados()), pasta: pastaBackups(pastaDados()), pastaExtra: lerConfig(db, 'backup_pasta_extra') || null, ultimoEm: lerConfig(db, 'backup_ultimo_em') || null }

@@ -1,6 +1,7 @@
 import type { Banco } from '../db/banco'
 import { transacao } from '../db/banco'
-import type { CategoriaLinha, FiltroProdutos, ProdutoDados, ProdutoLinha, ResultadoSalvar } from '../../shared/ipc'
+import { interpretarPlanilha } from '../../core/importacao'
+import type { CategoriaLinha, LinhaImportacao, ResultadoImportacao, FiltroProdutos, ProdutoDados, ProdutoLinha, ResultadoSalvar } from '../../shared/ipc'
 import type { Auth } from './auth'
 import { auditar, ErroNegocio, lerConfig, gravarConfig, novoId, type Relogio } from './base'
 
@@ -227,5 +228,90 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
     auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'CATEGORIA_EXCLUIDA', detalhe: id })
   }
 
-  return { listar, porCodigo, salvar, excluir, listarCategorias, salvarCategoria, excluirCategoria }
+  /**
+   * Importa produtos de um CSV. Produto que já tem um dos códigos de barras é ATUALIZADO (nome, categoria, preço, custo);
+   * os demais são criados. Com aplicar=false só mostra o que aconteceria. Linha com problema é pulada e explicada.
+   */
+  function importar(token: string, csv: string, aplicar: boolean): ResultadoImportacao {
+    const s = auth.exigirPermissao(token, 'produtos.editar')
+    if (csv.length > 5_000_000) throw new ErroNegocio('Planilha grande demais (máximo 5 MB).')
+    const lida = interpretarPlanilha(csv)
+    const vazio: ResultadoImportacao = { aplicado: false, linhas: [], criar: 0, atualizar: 0, iguais: 0, erros: 0, categoriasNovas: [] }
+    if (lida.erroGeral) return { ...vazio, erroGeral: lida.erroGeral }
+    if (lida.linhas.length > 5000) throw new ErroNegocio('Máximo de 5000 produtos por importação.')
+
+    const cats = new Map(listarCategorias(token).map((c) => [normalizar(c.nome), c.id]))
+    const novas = new Map<string, string>() // normalizado → nome como escrito
+    const existentes = carregar()
+    const porCodigoMapa = new Map<string, ProdutoLinha>()
+    for (const p of existentes) for (const c of p.codigos) porCodigoMapa.set(c, p)
+    const usadosNoArquivo = new Map<string, number>()
+    const saida: LinhaImportacao[] = []
+    const trabalho: { l: (typeof lida.linhas)[number]; atual?: ProdutoLinha }[] = []
+
+    for (const l of lida.linhas) {
+      let erro = l.erro
+      if (!erro) {
+        const donos = new Set(l.codigos.map((c) => porCodigoMapa.get(c)?.id).filter(Boolean))
+        if (donos.size > 1) erro = 'Os códigos desta linha pertencem a produtos diferentes já cadastrados.'
+        for (const c of l.codigos) {
+          const antes = usadosNoArquivo.get(c)
+          if (!erro && antes) erro = `O código ${c} já apareceu na linha ${antes}.`
+          usadosNoArquivo.set(c, usadosNoArquivo.get(c) ?? l.linha)
+        }
+      }
+      const atual = erro ? undefined : porCodigoMapa.get(l.codigos[0] ?? '') ?? l.codigos.map((c) => porCodigoMapa.get(c)).find(Boolean)
+      if (!erro) {
+        const dados = montar(l, atual, cats)
+        const e = validar(dados)
+        if (Object.keys(e).length) erro = Object.values(e)[0]
+      }
+      if (erro) { saida.push({ linha: l.linha, nome: l.nome || '(sem nome)', acao: 'erro', mensagem: erro }); continue }
+      const k = normalizar(l.categoria)
+      if (k && !cats.has(k) && !novas.has(k)) novas.set(k, l.categoria)
+      const dados = montar(l, atual, cats)
+      const igual = !!atual && atual.nome === dados.nome && atual.categoriaId === dados.categoriaId && atual.unidade === dados.unidade &&
+        atual.precoCentavos === dados.precoCentavos && atual.custoCentavos === dados.custoCentavos && atual.fornecedor === dados.fornecedor &&
+        dados.codigos.length === atual.codigos.length
+      saida.push({ linha: l.linha, nome: dados.nome, acao: igual ? 'igual' : atual ? 'atualizar' : 'criar' })
+      if (!igual) trabalho.push({ l, atual })
+    }
+
+    if (aplicar) {
+      for (const [k, nome] of novas) {
+        const r = salvarCategoria(token, { nome, precoPadraoCentavos: null })
+        if (r.ok) cats.set(k, r.id)
+      }
+      for (const { l, atual } of trabalho) {
+        const item = saida.find((x) => x.linha === l.linha) as LinhaImportacao
+        try {
+          const r = salvar(token, montar(l, atual, cats))
+          if (!r.ok) { item.acao = 'erro'; item.mensagem = Object.values(r.erros)[0] }
+        } catch (e) {
+          item.acao = 'erro'
+          item.mensagem = e instanceof ErroNegocio ? e.message : 'Não foi possível salvar esta linha.'
+        }
+      }
+      auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'PRODUTOS_IMPORTADOS', detalhe: `${saida.filter((x) => x.acao === 'criar').length} novos, ${saida.filter((x) => x.acao === 'atualizar').length} atualizados` })
+    }
+    const conta = (a: LinhaImportacao['acao']): number => saida.filter((x) => x.acao === a).length
+    return { aplicado: aplicar, linhas: saida, criar: conta('criar'), atualizar: conta('atualizar'), iguais: conta('igual'), erros: conta('erro'), categoriasNovas: [...novas.values()] }
+  }
+
+  function montar(l: { nome: string; codigos: string[]; categoria: string; unidade: 'UN' | 'KG'; precoCentavos: number | null; custoCentavos: number | null; fornecedor: string }, atual: ProdutoLinha | undefined, cats: Map<string, string>): ProdutoDados {
+    const k = normalizar(l.categoria)
+    return {
+      id: atual?.id,
+      nome: l.nome.trim(),
+      categoriaId: k ? cats.get(k) ?? null : atual?.categoriaId ?? null,
+      unidade: l.unidade,
+      precoCentavos: l.precoCentavos ?? 0,
+      custoCentavos: l.custoCentavos ?? atual?.custoCentavos ?? 0,
+      fornecedor: l.fornecedor || atual?.fornecedor || '',
+      ativo: atual?.ativo ?? true,
+      codigos: [...new Set([...(atual?.codigos ?? []), ...l.codigos])],
+    }
+  }
+
+  return { listar, importar, porCodigo, salvar, excluir, listarCategorias, salvarCategoria, excluirCategoria }
 }

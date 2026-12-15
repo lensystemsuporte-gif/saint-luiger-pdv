@@ -5,8 +5,6 @@ import { PERMISSOES } from '../../../shared/permissoes'
 import type { EstadoApp, EstadoAtualizacao, SessaoInfo } from '../../../shared/ipc'
 
 const PROXIMAS = [
-  'Fechamento do dia, da semana e do mês (tela e impressão na Epson)',
-  'Atalhos do caixa: guardar pedido (F7) e busca por nome (End)',
   'Relatórios e financeiro',
   'Sincronização entre as lojas',
 ]

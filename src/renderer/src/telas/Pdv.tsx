@@ -4,7 +4,8 @@ import { conferirPagamento, FORMAS, formatarQuantidade, lerDesconto, lerQuantida
 import type { CaixaSessao, CategoriaLinha, ProdutoLinha, ResultadoFechamento, ResumoCaixa, SessaoInfo, VendaLinha, VendaResultado } from '../../../shared/ipc'
 import { mensagemDe, uuid } from '../util'
 
-const entrada = 'h-12 w-full rounded-lg border border-linha bg-white px-3 text-lg outline-none focus:border-marinho'
+const entrada = 'h-12 w-full rounded-lg border border-linha bg-white px-3 text-lg outline-none transition focus:border-turquesa focus:ring-4 focus:ring-turquesa-cl'
+const CORES_CATEGORIA = ['#1FA2D6', '#C8202F', '#1E2A6E', '#17845A', '#B26A00']
 const NOTAS = [200, 500, 1000, 2000, 5000, 10000]
 
 interface Linha { produto: ProdutoLinha; qtdMilli: number }
@@ -16,8 +17,8 @@ function Janela({ titulo, aoFechar, children, largura = 'max-w-lg' }: { titulo: 
     return () => window.removeEventListener('keydown', f)
   }, [aoFechar])
   return (
-    <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-10 flex items-start justify-center overflow-auto bg-marinho-esc/50 p-6">
-      <div className={`w-full ${largura} rounded-2xl bg-white p-6 shadow-xl`}>
+    <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-10 flex items-start justify-center overflow-auto bg-tinta/45 p-6">
+      <div className={`mt-8 w-full ${largura} rounded-xl bg-white p-6 shadow-janela`}>
         <div className="mb-4 flex items-center"><h2 className="text-xl font-bold">{titulo}</h2><button type="button" onClick={aoFechar} aria-label="Fechar" className="ml-auto h-9 w-9 rounded-lg text-xl hover:bg-fundo">×</button></div>
         {children}
       </div>
@@ -108,17 +109,17 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
   if (caixa === null) return <AbrirCaixa sessao={sessao} aoAbrir={(c) => setCaixa(c)} />
 
   return (
-    <div className="grid h-full grid-cols-[minmax(0,1fr)_26rem] gap-4 overflow-hidden p-4 max-[1100px]:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid h-full grid-cols-[minmax(0,1fr)_27rem] gap-4 overflow-hidden p-4 max-[1100px]:grid-cols-[minmax(0,1fr)_22rem]">
       <section className="flex min-h-0 flex-col gap-3">
-        <input ref={campo} value={leitura} onChange={(e) => setLeitura(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && aoLer()} placeholder="Bipe o código ou digite o nome  ·  3*código soma 3" aria-label="Leitor de código de barras" className={entrada} />
+        <input ref={campo} value={leitura} onChange={(e) => setLeitura(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && aoLer()} placeholder="Bipe o código ou digite o nome  ·  3*código soma 3" aria-label="Leitor de código de barras" className={`${entrada} h-14 border-2 border-marinho/30 text-xl shadow-cartao`} />
         {aviso && <p role="alert" className="rounded-lg bg-vermelho/10 px-4 py-2 font-semibold text-vermelho">{aviso}</p>}
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setCategoriaId('')} className={`h-11 rounded-full px-5 font-semibold ${!categoriaId ? 'bg-marinho text-white' : 'bg-white ring-1 ring-linha'}`}>Todos</button>
-          {categorias.map((c) => <button key={c.id} type="button" onClick={() => setCategoriaId(c.id)} className={`h-11 rounded-full px-5 font-semibold ${categoriaId === c.id ? 'bg-marinho text-white' : 'bg-white ring-1 ring-linha'}`}>{c.nome}</button>)}
+          <button type="button" onClick={() => setCategoriaId('')} className={`h-10 rounded-full px-4 text-sm font-semibold ${!categoriaId ? 'bg-marinho text-white' : 'bg-white text-tinta/80 ring-1 ring-linha hover:ring-[#c9cedd]'}`}>Todos</button>
+          {categorias.map((c) => <button key={c.id} type="button" onClick={() => setCategoriaId(c.id)} className={`h-10 rounded-full px-4 text-sm font-semibold ${categoriaId === c.id ? 'bg-marinho text-white' : 'bg-white text-tinta/80 ring-1 ring-linha hover:ring-[#c9cedd]'}`}>{c.nome}</button>)}
         </div>
         <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3 overflow-auto pb-2">
           {grade.map((p) => (
-            <button key={p.id} type="button" onClick={() => tocarProduto(p)} className="flex min-h-24 flex-col justify-between rounded-xl bg-white p-3 text-left ring-1 ring-linha hover:ring-2 hover:ring-marinho active:scale-[0.98]">
+            <button key={p.id} type="button" onClick={() => tocarProduto(p)} style={{ borderLeftColor: CORES_CATEGORIA[Math.max(0, categorias.findIndex((c) => c.id === p.categoriaId)) % CORES_CATEGORIA.length] }} className="cartao flex min-h-24 flex-col justify-between border-l-4 p-3 text-left transition hover:-translate-y-px hover:shadow-janela/40 active:scale-[0.98]">
               <span className="font-semibold leading-tight">{p.nome}</span>
               <span className="text-lg font-bold text-vermelho tabular-nums">{formatarReais(p.precoCentavos)}{p.unidade === 'KG' ? '/kg' : ''}</span>
             </button>
@@ -127,12 +128,12 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
         </div>
       </section>
 
-      <aside className="flex min-h-0 flex-col rounded-2xl bg-white ring-1 ring-linha">
-        <div className="flex items-center justify-between border-b border-linha px-4 py-3 text-sm text-suave"><span>Caixa nº {caixa.numero}</span><span>{linhas.length} item(ns)</span></div>
+      <aside className="cartao flex min-h-0 flex-col overflow-hidden">
+        <div className="flex items-center justify-between border-b border-linha bg-[#fafbfd] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-suave"><span>Caixa nº {caixa.numero}</span><span className="selo selo-ok normal-case tracking-normal">Caixa aberto</span><span>{linhas.length} item(ns)</span></div>
         <ul className="min-h-0 flex-1 overflow-auto">
           {linhas.map((l, i) => (
-            <li key={l.produto.id} onClick={() => setSelecionada(i)} className={`cursor-pointer border-b border-linha px-4 py-3 ${selecionada === i ? 'bg-turquesa/10' : ''}`}>
-              <div className="flex justify-between gap-2"><b className="leading-tight">{l.produto.nome}</b><b className="tabular-nums">{formatarReais(totalItem(l.produto.precoCentavos, l.qtdMilli))}</b></div>
+            <li key={l.produto.id} onClick={() => setSelecionada(i)} className={`cursor-pointer border-b border-[#eef0f5] px-4 py-3 ${selecionada === i ? 'bg-turquesa-cl' : 'hover:bg-[#fafbfd]'}`}>
+              <div className="flex justify-between gap-2"><b className="leading-tight"><span className="mr-2 font-mono text-xs font-semibold text-suave/70">{String(i + 1).padStart(3, '0')}</span>{l.produto.nome}</b><b className="tabular-nums">{formatarReais(totalItem(l.produto.precoCentavos, l.qtdMilli))}</b></div>
               <div className="mt-1 flex items-center justify-between text-sm text-suave">
                 <span>{formatarQuantidade(l.qtdMilli, l.produto.unidade)} × {formatarReais(l.produto.precoCentavos)}</span>
                 <button type="button" onClick={(e) => { e.stopPropagation(); setLinhas((x) => x.filter((_, k) => k !== i)); setSelecionada(-1) }} className="rounded px-2 text-vermelho hover:bg-fundo">remover</button>
@@ -142,11 +143,11 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
           {linhas.length === 0 && <li className="px-4 py-10 text-center text-suave">Nenhum item. Bipe ou toque num produto.</li>}
         </ul>
         <div className="space-y-3 border-t border-linha p-4">
-          <div className="flex items-end justify-between rounded-xl bg-marinho px-4 py-3 text-white"><span>Total</span><b className="text-4xl tabular-nums">{formatarReais(total)}</b></div>
+          <div className="flex items-end justify-between rounded-xl bg-marinho px-4 py-3 text-white"><span className="text-sm text-white/80">Total</span><b className="text-4xl tabular-nums">{formatarReais(total)}</b></div>
           <div className="grid grid-cols-3 gap-2 text-sm font-semibold">
-            <button type="button" onClick={limpar} disabled={!linhas.length} className="h-12 rounded-lg ring-1 ring-linha hover:bg-fundo disabled:opacity-40">F1 Limpar</button>
-            <button type="button" onClick={() => setJanela('quantidade')} disabled={!linhas.length} className="h-12 rounded-lg ring-1 ring-linha hover:bg-fundo disabled:opacity-40">F2 Qtd.</button>
-            <button type="button" onClick={() => setJanela('pagar')} disabled={!linhas.length} className="h-12 rounded-lg bg-vermelho text-white hover:opacity-90 disabled:opacity-40">F3 Pagar</button>
+            <button type="button" onClick={limpar} disabled={!linhas.length} className="h-12 rounded-lg border border-linha bg-white shadow-cartao hover:border-[#c9cedd] disabled:opacity-40">F1 Limpar</button>
+            <button type="button" onClick={() => setJanela('quantidade')} disabled={!linhas.length} className="h-12 rounded-lg border border-linha bg-white shadow-cartao hover:border-[#c9cedd] disabled:opacity-40">F2 Qtd.</button>
+            <button type="button" onClick={() => setJanela('pagar')} disabled={!linhas.length} className="h-12 rounded-lg bg-vermelho text-white hover:bg-vermelho-esc disabled:opacity-40">F3 Pagar</button>
           </div>
           <div className="grid grid-cols-3 gap-2 text-sm font-semibold text-suave">
             <button type="button" onClick={() => setJanela('movimento')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">F4 Caixa</button>
@@ -240,7 +241,7 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
         {desc === null && <span role="alert" className="text-sm text-vermelho">Desconto inválido.</span>}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        {FORMAS.map((f) => <button key={f.id} type="button" onClick={() => setForma(f.id)} aria-pressed={forma === f.id} className={`h-12 rounded-lg font-semibold ${forma === f.id ? 'bg-marinho text-white' : 'ring-1 ring-linha hover:bg-fundo'}`}>{f.nome}</button>)}
+        {FORMAS.map((f) => <button key={f.id} type="button" onClick={() => setForma(f.id)} aria-pressed={forma === f.id} className={`h-14 rounded-xl border-[1.5px] font-semibold ${forma === f.id ? 'border-marinho bg-marinho-cl text-marinho' : 'border-linha bg-white text-tinta/80 hover:border-[#c9cedd]'}`}>{f.nome}</button>)}
       </div>
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); adicionar() }}>
         <input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" aria-label="Valor recebido" placeholder={falta > 0 ? `Vazio = ${formatarReais(falta)}` : 'Valor'} className={entrada} />
@@ -251,11 +252,11 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
         {pagos.map((p, i) => <li key={i} className="flex items-center justify-between rounded-lg bg-fundo px-3 py-2"><span>{FORMAS.find((f) => f.id === p.forma)?.nome}</span><span className="flex items-center gap-3 tabular-nums"><b>{formatarReais(p.valorCentavos)}</b><button type="button" aria-label="Remover pagamento" onClick={() => setPagos((x) => x.filter((_, k) => k !== i))} className="text-vermelho">×</button></span></li>)}
       </ul>
       <div className="mt-4 grid grid-cols-2 gap-3 text-center">
-        <div className="rounded-xl p-3 ring-1 ring-linha"><div className="text-sm text-suave">Falta receber</div><b className={`text-3xl tabular-nums ${falta > 0 ? 'text-vermelho' : ''}`}>{formatarReais(falta)}</b></div>
-        <div className="rounded-xl p-3 ring-1 ring-linha"><div className="text-sm text-suave">Troco</div><b className="text-3xl tabular-nums text-emerald-700">{formatarReais(troco)}</b></div>
+        <div className="rounded-xl border border-linha p-3"><div className="text-xs font-bold uppercase tracking-wider text-suave">Falta receber</div><b className={`text-3xl tabular-nums ${falta > 0 ? 'text-vermelho' : ''}`}>{formatarReais(falta)}</b></div>
+        <div className="rounded-xl bg-ok-cl p-3"><div className="text-xs font-bold uppercase tracking-wider text-ok">Troco</div><b className="text-4xl tabular-nums text-ok">{formatarReais(troco)}</b></div>
       </div>
       {(erro || (!conf.ok && pagos.length > 0 && falta === 0)) && <p role="alert" className="mt-3 text-sm font-medium text-vermelho">{erro || (!conf.ok ? conf.erro : '')}</p>}
-      <button type="button" disabled={!conf.ok || enviando} onClick={() => void finalizar()} className="mt-4 h-14 w-full rounded-lg bg-vermelho text-lg font-bold text-white disabled:opacity-40">{enviando ? 'Gravando…' : 'Finalizar venda'}</button>
+      <button type="button" disabled={!conf.ok || enviando} onClick={() => void finalizar()} className="mt-4 h-14 w-full rounded-lg bg-vermelho text-lg font-bold text-white hover:bg-vermelho-esc disabled:opacity-40">{enviando ? 'Gravando…' : 'Finalizar venda'}</button>
     </Janela>
   )
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { EstadoApp, SessaoInfo } from '../../shared/ipc'
 import { Configuracao } from './telas/Configuracao'
-import { Cabecalho, type Tela } from './componentes/Cabecalho'
+import { BarraPdv, MenuLateral, type Tela } from './componentes/Cabecalho'
 import { Inicio } from './telas/Inicio'
 import { Estoque } from './telas/Estoque'
 import { Pdv } from './telas/Pdv'
@@ -38,29 +38,23 @@ export function App() {
   if (!estado) return <div className="flex h-full items-center justify-center text-suave">Carregando…</div>
   if (!estado.configurado) return <Configuracao aoConcluir={() => void carregar()} />
   if (!sessao) return <Login estado={estado} aviso={aviso} aoEntrar={(s) => { setAviso(''); setSessao(s); setTela(s.usuario.perfilId === 'operador' ? 'pdv' : s.usuario.perfilId === 'estoquista' ? 'estoque' : 'inicio') }} />
+  const temGestao = sessao.permissoes.includes('produtos.ver') || sessao.permissoes.includes('estoque.ver')
   if (tela === 'pdv' && sessao.permissoes.includes('pdv.vender')) {
     return (
       <div className="flex h-full flex-col">
-        <Cabecalho sessao={sessao} estado={estado} tela={tela} aoNavegar={setTela} aoSair={() => void sair()} />
+        <BarraPdv sessao={sessao} estado={estado} aoSair={() => void sair()} aoGestao={temGestao ? () => setTela('inicio') : undefined} />
         <main className="min-h-0 flex-1"><Pdv sessao={sessao} /></main>
       </div>
     )
   }
-  if (tela === 'estoque' && sessao.permissoes.includes('estoque.ver')) {
-    return (
-      <div className="flex h-full flex-col">
-        <Cabecalho sessao={sessao} estado={estado} tela={tela} aoNavegar={setTela} aoSair={() => void sair()} />
-        <main className="min-h-0 flex-1"><Estoque sessao={sessao} /></main>
-      </div>
-    )
-  }
-  if (tela === 'produtos' && sessao.permissoes.includes('produtos.ver')) {
-    return (
-      <div className="flex h-full flex-col">
-        <Cabecalho sessao={sessao} estado={estado} tela={tela} aoNavegar={setTela} aoSair={() => void sair()} />
-        <main className="min-h-0 flex-1"><Produtos sessao={sessao} /></main>
-      </div>
-    )
-  }
-  return <Inicio sessao={sessao} estado={estado} aoSair={() => void sair()} aoNavegar={setTela} />
+  const corpo =
+    tela === 'estoque' && sessao.permissoes.includes('estoque.ver') ? <Estoque sessao={sessao} />
+    : tela === 'produtos' && sessao.permissoes.includes('produtos.ver') ? <Produtos sessao={sessao} />
+    : <Inicio sessao={sessao} estado={estado} />
+  return (
+    <div className="flex h-full">
+      <MenuLateral sessao={sessao} estado={estado} tela={tela} aoNavegar={setTela} aoSair={() => void sair()} />
+      <main className="min-w-0 flex-1 overflow-auto">{corpo}</main>
+    </div>
+  )
 }

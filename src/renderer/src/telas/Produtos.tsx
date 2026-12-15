@@ -83,11 +83,11 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
   }
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-6xl flex-col gap-4 overflow-auto p-6">
+    <div className="mx-auto flex min-h-full w-full max-w-[1320px] flex-col gap-4 px-8 pb-10 pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold tracking-tight">Produtos</h1>
-        {podeEditar && <button type="button" onClick={() => setGerenciando(true)} className="h-11 rounded-lg px-4 font-semibold text-marinho ring-1 ring-linha hover:bg-white">Categorias</button>}
-        {podeEditar && <button type="button" onClick={() => abrir()} className="h-11 rounded-lg bg-vermelho px-5 font-bold text-white hover:opacity-90">+ Novo produto</button>}
+        {podeEditar && <button type="button" onClick={() => setGerenciando(true)} className="h-10 rounded-lg border border-linha bg-white px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Categorias</button>}
+        {podeEditar && <button type="button" onClick={() => abrir()} className="h-10 rounded-lg bg-vermelho px-4 text-sm font-semibold text-white hover:bg-vermelho-esc">+ Novo produto</button>}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -108,22 +108,22 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
         <span className="ml-auto text-sm text-suave">{visiveis.length} produto(s)</span>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-linha">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-marinho text-white">
-            <tr><th className="px-4 py-3">Produto</th><th className="px-4 py-3">Categoria</th><th className="px-4 py-3 text-right">Preço</th><th className="px-4 py-3 text-right">Custo</th><th className="px-4 py-3 text-right">Margem</th><th className="px-4 py-3">Códigos</th></tr>
+      <div className="cartao overflow-hidden">
+        <table className="tabela">
+          <thead>
+            <tr><th>Produto</th><th>Categoria</th><th className="text-right">Preço</th><th className="text-right">Custo</th><th className="text-right">Margem</th><th>Códigos</th></tr>
           </thead>
           <tbody>
             {visiveis.map((p) => {
               const m = margemPercentual(p.precoCentavos, p.custoCentavos)
               return (
-                <tr key={p.id} onClick={() => abrir(p)} className={`cursor-pointer border-t border-linha hover:bg-fundo ${p.ativo ? '' : 'text-suave'}`}>
-                  <td className="px-4 py-3 font-semibold">{p.nome}{!p.ativo && <span className="ml-2 rounded bg-fundo px-2 py-0.5 text-xs">inativo</span>}</td>
-                  <td className="px-4 py-3">{p.categoriaNome ?? '—'}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{formatarReais(p.precoCentavos)}{p.unidade === 'KG' ? '/kg' : ''}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{p.custoCentavos ? formatarReais(p.custoCentavos) : '—'}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{m === null || !p.custoCentavos ? '—' : `${m.toString().replace('.', ',')}%`}</td>
-                  <td className="px-4 py-3 text-xs text-suave">{p.codigos.length ? p.codigos.join(', ') : <span className="text-vermelho">sem código</span>}</td>
+                <tr key={p.id} onClick={() => abrir(p)} className={`cursor-pointer ${p.ativo ? '' : 'text-suave'}`}>
+                  <td className="font-semibold">{p.nome}{!p.ativo && <span className="ml-2 rounded bg-fundo px-2 py-0.5 text-xs">inativo</span>}</td>
+                  <td>{p.categoriaNome ?? '—'}</td>
+                  <td className="text-right tabular-nums">{formatarReais(p.precoCentavos)}{p.unidade === 'KG' ? '/kg' : ''}</td>
+                  <td className="text-right tabular-nums">{p.custoCentavos ? formatarReais(p.custoCentavos) : '—'}</td>
+                  <td className="text-right tabular-nums">{m === null || !p.custoCentavos ? '—' : `${m.toString().replace('.', ',')}%`}</td>
+                  <td className="text-xs text-suave">{p.codigos.length ? p.codigos.join(', ') : <span className="text-vermelho">sem código</span>}</td>
                 </tr>
               )
             })}
@@ -146,8 +146,8 @@ function Modal({ titulo, aoFechar, children }: { titulo: string; aoFechar: () =>
     return () => window.removeEventListener('keydown', f)
   }, [aoFechar])
   return (
-    <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-10 flex items-start justify-center overflow-auto bg-marinho-esc/50 p-6">
-      <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl">
+    <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-10 flex items-start justify-center overflow-auto bg-tinta/45 p-6">
+      <div className="w-full max-w-2xl mt-8 rounded-xl bg-white p-6 shadow-janela">
         <div className="mb-4 flex items-center"><h2 className="text-xl font-bold">{titulo}</h2><button type="button" onClick={aoFechar} aria-label="Fechar" className="ml-auto h-9 w-9 rounded-lg text-xl hover:bg-fundo">×</button></div>
         {children}
       </div>

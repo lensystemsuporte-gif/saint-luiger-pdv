@@ -5,10 +5,10 @@ import { mensagemDe } from '../util'
 
 const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho'
 const ROTULO: Record<StatusEstoque, { texto: string; cor: string }> = {
-  ok: { texto: 'OK', cor: 'bg-emerald-50 text-emerald-800 ring-emerald-200' },
-  baixo: { texto: 'Estoque baixo', cor: 'bg-amber-50 text-amber-800 ring-amber-200' },
-  zerado: { texto: 'Zerado', cor: 'bg-vermelho/10 text-vermelho ring-vermelho/30' },
-  negativo: { texto: 'Negativo', cor: 'bg-vermelho/10 text-vermelho ring-vermelho/30' },
+  ok: { texto: 'OK', cor: 'selo-ok' },
+  baixo: { texto: 'Estoque baixo', cor: 'selo-aviso' },
+  zerado: { texto: 'Zerado', cor: 'selo-erro' },
+  negativo: { texto: 'Negativo', cor: 'selo-erro' },
 }
 const TIPOS: Record<string, string> = { entrada: 'Entrada', saida: 'Saída', venda: 'Venda', perda: 'Perda', ajuste: 'Ajuste de contagem', estorno: 'Estorno', transferencia_saida: 'Transferência (saiu)', transferencia_entrada: 'Transferência (entrou)' }
 
@@ -38,29 +38,29 @@ export function Estoque({ sessao }: { sessao: SessaoInfo }) {
   const alertas = itens.filter((i) => i.status !== 'ok').length
 
   return (
-    <div className="mx-auto flex h-full w-full max-w-6xl flex-col gap-4 overflow-auto p-6">
+    <div className="mx-auto flex min-h-full w-full max-w-[1320px] flex-col gap-4 px-8 pb-10 pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold tracking-tight">Estoque</h1>
         <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto" aria-label="Buscar no estoque" className={`${entrada} max-w-xs`} />
-        <button type="button" onClick={() => setSoAlertas((x) => !x)} aria-pressed={soAlertas} className={`h-11 rounded-lg px-4 font-semibold ring-1 ring-linha ${soAlertas ? 'bg-marinho text-white' : 'hover:bg-white'}`}>Só alertas ({alertas})</button>
+        <button type="button" onClick={() => setSoAlertas((x) => !x)} aria-pressed={soAlertas} className={`h-10 rounded-lg px-4 text-sm font-semibold ring-1 ring-linha ${soAlertas ? 'bg-marinho text-white' : 'bg-white text-tinta/80 shadow-cartao hover:ring-[#c9cedd]'}`}>Só alertas ({alertas})</button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-linha">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-marinho text-white"><tr><th className="px-4 py-3">Produto</th><th className="px-4 py-3 text-right">Saldo</th><th className="px-4 py-3 text-right">Mínimo</th><th className="px-4 py-3">Situação</th><th className="px-4 py-3 text-right">Ações</th></tr></thead>
+      <div className="cartao overflow-hidden">
+        <table className="tabela">
+          <thead><tr><th>Produto</th><th className="text-right">Saldo</th><th className="text-right">Mínimo</th><th>Situação</th><th className="text-right">Ações</th></tr></thead>
           <tbody>
             {visiveis.map((i) => (
-              <tr key={i.produtoId} className="border-t border-linha">
-                <td className="px-4 py-3"><b>{i.nome}</b><div className="text-xs text-suave">{i.categoriaNome ?? 'Sem categoria'}</div></td>
-                <td className="px-4 py-3 text-right text-base font-bold tabular-nums">{q(i.saldoMilli, i.unidade)}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-suave">{i.minimoMilli ? q(i.minimoMilli, i.unidade) : '—'}</td>
-                <td className="px-4 py-3"><span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${ROTULO[i.status].cor}`}>{ROTULO[i.status].texto}</span></td>
-                <td className="px-4 py-3 text-right">
+              <tr key={i.produtoId}>
+                <td><b>{i.nome}</b><div className="text-xs text-suave">{i.categoriaNome ?? 'Sem categoria'}</div></td>
+                <td className="text-right text-base font-bold tabular-nums">{q(i.saldoMilli, i.unidade)}</td>
+                <td className="text-right tabular-nums text-suave">{i.minimoMilli ? q(i.minimoMilli, i.unidade) : '—'}</td>
+                <td><span className={`selo ${ROTULO[i.status].cor}`}>{ROTULO[i.status].texto}</span></td>
+                <td className="text-right">
                   <span className="inline-flex flex-wrap justify-end gap-1.5">
-                    {pode('estoque.movimentar') && <button type="button" onClick={() => setAcao({ tipo: 'entrada', item: i })} className="rounded-lg px-3 py-1.5 font-semibold text-marinho ring-1 ring-linha hover:bg-fundo">Entrada</button>}
-                    {pode('estoque.movimentar') && <button type="button" onClick={() => setAcao({ tipo: 'perda', item: i })} className="rounded-lg px-3 py-1.5 font-semibold text-vermelho ring-1 ring-linha hover:bg-fundo">Perda</button>}
-                    {pode('estoque.ajustar') && <button type="button" onClick={() => setAcao({ tipo: 'contagem', item: i })} className="rounded-lg px-3 py-1.5 font-semibold ring-1 ring-linha hover:bg-fundo">Contagem</button>}
-                    {pode('estoque.ajustar') && <button type="button" onClick={() => setAcao({ tipo: 'minimo', item: i })} className="rounded-lg px-3 py-1.5 ring-1 ring-linha hover:bg-fundo">Mínimo</button>}
+                    {pode('estoque.movimentar') && <button type="button" onClick={() => setAcao({ tipo: 'entrada', item: i })} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-marinho ring-1 ring-linha hover:bg-fundo">Entrada</button>}
+                    {pode('estoque.movimentar') && <button type="button" onClick={() => setAcao({ tipo: 'perda', item: i })} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-vermelho ring-1 ring-linha hover:bg-fundo">Perda</button>}
+                    {pode('estoque.ajustar') && <button type="button" onClick={() => setAcao({ tipo: 'contagem', item: i })} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold ring-1 ring-linha hover:bg-fundo">Contagem</button>}
+                    {pode('estoque.ajustar') && <button type="button" onClick={() => setAcao({ tipo: 'minimo', item: i })} className="rounded-lg px-3 py-1.5 text-[13px] ring-1 ring-linha hover:bg-fundo">Mínimo</button>}
                     <button type="button" onClick={() => setAcao({ tipo: 'historico', item: i })} className="rounded-lg px-3 py-1.5 text-suave ring-1 ring-linha hover:bg-fundo">Histórico</button>
                   </span>
                 </td>
@@ -103,8 +103,8 @@ function JanelaAcao({ acao, token, aoFechar, aoFeito }: { acao: Acao; token: str
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-10 flex items-start justify-center overflow-auto bg-marinho-esc/50 p-6">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+    <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-10 flex items-start justify-center overflow-auto bg-tinta/45 p-6">
+      <div className="w-full max-w-lg mt-8 rounded-xl bg-white p-6 shadow-janela">
         <div className="mb-1 flex items-center"><h2 className="text-xl font-bold">{titulo}</h2><button type="button" onClick={aoFechar} aria-label="Fechar" className="ml-auto h-9 w-9 rounded-lg text-xl hover:bg-fundo">×</button></div>
         <p className="mb-4 text-suave">{item.nome} · saldo atual <b>{q(item.saldoMilli, item.unidade)}</b></p>
         {tipo === 'historico' ? (

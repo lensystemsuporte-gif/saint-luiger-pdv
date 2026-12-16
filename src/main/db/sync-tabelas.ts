@@ -34,7 +34,8 @@ export const TABELAS_SYNC: TabelaSync[] = [
   { nome: 'caixa_movimentos', pk: ['id'], modo: 'ignorar' },
   { nome: 'estoque_movimentos', pk: ['id'], modo: 'ignorar' },
   { nome: 'lancamentos', pk: ['id'], versao: true, modo: 'ignorar' },
-  { nome: 'auditoria', pk: ['id'], modo: 'ignorar', onde: 'loja_id IS NOT NULL' },
+  // Só o histórico desta loja: a conta deste computador não pode gravar o de outras (ex.: criar a Loja 02 daqui).
+  { nome: 'auditoria', pk: ['id'], modo: 'ignorar', onde: "loja_id = (SELECT valor FROM config WHERE chave = 'terminal_loja_id')" },
 ]
 
 const chave = (t: TabelaSync, quem: 'NEW' | 'OLD' | ''): string => t.pk.map((c) => (quem ? `${quem}.${c}` : c)).join(" || '|' || ")

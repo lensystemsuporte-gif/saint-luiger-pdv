@@ -135,4 +135,15 @@ describe('envio para a nuvem', () => {
     expect(b.chamadas.length).toBe(0)
     expect(b.sync.contagens().pendentes).toBeGreaterThan(0)
   })
+
+  it('histórico de outra loja não é enviado (a conta só grava o da própria loja)', async () => {
+    const a = amb()
+    const outra = novoId()
+    a.db.prepare("INSERT INTO lojas (id, codigo, nome, criado_em, atualizado_em) VALUES (?, '02', 'Loja 02', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')").run(outra)
+    a.db.prepare("INSERT INTO auditoria (id, data, loja_id, acao) VALUES (?, '2026-12-01T00:00:00Z', ?, 'LOJA_CRIADA')").run(novoId(), outra)
+    const r = await a.sync.ciclo()
+    expect(r.comProblema).toBe(0)
+    expect(a.chamadas.filter((c) => c.url.startsWith('auditoria') && c.corpo?.loja_id === outra)).toHaveLength(0)
+    expect(a.chamadas.filter((c) => c.url.startsWith('auditoria')).length).toBeGreaterThan(0)
+  })
 })

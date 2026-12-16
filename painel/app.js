@@ -10,7 +10,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
 
 const PADRAO = {
-  on: { caixa_diferenca: true, sangria_alta: true, despesa_alta: true, desconto_alto: true, venda_cancelada: true, pin: true, fora_horario: true, perda: true, meta: true, sem_comunicar: true },
+  on: { caixa_diferenca: true, sangria_alta: true, despesa_alta: true, desconto_alto: true, venda_cancelada: true, pin: true, fora_horario: true, perda: true, meta: true, sem_comunicar: true, estoque: true },
   lim: { diferenca: 5, sangria: 200, despesa: 100, desconto: 20, horaIni: 6, horaFim: 22, horasSemDados: 30 }
 }
 let cfg = { on: { ...PADRAO.on, ...(ls.get('cfg', {}).on || {}) }, lim: { ...PADRAO.lim, ...(ls.get('cfg', {}).lim || {}) } }
@@ -55,7 +55,7 @@ async function carregar() {
     const de = (mes < somaDias(hoje, -6) ? mes : somaDias(hoje, -6)).toISOString()
     const deV = somaDias(hoje, -62).toISOString()
     const emb = `vendas!inner(criada_em,status,loja_id)&vendas.criada_em=gte.${de}&vendas.status=eq.concluida`
-    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit] = await Promise.all([
+    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, estMov, prods, pLoja] = await Promise.all([
       get('lojas?select=id,nome,meta_mensal_centavos,ativa&excluido_em=is.null'),
       get('usuarios?select=id,nome,perfil_id,loja_id,ativo'),
       get(`vendas?select=id,loja_id,operador_id,criada_em,total_centavos,desconto_centavos,status,numero,motivo_cancelamento,atualizado_em&criada_em=gte.${deV}&order=criada_em.desc`),
@@ -64,15 +64,19 @@ async function carregar() {
       get(`caixa_sessoes?select=id,loja_id,operador_id,aberta_em,fechada_em,diferenca_centavos,atualizado_em&aberta_em=gte.${de}&order=aberta_em.desc`),
       get(`caixa_movimentos?select=id,loja_id,tipo,valor_centavos,motivo,usuario_id,criado_em&criado_em=gte.${de}&order=criado_em.desc`),
       get(`estoque_movimentos?select=id,loja_id,produto_id,qtd_milli,motivo,usuario_id,criado_em&tipo=eq.perda&criado_em=gte.${de}&order=criado_em.desc`),
-      get(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO)&data=gte.${de}&order=data.desc`)
+      get(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO)&data=gte.${de}&order=data.desc`),
+      get('estoque_movimentos?select=loja_id,produto_id,qtd_milli'),
+      get('produtos?select=id,nome,ativo&excluido_em=is.null'),
+      get('produto_loja?select=produto_id,loja_id,estoque_minimo_milli')
     ])
-    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, em: new Date() }
+    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, prods, pLoja, saldo: saldos(estMov), em: new Date() }
     ls.set('ultimaCarga', Date.now())
   } catch (e) { E.erro = e.message === 'sessao' ? 'sessao' : e.message || 'Erro ao carregar.' }
   E.carregando = false; desenhar(); avisarNovos()
 }
 
 // ---------- cálculo ----------
+function saldos(mov) { const m = new Map(); for (const x of mov) { const k = x.loja_id + '|' + x.produto_id; m.set(k, (m.get(k) || 0) + x.qtd_milli) } return m }
 const nomeU = (id) => E.dados.usuarios.find((u) => u.id === id)?.nome || 'Funcionário'
 const nomeL = (id) => E.dados.lojas.find((l) => l.id === id)?.nome || 'Loja'
 const noLoja = (x) => E.loja === 'todas' || x.loja_id === E.loja
@@ -108,6 +112,16 @@ function alertas() {
   }
   if (on.pin) for (const a of d.audit) if (noLoja(a) && rec(a.data)) out.push({ t: a.data, g: a.acao === 'LOGIN_BLOQUEADO' ? 'g' : '', ti: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', tx: `${nomeL(a.loja_id)} · ${nomeU(a.usuario_id)}` })
   if (on.perda) for (const p of d.perdas) if (noLoja(p) && rec(p.criado_em)) out.push({ t: p.criado_em, g: '', ti: 'Perda de estoque registrada', tx: `${nomeL(p.loja_id)} · ${nomeU(p.usuario_id)}: ${Math.abs(p.qtd_milli) / 1000} un. ${esc(p.motivo)}` })
+  if (on.estoque) {
+    const nome = new Map(d.prods.filter((p) => p.ativo).map((p) => [p.id, p.nome])), minimo = new Map(d.pLoja.map((x) => [x.loja_id + '|' + x.produto_id, x.estoque_minimo_milli]))
+    const un = (m) => { const q = m / 1000; return Number.isInteger(q) ? q : q.toFixed(2) }
+    for (const [k, saldo] of d.saldo) {
+      const [lj, pr] = k.split('|'); if (!nome.has(pr) || !(E.loja === 'todas' || lj === E.loja)) continue
+      const min = minimo.get(k) || 0
+      if (saldo <= 0) out.push({ t: new Date().toISOString(), g: 'g', ti: 'Estoque zerado', tx: `${esc(nome.get(pr))}${d.lojas.length > 1 ? ' · ' + esc(nomeL(lj)) : ''}: ${un(saldo)} un.` })
+      else if (min > 0 && saldo <= min) out.push({ t: new Date().toISOString(), g: '', ti: 'Estoque baixo', tx: `${esc(nome.get(pr))}${d.lojas.length > 1 ? ' · ' + esc(nomeL(lj)) : ''}: ${un(saldo)} un. (mínimo ${un(min)})` })
+    }
+  }
   const mes = new Date(ini(new Date()).getFullYear(), ini(new Date()).getMonth(), 1).getTime()
   for (const l of d.lojas) {
     if (E.loja !== 'todas' && l.id !== E.loja) continue
@@ -176,7 +190,7 @@ function viewAlertas() {
   const a = alertas()
   return `<h2>Alertas dos últimos 7 dias</h2>${a.length ? a.map((x) => `<div class="al ${x.g}"><div><b>${esc(x.ti)}</b><span>${x.tx}</span><span>${hhmm(x.t)}</span></div></div>`).join('') : '<div class="cart vazio">Tudo certo. Nenhum alerta no período.</div>'}`
 }
-const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', sangria_alta: 'Sangria acima do limite', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', pin: 'PIN errado / bloqueio', fora_horario: 'Caixa aberto fora do horário', perda: 'Perda de estoque', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados' }
+const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', sangria_alta: 'Sangria acima do limite', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', pin: 'PIN errado / bloqueio', fora_horario: 'Caixa aberto fora do horário', perda: 'Perda de estoque', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados', estoque: 'Estoque baixo ou zerado' }
 function viewAjustes() {
   const L = cfg.lim, lim = { caixa_diferenca: ['diferenca', 'R$'], sangria_alta: ['sangria', 'R$'], despesa_alta: ['despesa', 'R$'], desconto_alto: ['desconto', 'R$'], sem_comunicar: ['horasSemDados', 'horas'] }
   return `<h2>Notificações (liga e desliga)</h2><div class="cart">${Object.keys(NOMES).map((k) => `<div class="tg"><label for="on_${k}">${NOMES[k]}</label>${lim[k] ? `<input type="number" min="0" data-lim="${lim[k][0]}" value="${L[lim[k][0]]}" aria-label="limite"><span class="rot">${lim[k][1]}</span>` : ''}<input type="checkbox" id="on_${k}" data-on="${k}" ${cfg.on[k] ? 'checked' : ''}></div>`).join('')}
@@ -263,7 +277,7 @@ async function entrar() {
 }
 function avisarNovos() {
   if (!E.dados || !('Notification' in window) || Notification.permission !== 'granted') return
-  const visto = ls.get('avisado', 0), novos = alertas().filter((x) => new Date(x.t).getTime() > visto && x.ti !== 'Loja sem enviar dados' && !x.ti.startsWith('Meta'))
+  const visto = ls.get('avisado', 0), novos = alertas().filter((x) => new Date(x.t).getTime() > visto && x.ti !== 'Loja sem enviar dados' && !x.ti.startsWith('Meta') && !x.ti.startsWith('Estoque'))
   if (visto && novos.length) novos.slice(0, 3).forEach((x) => new Notification(x.ti, { body: x.tx.replace(/&[a-z#0-9]+;/g, ''), icon: 'icones/i192.png' }))
   ls.set('avisado', Date.now())
 }

@@ -1,3 +1,4 @@
+import { FundoSorvetes } from '../componentes/FundoSorvetes'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { EstadoApp, LojaResumo, SessaoInfo, UsuarioLogin } from '../../../shared/ipc'
 import { Avatar } from '../componentes/Avatar'
@@ -86,15 +87,16 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
 
   return (
     <div className="grid h-full grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] max-[900px]:grid-cols-1">
-      <aside className="flex flex-col justify-between bg-gradient-to-br from-marinho to-marinho-esc p-12 text-white max-[900px]:hidden">
-        <Logo className="h-36 w-36" />
-        <div>
+      <aside className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-marinho to-marinho-esc p-12 text-white max-[900px]:hidden">
+        <FundoSorvetes />
+        <Logo className="relative h-36 w-36" />
+        <div className="relative">
           <h1 className="text-4xl font-bold leading-tight tracking-tight">{estado.empresa?.fantasia ?? 'Saint Luiger'}</h1>
           <p className="mt-3 max-w-md text-lg text-white/75">
             Vendas, caixa, estoque das lojas e financeiro no mesmo lugar, funcionando mesmo sem internet.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 text-sm text-white/80">
+        <div className="relative flex flex-wrap gap-2 text-sm text-white/80">
           <span className="rounded-full bg-white/10 px-3 py-1">{tituloLoja}</span>
           {estado.terminal && <span className="rounded-full bg-white/10 px-3 py-1">Terminal {estado.terminal.numero}</span>}
           <span className="rounded-full bg-white/10 px-3 py-1">Versão {estado.versao}</span>

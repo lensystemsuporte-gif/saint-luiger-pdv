@@ -44,9 +44,9 @@ kbd { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; font-we
 /* Fundo animado do login: sorvetes subindo devagar, balançando de leve. */
 @keyframes sorvete-flutua {
   0%   { transform: translate3d(0, 20%, 0) rotate(calc(var(--giro) * -1)); opacity: 0; }
-  10%  { opacity: .6; }
-  50%  { transform: translate3d(14px, -55vh, 0) rotate(var(--giro)); opacity: .6; }
-  90%  { opacity: .6; }
+  10%  { opacity: .7; }
+  50%  { transform: translate3d(14px, -55vh, 0) rotate(var(--giro)); opacity: .7; }
+  90%  { opacity: .7; }
   100% { transform: translate3d(-10px, -115vh, 0) rotate(calc(var(--giro) * -1)); opacity: 0; }
 }
 .sorvete-flutua { animation: sorvete-flutua linear infinite; will-change: transform; }

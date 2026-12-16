@@ -3,7 +3,6 @@
  * Para trocar/adicionar produtos, coloque o PNG transparente em ../assets/sorvetes e inclua na lista abaixo.
  * Respeita "reduzir movimento" do Windows (fica parado).
  */
-import ondas from '../assets/ondas.gif'
 import s01 from '../assets/sorvetes/s01.png'
 import s02 from '../assets/sorvetes/s02.png'
 import s03 from '../assets/sorvetes/s03.png'
@@ -45,7 +44,8 @@ const ITENS: Item[] = [
 export function FundoSorvetes() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <img src={ondas} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: '0% 50%' }} />
+      <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-turquesa/25 blur-3xl" />
+      <div className="absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-vermelho/20 blur-3xl" />
       {ITENS.map((it, i) => (
         <img
           key={i}

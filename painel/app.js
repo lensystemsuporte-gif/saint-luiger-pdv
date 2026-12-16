@@ -2,6 +2,8 @@
 // Usa apenas a URL e a chave PÚBLICA. Nunca coloque aqui a service_role nem senha do banco.
 const URL_BASE = 'https://edmtrzyjveslhaqbwsor.supabase.co'
 const CHAVE = 'sb_publishable_fQpXxdDzWyQXpsbuP3elnA_VAcQf9zv'
+const ICO = {'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
+const ic = (n) => `<svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`
 const $ = (s) => document.querySelector(s)
 const R = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -12,7 +14,7 @@ const PADRAO = {
   lim: { diferenca: 5, sangria: 200, despesa: 100, desconto: 20, horaIni: 6, horaFim: 22, horasSemDados: 30 }
 }
 let cfg = { on: { ...PADRAO.on, ...(ls.get('cfg', {}).on || {}) }, lim: { ...PADRAO.lim, ...(ls.get('cfg', {}).lim || {}) } }
-const E = { aba: 'inicio', periodo: 'hoje', loja: 'todas', dados: null, carregando: false, erro: '' }
+const E = { aba: 'vivo', filtro: 'tudo', periodo: 'hoje', loja: 'todas', dados: null, carregando: false, erro: '' }
 
 // ---------- acesso ----------
 let sess = ls.get('sess', null)
@@ -51,11 +53,12 @@ async function carregar() {
   try {
     const hoje = ini(new Date()), mes = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
     const de = (mes < somaDias(hoje, -6) ? mes : somaDias(hoje, -6)).toISOString()
+    const deV = somaDias(hoje, -62).toISOString()
     const emb = `vendas!inner(criada_em,status,loja_id)&vendas.criada_em=gte.${de}&vendas.status=eq.concluida`
     const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit] = await Promise.all([
       get('lojas?select=id,nome,meta_mensal_centavos,ativa&excluido_em=is.null'),
       get('usuarios?select=id,nome,perfil_id,loja_id,ativo'),
-      get(`vendas?select=id,loja_id,operador_id,criada_em,total_centavos,desconto_centavos,status,numero,motivo_cancelamento,atualizado_em&criada_em=gte.${de}&order=criada_em.desc`),
+      get(`vendas?select=id,loja_id,operador_id,criada_em,total_centavos,desconto_centavos,status,numero,motivo_cancelamento,atualizado_em&criada_em=gte.${deV}&order=criada_em.desc`),
       get(`venda_pagamentos?select=forma,valor_centavos,${emb}`),
       get(`venda_itens?select=nome,qtd_milli,total_centavos,${emb}`),
       get(`caixa_sessoes?select=id,loja_id,operador_id,aberta_em,fechada_em,diferenca_centavos,atualizado_em&aberta_em=gte.${de}&order=aberta_em.desc`),
@@ -74,6 +77,12 @@ const nomeU = (id) => E.dados.usuarios.find((u) => u.id === id)?.nome || 'Funcio
 const nomeL = (id) => E.dados.lojas.find((l) => l.id === id)?.nome || 'Loja'
 const noLoja = (x) => E.loja === 'todas' || x.loja_id === E.loja
 function vendasPeriodo(p = E.periodo) { const i = inicioPeriodo(p).getTime(); return E.dados.vendas.filter((v) => noLoja(v) && new Date(v.criada_em).getTime() >= i) }
+function vendasAnterior() {
+  const h = ini(new Date()); let a, b
+  if (E.periodo === 'hoje') { a = somaDias(h, -1); b = h } else if (E.periodo === 'semana') { a = somaDias(h, -13); b = somaDias(h, -6) } else { a = new Date(h.getFullYear(), h.getMonth() - 1, 1); b = new Date(h.getFullYear(), h.getMonth(), 1) }
+  return E.dados.vendas.filter((v) => noLoja(v) && new Date(v.criada_em) >= a && new Date(v.criada_em) < b)
+}
+function delta(atual, antes) { if (!antes) return ''; const p = Math.round(((atual - antes) / antes) * 100); return `<span class="${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}% ${{ hoje: 'vs ontem', semana: 'vs semana anterior', mes: 'vs mês anterior' }[E.periodo]}</span>` }
 function resumo(vs) { const ok = vs.filter((v) => v.status === 'concluida'); const t = ok.reduce((a, v) => a + v.total_centavos, 0); return { total: t, n: ok.length, ticket: ok.length ? Math.round(t / ok.length) : 0, canc: vs.length - ok.length, desc: ok.reduce((a, v) => a + v.desconto_centavos, 0) } }
 
 function alertas() {
@@ -120,6 +129,16 @@ function grafico() {
   const barras = val.map((x, i) => { const h = (x / max) * (H - 18); return `<rect x="${i * bw + 2}" y="${H - 14 - h}" width="${Math.max(2, bw - 4)}" height="${h}" rx="3" fill="${x === max && x > 0 ? '#C8202F' : '#1FA2D6'}"/>` + (rot.length <= 17 || i % 3 === 0 ? `<text x="${i * bw + bw / 2}" y="${H}" text-anchor="middle">${rot[i]}</text>` : '') }).join('')
   return `<svg viewBox="0 0 ${W} ${H + 2}" width="100%">${barras}</svg>`
 }
+function linha30() {
+  const h = ini(new Date()), vs = E.dados.vendas.filter((v) => noLoja(v) && v.status === 'concluida'), val = [], rot = []
+  for (let i = 29; i >= 0; i--) { const d = somaDias(h, -i); rot.push(d.getDate()); val.push(vs.filter((v) => ini(v.criada_em).getTime() === d.getTime()).reduce((a, v) => a + v.total_centavos, 0)) }
+  const max = Math.max(1, ...val), W = 320, H = 130, px = (i) => 8 + (i * (W - 16)) / 29, py = (x) => H - 20 - (x / max) * (H - 40)
+  const pts = val.map((x, i) => `${px(i).toFixed(1)},${py(x).toFixed(1)}`)
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FA2D6" stop-opacity=".35"/><stop offset="1" stop-color="#1FA2D6" stop-opacity="0"/></linearGradient></defs>
+  <polygon points="8,${H - 20} ${pts.join(' ')} ${px(29)},${H - 20}" fill="url(#g)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#C8202F" stroke-width="2.2" stroke-linejoin="round"/>
+  ${val.map((x, i) => (x === max && x > 0 ? `<circle cx="${px(i)}" cy="${py(x)}" r="4" fill="#C8202F"/>` : '')).join('')}
+  ${[0, 7, 14, 21, 29].map((i) => `<text x="${px(i)}" y="${H - 4}" text-anchor="middle">${rot[i]}</text>`).join('')}</svg>`
+}
 function viewInicio() {
   const d = E.dados, vs = vendasPeriodo(), r = resumo(vs)
   const mesVs = vendasPeriodo('mes'), tm = resumo(mesVs).total
@@ -132,13 +151,17 @@ function viewInicio() {
   const tp = {}; d.itens.filter((p) => noLoja(p.vendas) && new Date(p.vendas.criada_em).getTime() >= i0).forEach((p) => { const o = (tp[p.nome] ||= { q: 0, t: 0 }); o.q += p.qtd_milli / 1000; o.t += p.total_centavos })
   const top = Object.entries(tp).sort((a, b) => b[1].t - a[1].t).slice(0, 5), mx = top[0]?.[1].t || 1
   const porLoja = d.lojas.filter((l) => l.ativa).map((l) => ({ l, t: vs.filter((v) => v.loja_id === l.id && v.status === 'concluida').reduce((a, v) => a + v.total_centavos, 0) }))
-  return `<div class="grade">
-  <div class="cart"><div class="rot">Vendas</div><div class="val v">${R(r.total)}</div></div>
-  <div class="cart"><div class="rot">Nº de vendas</div><div class="val">${r.n}</div></div>
-  <div class="cart"><div class="rot">Ticket médio</div><div class="val">${R(r.ticket)}</div></div>
-  <div class="cart"><div class="rot">Canceladas / descontos</div><div class="val">${r.canc} <small style="font-size:13px;color:var(--s)">· ${R(r.desc)}</small></div></div></div>
+  const ant = resumo(vendasAnterior()), nAl = alertas().filter((x) => new Date(x.t).getTime() > ls.get('visto', 0)).length
+  const NP = { hoje: 'hoje', semana: 'nos últimos 7 dias', mes: 'neste mês' }[E.periodo]
+  return `<div class="hero"><div><div class="rot" style="color:#cfd6ff">Vendas ${NP}</div><div class="big">${R(r.total)}</div><div class="peq" style="color:#fff">${delta(r.total, ant.total) || '&nbsp;'}</div><button class="btn p" data-a="alertas" style="margin-top:12px">${nAl ? nAl + ' alerta(s) novo(s)' : 'Ver alertas'}</button></div></div>
+  <div class="grade" style="margin-top:12px">
+  <div class="cart"><div class="kc t">${ic('cart')}</div><div class="rot">Pedidos</div><div class="val">${r.n}</div><div class="peq">${delta(r.n, ant.n)}</div></div>
+  <div class="cart"><div class="kc v">${ic('tag')}</div><div class="rot">Ticket médio</div><div class="val">${R(r.ticket)}</div><div class="peq">${delta(r.ticket, ant.ticket)}</div></div>
+  <div class="cart"><div class="kc a">${ic('x')}</div><div class="rot">Canceladas</div><div class="val">${r.canc}</div></div>
+  <div class="cart"><div class="kc o">${ic('pct')}</div><div class="rot">Descontos</div><div class="val">${R(r.desc)}</div></div></div>
   ${meta ? `<div class="cart" style="margin-top:12px"><div class="rot">Meta do mês · ${pct}%</div><div class="val" style="font-size:18px">${R(tm)} <small style="color:var(--s);font-size:13px">de ${R(meta)}</small></div><div class="barra r" style="margin-top:8px"><i style="width:${pct}%"></i></div></div>` : ''}
   <h2>${E.periodo === 'hoje' ? 'Vendas por hora' : 'Vendas por dia'}</h2><div class="cart">${grafico()}</div>
+  <h2>Vendas dos últimos 30 dias</h2><div class="cart">${linha30()}</div>
   <h2>Formas de pagamento</h2><div class="cart">${Object.keys(pg).length ? Object.entries(pg).sort((a, b) => b[1] - a[1]).map(([f, v]) => `<div class="item"><div style="flex:1"><b>${NF[f] || f}</b><div class="barra" style="margin-top:6px"><i style="width:${Math.round((v / totp) * 100)}%"></i></div></div><div class="dir">${R(v)}<br><span>${Math.round((v / totp) * 100)}%</span></div></div>`).join('') : '<div class="vazio">Sem vendas no período.</div>'}</div>
   <h2>Mais vendidos</h2><div class="cart">${top.length ? top.map(([n, o], i) => `<div class="item"><div class="pos ${i ? '' : 'p1'}">${i + 1}</div><div style="flex:1"><b>${esc(n)}</b><div class="barra" style="margin-top:6px"><i style="width:${Math.round((o.t / mx) * 100)}%"></i></div></div><div class="dir">${R(o.t)}<br><span>${o.q % 1 ? o.q.toFixed(2) : o.q} un.</span></div></div>`).join('') : '<div class="vazio">Sem vendas no período.</div>'}</div>
   ${porLoja.length > 1 && E.loja === 'todas' ? `<h2>Por loja</h2><div class="cart">${porLoja.map((x) => `<div class="item"><div class="av">${esc(x.l.nome[0])}</div><b>${esc(x.l.nome)}</b><div class="dir">${R(x.t)}</div></div>`).join('')}</div>` : ''}`
@@ -151,7 +174,7 @@ function viewEquipe() {
 }
 function viewAlertas() {
   const a = alertas()
-  return `<h2>Alertas dos últimos 7 dias</h2>${a.length ? a.map((x) => `<div class="al ${x.g}"><div><b>${esc(x.ti)}</b><span>${x.tx}</span><span>${hhmm(x.t)}</span></div></div>`).join('') : '<div class="cart vazio">Tudo tranquilo. Nenhum alerta. 🎉</div>'}`
+  return `<h2>Alertas dos últimos 7 dias</h2>${a.length ? a.map((x) => `<div class="al ${x.g}"><div><b>${esc(x.ti)}</b><span>${x.tx}</span><span>${hhmm(x.t)}</span></div></div>`).join('') : '<div class="cart vazio">Tudo certo. Nenhum alerta no período.</div>'}`
 }
 const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', sangria_alta: 'Sangria acima do limite', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', pin: 'PIN errado / bloqueio', fora_horario: 'Caixa aberto fora do horário', perda: 'Perda de estoque', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados' }
 function viewAjustes() {
@@ -164,22 +187,64 @@ function viewAjustes() {
 function viewLogin(msg = '') {
   return `<div class="login"><img class="logo" src="icones/logo.png" alt="Saint Luiger"><h1>Painel do Dono</h1><p>Sorvetes Saint Luiger</p>${msg ? `<div class="erro">${esc(msg)}</div>` : ''}<input id="em" type="email" placeholder="E-mail do administrador" autocomplete="username" value="${esc(sess?.email || ls.get('email', ''))}"><input id="se" type="password" placeholder="Senha" autocomplete="current-password"><button class="btn" id="ent">Entrar</button><p style="margin-top:22px;font-size:12px"><img src="icones/lencode.png" alt="" style="width:16px;height:16px;border-radius:4px;vertical-align:-3px"> Desenvolvido por <b>LenCode</b></p></div>`
 }
+function eventos() {
+  const multi = E.dados.lojas.filter((l) => l.ativa).length > 1, lj = (id) => (multi ? ` · ${esc(nomeL(id))}` : '')
+  const d = E.dados, lim7 = somaDias(ini(new Date()), -6).getTime(), out = []
+  for (const v of d.vendas) if (noLoja(v) && v.status === 'concluida' && new Date(v.criada_em).getTime() >= lim7) out.push({ t: v.criada_em, k: '', ic: 'R$', ti: `Venda ${v.numero}`, tx: `${esc(nomeU(v.operador_id))}${lj(v.loja_id)}`, val: R(v.total_centavos) })
+  for (const c of d.caixas) if (noLoja(c) && new Date(c.aberta_em).getTime() >= lim7) out.push({ t: c.aberta_em, k: 'g', ic: '✓', ti: 'Caixa aberto', tx: `${esc(nomeU(c.operador_id))}${lj(c.loja_id)}` })
+  for (const c of d.caixas) if (noLoja(c) && c.fechada_em && new Date(c.fechada_em).getTime() >= lim7 && Math.abs(c.diferenca_centavos || 0) < cfg.lim.diferenca * 100) out.push({ t: c.fechada_em, k: 'g', ic: '✓', ti: 'Caixa fechado', tx: `${esc(nomeU(c.operador_id))} · sem diferença relevante` })
+  for (const m of d.movs) if (noLoja(m) && new Date(m.criado_em).getTime() >= lim7 && !(m.tipo === 'sangria' && m.valor_centavos >= cfg.lim.sangria * 100) && !(m.tipo === 'despesa' && m.valor_centavos >= cfg.lim.despesa * 100)) out.push({ t: m.criado_em, k: '', ic: m.tipo === 'suprimento' ? '+' : '−', ti: { sangria: 'Sangria', despesa: 'Despesa', suprimento: 'Suprimento' }[m.tipo], tx: `${esc(nomeU(m.usuario_id))} · ${esc(m.motivo)}`, val: R(m.valor_centavos) })
+  const al = alertas().map((x) => ({ t: x.t, k: x.g === 'g' ? 'r' : x.g === 'o' ? 'g' : 'y', ic: x.g === 'g' ? '✕' : x.g === 'o' ? '★' : '!', ti: x.ti, tx: x.tx, alerta: true }))
+  const todos = [...out.map((x) => ({ ...x, k: x.k || 'b' })), ...al].sort((a, b) => new Date(b.t) - new Date(a.t))
+  // venda cancelada aparece como alerta; não duplica a venda concluída (só canceladas têm status diferente)
+  return todos
+}
+const diaRot = (t) => { const d = ini(t).getTime(), h = ini(new Date()).getTime(); return d === h ? 'Hoje' : d === h - 864e5 ? 'Ontem' : new Date(t).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }) }
+function viewVivo() {
+  let ev = eventos(); if (E.filtro === 'alertas') ev = ev.filter((x) => x.alerta)
+  ev = ev.slice(0, 80)
+  let ult = '', html = ''
+  for (const x of ev) {
+    const r = diaRot(x.t); if (r !== ult) { html += `<div class="dia">${r}</div>`; ult = r }
+    html += `<div class="ev"><div class="dot ${x.k}">${x.ic}</div><div class="c">${x.val ? `<span class="v">${x.val}</span>` : ''}<b>${esc(x.ti)}</b><small>${x.tx} · ${new Date(x.t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`
+  }
+  return `<div class="filtro"><button class="${E.filtro === 'tudo' ? 'on' : ''}" data-f="tudo">Tudo</button><button class="${E.filtro === 'alertas' ? 'on' : ''}" data-f="alertas">Só alertas</button></div>
+  <div class="tl">${html || '<div class="cart vazio">Nada por aqui nos últimos 7 dias.</div>'}</div>`
+}
+function viewLojas() {
+  const d = E.dados, mes = new Date(ini(new Date()).getFullYear(), ini(new Date()).getMonth(), 1).getTime(), hoje = ini(new Date()).getTime()
+  return `<h2>Lojas</h2>` + d.lojas.filter((l) => l.ativa).map((l) => {
+    const vs = d.vendas.filter((v) => v.loja_id === l.id && v.status === 'concluida'), tm = vs.filter((v) => new Date(v.criada_em).getTime() >= mes).reduce((a, v) => a + v.total_centavos, 0), th = vs.filter((v) => new Date(v.criada_em).getTime() >= hoje).reduce((a, v) => a + v.total_centavos, 0)
+    const pct = l.meta_mensal_centavos ? Math.min(100, Math.round((tm / l.meta_mensal_centavos) * 100)) : 0
+    const ult = Math.max(0, ...d.vendas.filter((v) => v.loja_id === l.id).map((v) => new Date(v.atualizado_em).getTime()), ...d.caixas.filter((c) => c.loja_id === l.id).map((c) => new Date(c.atualizado_em).getTime()))
+    const aberto = d.caixas.some((c) => c.loja_id === l.id && !c.fechada_em)
+    return `<div class="cart"><div class="item" style="border:0;padding:0"><div class="av">${esc(l.nome[0])}</div><div style="flex:1"><b>${esc(l.nome)}</b><span>${aberto ? '🟢 Caixa aberto' : 'Caixa fechado'} · último dado ${ult ? hhmm(ult) : '—'}</span></div></div>
+    <div class="grade" style="margin-top:12px"><div><div class="rot">Hoje</div><div class="val" style="font-size:19px">${R(th)}</div></div><div><div class="rot">Mês</div><div class="val" style="font-size:19px">${R(tm)}</div></div></div>
+    ${l.meta_mensal_centavos ? `<div class="rot" style="margin-top:10px">Meta ${R(l.meta_mensal_centavos)} · ${pct}%</div><div class="barra r" style="margin-top:6px"><i style="width:${pct}%"></i></div>` : '<div class="rot" style="margin-top:10px">Sem meta definida (Lojas e metas, no sistema).</div>'}</div>`
+  }).join('')
+}
 function desenhar() {
   const app = $('#app')
   if (!sess) { app.innerHTML = viewLogin(E.msg || ''); $('#ent').onclick = entrar; $('#se').onkeydown = (e) => e.key === 'Enter' && entrar(); return }
-  const tit = { inicio: 'Resumo', alertas: 'Alertas', equipe: 'Equipe', ajustes: 'Ajustes' }[E.aba]
+  const tit = { vivo: 'Ao vivo', inicio: 'Resumo', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes' }[E.aba]
   const nAl = E.dados ? alertas().filter((x) => new Date(x.t).getTime() > ls.get('visto', 0)).length : 0
   let corpo = ''
   if (E.erro === 'sessao') { sess = null; ls.set('sess', null); E.msg = 'Sua sessão expirou. Entre de novo.'; return desenhar() }
   if (E.erro) corpo = `<div class="cart"><div class="erro">${esc(E.erro)}</div><button class="btn" id="re">Tentar de novo</button></div>`
   else if (!E.dados) corpo = '<div class="cart vazio">Carregando…</div>'
-  else corpo = E.aba === 'inicio' ? viewInicio() : E.aba === 'equipe' ? viewEquipe() : E.aba === 'alertas' ? viewAlertas() : viewAjustes()
+  else corpo = { vivo: viewVivo, inicio: viewInicio, equipe: viewEquipe, lojas: viewLojas, ajustes: viewAjustes }[E.aba]()
   const lojas = E.dados?.lojas.filter((l) => l.ativa) || []
-  app.innerHTML = `<div class="topo"><div class="linha"><img class="logo" src="icones/logo.png" alt=""><div><h1>${tit}</h1><small>${E.carregando ? 'Atualizando…' : E.dados ? 'Atualizado às ' + E.dados.em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}</small></div><div class="sp"></div><button class="ic" id="rec" aria-label="Atualizar">⟳</button></div>
-  ${E.aba !== 'ajustes' && E.aba !== 'alertas' ? `<div class="chips">${[['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(([k, n]) => `<button class="chip ${E.periodo === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}${lojas.length > 1 ? `<button class="chip ${E.loja === 'todas' ? 'on' : ''}" data-l="todas">Todas as lojas</button>${lojas.map((l) => `<button class="chip ${E.loja === l.id ? 'on' : ''}" data-l="${l.id}">${esc(l.nome)}</button>`).join('')}` : ''}</div>` : '<div style="height:6px"></div>'}</div>
+  let tot = ''
+  if (E.dados) { const r = resumo(vendasPeriodo('hoje')); tot = `<div class="tots"><div><small>VENDAS HOJE</small><b>${R(r.total)}</b></div><div><small>PEDIDOS</small><b>${r.n}</b></div><div><small>TICKET</small><b>${R(r.ticket)}</b></div></div>` }
+  const chipsP = E.aba === 'inicio' || E.aba === 'equipe'
+  app.innerHTML = `<header class="hd"><div class="l"><img class="lg" src="icones/logo.png" alt="Saint Luiger"><div class="tt"><b>Saint Luiger</b><small>${E.carregando ? 'Atualizando…' : E.dados ? 'Atualizado às ' + E.dados.em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}</small></div><div class="sp"></div><button class="ib" id="rec" aria-label="Atualizar">${ic('ref')}</button><button class="ib" data-a="vivo" data-alerta="1" aria-label="Alertas">${ic('bell')}${nAl ? `<span class="bolha">${nAl}</span>` : ''}</button><button class="ib" data-a="ajustes" aria-label="Ajustes">${ic('cog')}</button></div>${tot}</header>
+  ${lojas.length > 1 && E.aba !== 'ajustes' && E.aba !== 'lojas' ? `<div class="chips"><button class="chip ${E.loja === 'todas' ? 'on' : ''}" data-l="todas">Todas as lojas</button>${lojas.map((l) => `<button class="chip ${E.loja === l.id ? 'on' : ''}" data-l="${l.id}">${esc(l.nome)}</button>`).join('')}</div>` : ''}
+  ${chipsP ? `<div class="chips">${[['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(([k, n]) => `<button class="chip ${E.periodo === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>` : ''}
+  ${E.aba === 'ajustes' ? `<div class="ola"><h1>${tit}</h1></div>` : ''}
   <div class="corpo">${corpo}</div>
-  <nav class="nav"><div>${[['inicio', '🏠', 'Início'], ['alertas', '🔔', 'Alertas'], ['equipe', '👥', 'Equipe'], ['ajustes', '⚙️', 'Ajustes']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k ? 'on' : ''}"><b>${i}</b>${n}${k === 'alertas' && nAl ? `<span class="bolha">${nAl}</span>` : ''}</button>`).join('')}</div></nav>`
-  app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; if (E.aba === 'alertas') ls.set('visto', Date.now()); desenhar(); scrollTo(0, 0) }))
+  <nav class="nav"><div>${[['vivo', ic('bell'), 'Ao vivo'], ['inicio', ic('home'), 'Resumo'], ['equipe', ic('users'), 'Equipe'], ['lojas', ic('tag'), 'Lojas']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('')}</div></nav>`
+  app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; if (b.dataset.alerta) E.filtro = 'alertas'; if (E.aba === 'vivo') ls.set('visto', Date.now()); desenhar(); scrollTo(0, 0) }))
+  app.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { E.filtro = b.dataset.f; desenhar() }))
   app.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { E.periodo = b.dataset.p; desenhar() }))
   app.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { E.loja = b.dataset.l; desenhar() }))
   $('#rec').onclick = carregar

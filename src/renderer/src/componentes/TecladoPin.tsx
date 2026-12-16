@@ -15,7 +15,7 @@ export function TecladoPin({ desabilitado, aoDigitar, aoApagar, aoConfirmar }: P
       ))}
       <button type="button" className={`${base} text-sm`} disabled={desabilitado} onClick={aoApagar}>Apagar</button>
       <button type="button" className={base} disabled={desabilitado} onClick={() => aoDigitar('0')}>0</button>
-      <button type="button" className="h-16 rounded-xl bg-marinho text-base font-bold text-white shadow-sm active:bg-marinho-esc" disabled={desabilitado} onClick={aoConfirmar}>Entrar</button>
+      <button type="button" className="h-16 rounded-xl bg-vermelho text-base font-bold text-white shadow-sm active:bg-vermelho-esc" disabled={desabilitado} onClick={aoConfirmar}>Entrar</button>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import lencode from '../assets/lencode.png'
 import { FundoSorvetes } from '../componentes/FundoSorvetes'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { EstadoApp, LojaResumo, SessaoInfo, UsuarioLogin } from '../../../shared/ipc'
@@ -86,27 +87,31 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
   const tituloLoja = estado.loja ? `Loja ${estado.loja.codigo} · ${estado.loja.nome}` : 'Loja'
 
   return (
-    <div className="grid h-full grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] max-[900px]:grid-cols-1">
-      <aside className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-marinho to-marinho-esc p-12 text-white max-[900px]:hidden">
-        <FundoSorvetes />
+    <div className="relative grid h-full grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] max-[900px]:grid-cols-1">
+      <FundoSorvetes />
+      <aside className="relative flex flex-col justify-between p-12 text-white max-[900px]:hidden">
         <Logo className="relative h-36 w-36" />
         <div className="relative">
-          <h1 className="text-4xl font-bold leading-tight tracking-tight">{estado.empresa?.fantasia ?? 'Saint Luiger'}</h1>
-          <p className="mt-3 max-w-md text-lg text-white/75">
-            Vendas, caixa, estoque das lojas e financeiro no mesmo lugar, funcionando mesmo sem internet.
+          <h1 className="font-titulo max-w-md text-6xl font-bold leading-[1.05] [text-shadow:0_2px_14px_rgba(10,16,60,.85)]">{estado.empresa?.fantasia ?? 'Saint Luiger'}</h1>
+          <p className="mt-3 max-w-md text-xl font-medium text-white [text-shadow:0_1px_10px_rgba(10,16,60,.9)]">
+            Vendas, caixa, estoque e financeiro das lojas, mesmo sem internet.
           </p>
         </div>
-        <div className="relative flex flex-wrap gap-2 text-sm text-white/80">
-          <span className="rounded-full bg-white/10 px-3 py-1">{tituloLoja}</span>
-          {estado.terminal && <span className="rounded-full bg-white/10 px-3 py-1">Terminal {estado.terminal.numero}</span>}
-          <span className="rounded-full bg-white/10 px-3 py-1">Versão {estado.versao}</span>
+        <div className="relative space-y-4"><div className="flex flex-wrap items-center gap-2 text-sm text-white">
+          <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium backdrop-blur-sm">{tituloLoja}</span>
+          {estado.terminal && <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium backdrop-blur-sm">Terminal {estado.terminal.numero}</span>}
+          <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium backdrop-blur-sm">Versão {estado.versao}</span>
         </div>
+        <div className="flex items-center gap-2 text-xs text-white/85 [text-shadow:0_1px_6px_rgba(10,16,60,.9)]">
+          <img src={lencode} alt="" className="h-5 w-5 rounded" />
+          Desenvolvido por <b className="font-semibold">LenCode</b>
+        </div></div>
       </aside>
 
-      <main className="flex items-center justify-center overflow-auto p-8">
-        <div className="w-full max-w-md space-y-5">
+      <main className="relative flex items-center justify-center overflow-auto p-8">
+        <div className="w-full max-w-md space-y-5 rounded-[28px] bg-white p-8 shadow-2xl shadow-marinho-esc/40">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Entrar</h2>
+            <h2 className="font-titulo text-4xl font-bold">Entrar</h2>
             <p className="mt-1 text-suave">Escolha seu usuário e digite o PIN.</p>
           </div>
           {aviso && <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{aviso}</p>}

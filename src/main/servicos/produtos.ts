@@ -4,6 +4,7 @@ import { interpretarPlanilha } from '../../core/importacao'
 import type { CategoriaLinha, LinhaImportacao, ResultadoImportacao, FiltroProdutos, ProdutoDados, ProdutoLinha, ResultadoSalvar } from '../../shared/ipc'
 import type { Auth } from './auth'
 import { auditar, ErroNegocio, lerConfig, gravarConfig, novoId, type Relogio } from './base'
+import { diaLocal } from './promocoes'
 
 /** Linhas de preço das plaquinhas da loja. O preço padrão já vem preenchido ao criar um produto da categoria. */
 export const CATEGORIAS_PADRAO: { nome: string; preco: number }[] = [
@@ -62,9 +63,14 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
     for (const r of db.prepare('SELECT produto_id, codigo FROM produto_codigos_barras ORDER BY criado_em, codigo').all() as { produto_id: string; codigo: string }[]) {
       codigos.set(r.produto_id, [...(codigos.get(r.produto_id) ?? []), r.codigo])
     }
+    const lojaId = lerConfig(db, 'terminal_loja_id') ?? ''
+    const hojeDia = diaLocal(agora())
+    const promos = new Map<string, number>()
+    for (const r of db.prepare(`SELECT produto_id, MIN(preco_centavos) AS p FROM promocoes WHERE loja_id = ? AND ativo = 1 AND excluido_em IS NULL AND inicio <= ? AND fim >= ? GROUP BY produto_id`).all(lojaId, hojeDia, hojeDia) as { produto_id: string; p: number }[]) promos.set(r.produto_id, r.p)
     return linhas
       .map((l) => ({
         id: l.id,
+        promoCentavos: promos.get(l.id) ?? null,
         nome: l.nome,
         categoriaId: l.categoria_id,
         categoriaNome: l.categoria_nome,

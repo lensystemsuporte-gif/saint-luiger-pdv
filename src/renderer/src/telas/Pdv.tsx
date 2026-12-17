@@ -9,7 +9,7 @@ import { mensagemDe, uuid } from '../util'
 const entrada = 'h-12 w-full rounded-lg border border-linha bg-papel px-3 text-lg outline-none transition focus:border-turquesa focus:ring-4 focus:ring-turquesa-cl'
 const NOTAS = [200, 500, 1000, 2000, 5000, 10000]
 
-interface Linha { produto: ProdutoLinha; qtdMilli: number }
+interface Linha { produto: ProdutoLinha & { precoNormalCentavos?: number }; qtdMilli: number }
 
 function Janela({ titulo, aoFechar, children, largura = 'max-w-lg' }: { titulo: string; aoFechar: () => void; children: React.ReactNode; largura?: string }) {
   useEffect(() => {
@@ -52,7 +52,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
       window.api.invoke('categorias:listar', token),
     ])
     setCaixa(c)
-    setProdutos(p)
+    setProdutos(p.map((x) => (x.promoCentavos ? { ...x, precoCentavos: x.promoCentavos, precoNormalCentavos: x.precoCentavos } : x)))
     setCategorias(cat)
   }, [token])
   useEffect(() => { void carregar() }, [carregar])
@@ -145,7 +145,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
                   {foto ? <img src={foto} alt="" draggable={false} className="max-h-[5.5rem] max-w-[85%] object-contain" /> : <span className="px-2 text-center text-xs font-semibold text-suave">sem foto</span>}
                 </span>
                 <span className="line-clamp-2 min-h-[2.4em] text-[13px] font-semibold leading-tight">{p.nome}</span>
-                <span className="text-base font-extrabold text-vermelho tabular-nums">{formatarReais(p.precoCentavos)}{p.unidade === 'KG' ? '/kg' : ''}</span>
+                {p.promoCentavos ? <span className="text-xs text-suave tabular-nums line-through">{formatarReais((p as { precoNormalCentavos?: number }).precoNormalCentavos ?? 0)}</span> : null}<span className="text-base font-extrabold text-vermelho tabular-nums">{formatarReais(p.precoCentavos)}{p.unidade === 'KG' ? '/kg' : ''}</span>
               </button>
             )
           })}

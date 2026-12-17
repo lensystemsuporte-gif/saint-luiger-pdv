@@ -18,7 +18,7 @@ const BASE = `
   atualizado_em TEXT NOT NULL,
   versao        INTEGER NOT NULL DEFAULT 1`
 
-import { sqlSincronizacao, TABELAS_SYNC_V8 } from './sync-tabelas'
+import { sqlSincronizacao, TABELAS_SYNC_V8, TABELAS_SYNC_V9 } from './sync-tabelas'
 
 export const MIGRACOES: Migracao[] = [
   {
@@ -360,6 +360,24 @@ CREATE TABLE cliente_lancamentos (
 );
 CREATE INDEX idx_cliente_lanc ON cliente_lancamentos(cliente_id, criado_em);
 ${sqlSincronizacao(TABELAS_SYNC_V8, false)}
+`,
+  },
+  {
+    versao: 9,
+    nome: 'promoções: preço promocional por produto e período',
+    sql: `
+CREATE TABLE promocoes (
+  id TEXT PRIMARY KEY,
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  produto_id TEXT NOT NULL REFERENCES produtos(id),
+  preco_centavos INTEGER NOT NULL CHECK (preco_centavos > 0),
+  inicio TEXT NOT NULL,
+  fim TEXT NOT NULL,
+  ativo INTEGER NOT NULL DEFAULT 1,
+  excluido_em TEXT,${BASE}
+);
+CREATE INDEX idx_promocoes_loja ON promocoes(loja_id, produto_id);
+${sqlSincronizacao(TABELAS_SYNC_V9, false)}
 `,
   },
 ]

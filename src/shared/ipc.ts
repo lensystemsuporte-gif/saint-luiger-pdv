@@ -70,9 +70,17 @@ export interface ProdutoDados {
 
 export interface ProdutoLinha extends ProdutoDados {
   id: string
+  /** Preço de promoção vigente hoje nesta loja (null se não houver). */
+  promoCentavos?: number | null
   categoriaNome: string | null
   atualizadoEm: string
   versao: number
+}
+
+export interface PromocaoDados { id?: string; produtoId: string; precoPromoCentavos: number; inicio: string; fim: string; ativo: boolean }
+export interface PromocaoLinha {
+  id: string; produtoId: string; produtoNome: string; precoNormalCentavos: number; precoPromoCentavos: number
+  inicio: string; fim: string; ativo: boolean; situacao: 'vigente' | 'agendada' | 'encerrada' | 'pausada'
 }
 
 export interface FiltroProdutos {
@@ -415,6 +423,9 @@ export interface Canais {
   'vendas:historico': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: VendaHistorico[] }
   'vendas:detalhe': { args: [token: string, vendaId: string]; ret: VendaDetalhe }
   'auditoria:listar': { args: [token: string, dias: number]; ret: AuditoriaLinha[] }
+  'promocoes:listar': { args: [token: string]; ret: PromocaoLinha[] }
+  'promocoes:salvar': { args: [token: string, dados: PromocaoDados]; ret: ResultadoSalvar }
+  'promocoes:excluir': { args: [token: string, id: string]; ret: void }
   'clientes:listar': { args: [token: string]; ret: ClienteLinha[] }
   'clientes:salvar': { args: [token: string, dados: ClienteDados]; ret: ResultadoSalvar }
   'clientes:movimentos': { args: [token: string, clienteId: string]; ret: ClienteMovimento[] }
@@ -485,6 +496,9 @@ export const CANAIS: readonly Canal[] = [
   'financeiro:excluir',
   'relatorios:vendas',
   'painel:dados',
+  'promocoes:listar',
+  'promocoes:salvar',
+  'promocoes:excluir',
   'clientes:listar',
   'clientes:salvar',
   'clientes:movimentos',

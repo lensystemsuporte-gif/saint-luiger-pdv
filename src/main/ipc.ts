@@ -12,6 +12,7 @@ import { criarFuncionarios } from './servicos/funcionarios'
 import { criarProdutos } from './servicos/produtos'
 import { criarGestao } from './servicos/gestao'
 import { criarClientes } from './servicos/clientes'
+import { criarPromocoes } from './servicos/promocoes'
 import { criarLojas } from './servicos/lojas'
 import { criarNuvem, type OpcoesNuvem } from './servicos/nuvem'
 import { criarSincronizacao } from './servicos/sincronizacao'
@@ -48,6 +49,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const produtos = criarProdutos(db, auth, agora)
   const gestao = criarGestao(db, auth, agora)
   const clientes = criarClientes(db, auth, agora)
+  const promocoes = criarPromocoes(db, auth, agora)
   const lojas = criarLojas(db, auth, agora)
   const semNuvem: OpcoesNuvem = { http: async () => { throw new Error('offline') }, cofre: { disponivel: () => false, cifrar: (t) => t, decifrar: (t) => t }, url: '', chavePublica: '' }
   const nuvem = criarNuvem(db, auth, agora, opcoes.nuvem ?? semNuvem)
@@ -97,6 +99,9 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'vendas:historico': (token, tipo, ref) => gestao.historico(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'vendas:detalhe': (token, id) => gestao.detalhe(texto(token, 'token'), texto(id, 'id')),
     'auditoria:listar': (token, dias) => gestao.auditoria(texto(token, 'token'), Number(dias)),
+    'promocoes:listar': (token) => promocoes.listar(texto(token, 'token')),
+    'promocoes:salvar': (token, d) => promocoes.salvar(texto(token, 'token'), d),
+    'promocoes:excluir': (token, id) => promocoes.excluir(texto(token, 'token'), texto(id, 'id')),
     'clientes:listar': (token) => clientes.listar(texto(token, 'token')),
     'clientes:salvar': (token, d) => clientes.salvar(texto(token, 'token'), d),
     'clientes:movimentos': (token, id) => clientes.movimentos(texto(token, 'token'), texto(id, 'id')),

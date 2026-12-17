@@ -6,6 +6,7 @@ import type { Auth } from './auth'
 import { criarAutorizacao } from './autorizacao'
 import { baixarPorVenda } from './estoque'
 import { saldoDoCliente } from './clientes'
+import { diaLocal, precoPromocional } from './promocoes'
 import { auditar, ErroNegocio, lerConfig, novoId, type Relogio } from './base'
 
 const PRIMEIRO_NUMERO_CAIXA = 10000001
@@ -142,6 +143,8 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
         if (!p) throw new ErroNegocio('Um dos produtos não está mais disponível.')
         if (!Number.isInteger(i.qtdMilli) || i.qtdMilli <= 0 || i.qtdMilli > 999_999) throw new ErroNegocio(`Quantidade inválida em ${p.nome}.`)
         if (p.unidade === 'UN' && i.qtdMilli % 1000 !== 0) throw new ErroNegocio(`${p.nome} é vendido por unidade inteira.`)
+        const promo = precoPromocional(db, lojaId, p.id, diaLocal(agora()))
+        if (promo !== null && promo < p.preco_centavos) p.preco_centavos = promo
         return { p, qtdMilli: i.qtdMilli, total: totalItem(p.preco_centavos, i.qtdMilli) }
       })
       const subtotal = linhas.reduce((t, l) => t + l.total, 0)

@@ -93,7 +93,7 @@ export function htmlCupom(linhas: string[]): string {
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>
 @page { margin: 0; }
 html, body { margin: 0; padding: 0; background: #fff; }
-body { width: 72mm; padding: 2mm 3mm 6mm; }
+body { width: 66mm; padding: 2mm 4mm 6mm 8mm; }
 pre { margin: 0; font: 11px/1.25 Consolas, "Courier New", monospace; color: #000; white-space: pre; }
 </style></head><body><pre>${escapar(linhas.join('\n'))}</pre></body></html>`
 }

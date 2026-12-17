@@ -77,7 +77,10 @@ const impressora: Impressora = {
       const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } })
       w.webContents.once('did-fail-load', (_e, _c, descricao) => { w.destroy(); reject(new Error(descricao)) })
       w.webContents.once('did-finish-load', () => {
-        w.webContents.print({ silent: !!nome, deviceName: nome ?? undefined, printBackground: false, margins: { marginType: 'none' } }, (ok, motivo) => {
+        // Papel de bobina de 80 mm: largura fixa e altura = número de linhas do cupom (senão o driver usa uma folha grande).
+        const nLinhas = (html.match(/\n/g) ?? []).length + 1
+        const alturaMicrons = Math.max(60_000, Math.round((nLinhas * 3.64 + 14) * 1000))
+        w.webContents.print({ silent: !!nome, deviceName: nome ?? undefined, printBackground: false, margins: { marginType: 'none' }, pageSize: { width: 80_000, height: alturaMicrons } }, (ok, motivo) => {
           w.destroy()
           // Quem fecha a janela de impressão do Windows não está errando nada.
           if (ok || motivo === 'cancelled' || motivo === 'Print job canceled') resolve()

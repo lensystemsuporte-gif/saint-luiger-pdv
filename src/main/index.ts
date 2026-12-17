@@ -19,6 +19,9 @@ if (process.env.SAINT_LUIGER_DADOS) app.setPath('userData', process.env.SAINT_LU
 if (!app.requestSingleInstanceLock()) app.quit()
 
 let janela: BrowserWindow | null = null
+// Um erro inesperado nunca pode fechar o caixa: grava no registro e segue.
+process.on('uncaughtException', (e) => registrarGlobal(`erro inesperado: ${(e as Error)?.stack?.split('\n').slice(0, 4).join(' | ') ?? String(e)}`))
+process.on('unhandledRejection', (e) => registrarGlobal(`promessa recusada: ${(e as Error)?.message ?? String(e)}`))
 /** Tempos de abertura em userData/logs/sistema.log (ajuda a achar o que demora). */
 let registrarGlobal: (linha: string) => void = () => undefined
 const marca = (nome: string): void => registrarGlobal(`abertura: ${nome} em ${Date.now() - t0} ms`)
@@ -40,6 +43,9 @@ function criarJanela(): void {
       sandbox: true,
     },
   })
+  // Se a tela travar ou cair, o programa recarrega em vez de fechar (a venda em andamento fica no banco, não na tela).
+  janela.webContents.on('render-process-gone', (_e, d) => { registrarGlobal(`tela caiu: ${d.reason} (código ${d.exitCode})`); if (d.reason !== 'clean-exit' && janela && !janela.isDestroyed()) setTimeout(() => janela?.reload(), 500) })
+  janela.on('unresponsive', () => registrarGlobal('tela sem resposta'))
   janela.once('ready-to-show', () => { if (janela && !janela.isDestroyed()) janela.show(); marca('janela visível') })
   janela.webContents.once('did-finish-load', () => marca('tela carregada'))
   janela.on('closed', () => { janela = null })

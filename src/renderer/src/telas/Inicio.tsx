@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { MetaMes, PainelBackup, SaldoEstoque } from '../../../shared/ipc'
+import { Painel } from './Painel'
 import { horasDesde } from './Backup'
 import { formatarReais } from '../../../core/dinheiro'
 import { PERMISSOES } from '../../../shared/permissoes'
@@ -43,10 +44,11 @@ export function Inicio({ sessao, estado }: { sessao: SessaoInfo; estado: EstadoA
           <button type="button" onClick={() => void window.api.invoke('atualizacao:instalar', sessao.token)} className="rounded-lg bg-marinho px-3 py-1 font-semibold text-white">Reiniciar e atualizar agora</button>
         </div>
       )}
+      {sessao.permissoes.includes('relatorios.ver') && <div className="mx-auto w-full max-w-[1320px] px-8 pt-6"><Painel sessao={sessao} alertasEstoque={alertas.length} /></div>}
       <div className="mx-auto grid w-full max-w-[1320px] flex-1 grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 px-8 pb-10 pt-6 max-[1000px]:grid-cols-1">
         <section className="space-y-4">
-          <div><h1 className="text-2xl font-bold tracking-tight">Olá, {u.nome.split(' ')[0]}!</h1>
-          <p className="mt-1 text-suave">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+          {!sessao.permissoes.includes('relatorios.ver') && <div><h1 className="text-2xl font-bold tracking-tight">Olá, {u.nome.split(' ')[0]}!</h1>
+          <p className="mt-1 text-suave">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>}
           {meta && (() => {
             const pct = Math.min(100, Math.round((meta.vendidoCentavos / meta.metaCentavos) * 100))
             const esperado = Math.round((meta.metaCentavos * meta.diaDoMes) / meta.diasNoMes)

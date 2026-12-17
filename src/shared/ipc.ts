@@ -114,6 +114,21 @@ export interface ResumoFinanceiro {
   despesasPorCategoria: { categoria: string; valorCentavos: number }[]
   lancamentos: LancamentoLinha[]
 }
+export interface PainelDados {
+  dias: number
+  faturamentoCentavos: number
+  faturamentoAnteriorCentavos: number
+  vendas: number
+  vendasAnterior: number
+  produtos: number
+  produtosAnterior: number
+  despesasCentavos: number
+  resultadoCentavos: number
+  caixasAbertos: number
+  porDia: { data: string; totalCentavos: number }[]
+  pagamentos: { forma: string; totalCentavos: number }[]
+  maisVendidos: { nome: string; qtdMilli: number; totalCentavos: number }[]
+}
 export interface RelatorioVendas {
   tipo: TipoPeriodo
   de: string
@@ -365,6 +380,7 @@ export interface Canais {
   'financeiro:resumo': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: ResumoFinanceiro }
   'financeiro:salvar': { args: [token: string, dados: LancamentoDados]; ret: ResultadoSalvar }
   'financeiro:excluir': { args: [token: string, id: string]; ret: void }
+  'painel:dados': { args: [token: string, dias: number]; ret: PainelDados }
   'relatorios:vendas': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: RelatorioVendas }
   'lojas:listar': { args: [token: string]; ret: LojaLinha[] }
   'lojas:salvar': { args: [token: string, dados: LojaDados]; ret: ResultadoSalvar }
@@ -429,6 +445,7 @@ export const CANAIS: readonly Canal[] = [
   'financeiro:salvar',
   'financeiro:excluir',
   'relatorios:vendas',
+  'painel:dados',
   'lojas:listar',
   'lojas:salvar',
   'metas:mes',

@@ -1,10 +1,8 @@
-import { BotaoTema } from '../componentes/BotaoTema'
+import arte from '../assets/login-arte.jpg'
 import lencode from '../assets/lencode.png'
-import { FundoSorvetes } from '../componentes/FundoSorvetes'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { EstadoApp, LojaResumo, SessaoInfo, UsuarioLogin } from '../../../shared/ipc'
 import { Avatar } from '../componentes/Avatar'
-import { Logo } from '../componentes/Logo'
 import { TecladoPin } from '../componentes/TecladoPin'
 
 const PIN_MAX = 8
@@ -88,32 +86,18 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
   const tituloLoja = estado.loja ? `Loja ${estado.loja.codigo} · ${estado.loja.nome}` : 'Loja'
 
   return (
-    <div className="relative grid h-full grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] max-[900px]:grid-cols-1">
-      <FundoSorvetes />
-      <aside className="relative flex flex-col justify-between p-12 text-white max-[900px]:hidden">
-        <Logo className="relative h-36 w-36" />
-        <div className="relative">
-          <h1 className="font-titulo max-w-md text-6xl font-bold leading-[1.05] [text-shadow:0_2px_14px_rgba(10,16,60,.85)]">{estado.empresa?.fantasia ?? 'Saint Luiger'}</h1>
-          <p className="mt-3 max-w-md text-xl font-medium text-white [text-shadow:0_1px_10px_rgba(10,16,60,.9)]">
-            Vendas, caixa, estoque e financeiro das lojas, mesmo sem internet.
-          </p>
+    <div className="relative h-full overflow-hidden bg-[#0b1a52]">
+      <div className="absolute left-1/2 top-1/2 aspect-[1672/941] w-[min(100vw,calc(100vh*1672/941))] -translate-x-1/2 -translate-y-1/2 select-none overflow-hidden" style={{ containerType: 'size' }}>
+        <img src={arte} alt="Sorvetes Saint Luiger — mais sabor em cada momento" draggable={false} className="absolute inset-0 h-full w-full" />
+        <div className="absolute bottom-0 left-0 flex h-[9.2%] w-[72%] items-center gap-[3cqw] bg-[#0d1d5c] px-[3cqw] text-[1.1cqw] font-semibold text-white">
+          <span className="flex items-center gap-2 text-white/90"><img src={lencode} alt="" className="h-[2.2cqw] w-[2.2cqw] rounded" />Desenvolvido por <b>LenCode</b></span>
+          <span>{tituloLoja}</span>
+          {estado.terminal && <span>Terminal {estado.terminal.numero}</span>}
+          <span>Versão {estado.versao}</span>
         </div>
-        <div className="relative space-y-4"><div className="flex flex-wrap items-center gap-2 text-sm text-white">
-          <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium">{tituloLoja}</span>
-          {estado.terminal && <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium">Terminal {estado.terminal.numero}</span>}
-          <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium">Versão {estado.versao}</span>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-white/85 [text-shadow:0_1px_6px_rgba(10,16,60,.9)]">
-          <img src={lencode} alt="" className="h-5 w-5 rounded" />
-          Desenvolvido por <b className="font-semibold">LenCode</b>
-        </div></div>
-      </aside>
-
-      <main className="relative flex items-center justify-center overflow-auto p-8">
-        <BotaoTema className="absolute right-5 top-4 bg-papel/90 text-tinta shadow-cartao" />
-        <div className="w-full max-w-md space-y-5 rounded-[28px] bg-papel p-8 shadow-2xl shadow-marinho-esc/40">
+        <div className="absolute left-[70.9%] top-[9.4%] flex h-[79.5%] w-[27.6%] flex-col gap-[1.2cqh] overflow-auto rounded-[2cqw] bg-papel px-[2cqw] py-[1.6cqw] shadow-2xl shadow-marinho-esc/40">
           <div>
-            <h2 className="font-titulo text-4xl font-bold">Entrar</h2>
+            <h2 className="font-titulo text-[3cqw] font-bold leading-none">Entrar</h2>
             <p className="mt-1 text-suave">Escolha seu usuário e digite o PIN.</p>
           </div>
           {aviso && <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{aviso}</p>}
@@ -168,7 +152,7 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
             aoConfirmar={() => void confirmar()}
           />
         </div>
-      </main>
+      </div>
     </div>
   )
 }

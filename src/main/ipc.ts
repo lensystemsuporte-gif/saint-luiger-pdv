@@ -92,6 +92,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'financeiro:resumo': (token, tipo, ref) => gestao.resumo(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'financeiro:salvar': (token, dados) => gestao.salvar(texto(token, 'token'), dados),
     'financeiro:excluir': (token, id) => gestao.excluir(texto(token, 'token'), texto(id, 'id')),
+    'painel:dados': (token, dias) => gestao.painel(texto(token, 'token'), Number(dias)),
     'relatorios:vendas': (token, tipo, ref) => gestao.vendas(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'lojas:listar': (token) => lojas.listar(texto(token, 'token')),
     'lojas:salvar': (token, dados) => lojas.salvar(texto(token, 'token'), dados),

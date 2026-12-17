@@ -1,5 +1,5 @@
 import type { Banco } from '../db/banco'
-import type { LancamentoDados, LancamentoLinha, RelatorioVendas, ResultadoSalvar, ResumoFinanceiro, TipoPeriodo } from '../../shared/ipc'
+import type { LancamentoDados, PainelDados, LancamentoLinha, RelatorioVendas, ResultadoSalvar, ResumoFinanceiro, TipoPeriodo } from '../../shared/ipc'
 import type { Auth } from './auth'
 import { auditar, ErroNegocio, lerConfig, novoId, type Relogio } from './base'
 import { intervalo, ymd } from './fechamentos'
@@ -118,5 +118,42 @@ export function criarGestao(db: Banco, auth: Auth, agora: Relogio) {
     }
   }
 
-  return { resumo, salvar, excluir, vendas }
+
+  /** Painel da tela inicial: números do período escolhido comparados com o período anterior imediato. */
+  function painel(token: string, dias: number): PainelDados {
+    auth.exigirPermissao(token, 'relatorios.ver')
+    const n = dias === 30 ? 30 : 7
+    const lojaId = loja()
+    const hoje = agora()
+    const dia = (off: number): Date => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + off)
+    const ini = dia(-(n - 1)), fim = dia(1), iniAnt = dia(-(2 * n - 1))
+    const soma = (de: Date, ate: Date) => db.prepare(`SELECT COALESCE(SUM(total_centavos),0) AS t, COUNT(*) AS q FROM vendas WHERE loja_id = ? AND status = 'concluida' AND criada_em >= ? AND criada_em < ?`)
+      .get(lojaId, de.toISOString(), ate.toISOString()) as { t: number; q: number }
+    const atual = soma(ini, fim), ant = soma(iniAnt, ini)
+    const itens = (de: Date, ate: Date): number => (db.prepare(`SELECT COALESCE(SUM(i.qtd_milli),0) AS q FROM venda_itens i JOIN vendas x ON x.id = i.venda_id WHERE x.loja_id = ? AND x.status = 'concluida' AND i.unidade = 'UN' AND x.criada_em >= ? AND x.criada_em < ?`)
+      .get(lojaId, de.toISOString(), ate.toISOString()) as { q: number }).q / 1000
+    const vs = db.prepare("SELECT criada_em, total_centavos FROM vendas WHERE loja_id = ? AND status = 'concluida' AND criada_em >= ? AND criada_em < ?").all(lojaId, ini.toISOString(), fim.toISOString()) as { criada_em: string; total_centavos: number }[]
+    const porDia = new Map<string, number>()
+    for (let i = 0; i < n; i++) porDia.set(ymd(dia(-(n - 1) + i)), 0)
+    for (const v of vs) { const k = ymd(new Date(v.criada_em)); porDia.set(k, (porDia.get(k) ?? 0) + v.total_centavos) }
+    const pag = db.prepare(`SELECT p.forma, COALESCE(SUM(p.valor_centavos),0) AS t FROM venda_pagamentos p JOIN vendas x ON x.id = p.venda_id WHERE x.loja_id = ? AND x.status = 'concluida' AND x.criada_em >= ? AND x.criada_em < ? GROUP BY p.forma ORDER BY t DESC`)
+      .all(lojaId, ini.toISOString(), fim.toISOString()) as { forma: string; t: number }[]
+    const top = db.prepare(`SELECT i.nome, SUM(i.qtd_milli) AS q, SUM(i.total_centavos) AS t FROM venda_itens i JOIN vendas x ON x.id = i.venda_id WHERE x.loja_id = ? AND x.status = 'concluida' AND x.criada_em >= ? AND x.criada_em < ? GROUP BY i.produto_id, i.nome ORDER BY t DESC LIMIT 6`)
+      .all(lojaId, ini.toISOString(), fim.toISOString()) as { nome: string; q: number; t: number }[]
+    const desp = (db.prepare("SELECT COALESCE(SUM(valor_centavos),0) AS t FROM caixa_movimentos WHERE loja_id = ? AND tipo = 'despesa' AND criado_em >= ? AND criado_em < ?").get(lojaId, ini.toISOString(), fim.toISOString()) as { t: number }).t
+    const lanc = listarLancamentos(lojaId, ymd(ini), ymd(dia(0)))
+    const despL = lanc.filter((l) => l.tipo === 'despesa').reduce((a, l) => a + l.valorCentavos, 0)
+    const recL = lanc.filter((l) => l.tipo === 'receita').reduce((a, l) => a + l.valorCentavos, 0)
+    const abertos = (db.prepare('SELECT COUNT(*) AS q FROM caixa_sessoes WHERE loja_id = ? AND fechada_em IS NULL').get(lojaId) as { q: number }).q
+    return {
+      dias: n, faturamentoCentavos: atual.t, faturamentoAnteriorCentavos: ant.t, vendas: atual.q, vendasAnterior: ant.q,
+      produtos: itens(ini, fim), produtosAnterior: itens(iniAnt, ini),
+      despesasCentavos: desp + despL, resultadoCentavos: atual.t + recL - desp - despL, caixasAbertos: abertos,
+      porDia: [...porDia].map(([data, totalCentavos]) => ({ data, totalCentavos })),
+      pagamentos: pag.map((x) => ({ forma: x.forma, totalCentavos: x.t })),
+      maisVendidos: top.map((x) => ({ nome: x.nome, qtdMilli: x.q, totalCentavos: x.t })),
+    }
+  }
+
+  return { resumo, salvar, excluir, vendas, painel }
 }

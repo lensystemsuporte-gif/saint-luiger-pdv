@@ -277,6 +277,8 @@ export interface MovimentoEstoque {
 }
 
 export interface DadosConfiguracaoInicial {
+  /** Número da loja deste computador (2 dígitos). Padrão "01"; a segunda loja usa "02", e assim por diante. */
+  lojaCodigo?: string
   empresa: {
     razao: string
     fantasia: string

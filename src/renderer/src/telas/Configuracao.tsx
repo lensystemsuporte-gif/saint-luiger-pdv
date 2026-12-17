@@ -16,6 +16,7 @@ const INICIAL: DadosConfiguracaoInicial & { adminPin2: string } = {
     cep: '11722-010',
     telefone: '',
   },
+  lojaCodigo: '01',
   lojaNome: 'Praia Grande · Centro',
   adminNome: '',
   adminPin: '',
@@ -85,7 +86,10 @@ export function Configuracao({ aoConcluir }: { aoConcluir: () => void }) {
 
         <section className="space-y-4 rounded-2xl bg-papel p-6 ring-1 ring-linha">
           <h2 className="text-lg font-bold">Primeira loja</h2>
-          <Campo rotulo="Nome da Loja 01" erro={erros.lojaNome} dica="Este computador será o Caixa 1 desta loja. Outras lojas entram depois, em Lojas e metas.">
+          <Campo rotulo="Número da loja" erro={erros.lojaCodigo} dica="01 para a primeira loja, 02 para a segunda… Cada loja precisa de um número diferente.">
+            <input className={entrada} value={d.lojaCodigo} inputMode="numeric" maxLength={2} onChange={(e) => setD({ ...d, lojaCodigo: e.target.value.replace(/\D/g, '') })} />
+          </Campo>
+          <Campo rotulo="Nome da loja" erro={erros.lojaNome} dica="Este computador será o Caixa 1 desta loja.">
             <input className={entrada} value={d.lojaNome} onChange={(e) => setD({ ...d, lojaNome: e.target.value })} />
           </Campo>
         </section>

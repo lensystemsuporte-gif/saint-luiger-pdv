@@ -23,6 +23,13 @@ describe('configuração inicial', () => {
     expect(admin).toMatchObject({ codigo: 1, perfil_id: 'admin', loja_id: null })
     expect(String(admin.pin_hash)).not.toContain('482915')
   })
+  it('a segunda loja escolhe o seu número (02) na configuração', () => {
+    const db = abrirEMigrar(':memory:')
+    const r = configuracaoInicial(db, criarRelogio().agora, { ...DADOS_VALIDOS, lojaCodigo: '02', lojaNome: 'Itiberê da Cunha' })
+    expect(r.ok).toBe(true)
+    expect(db.prepare('SELECT codigo, nome FROM lojas').get()).toEqual({ codigo: '02', nome: 'Itiberê da Cunha' })
+    expect(configuracaoInicial(abrirEMigrar(':memory:'), criarRelogio().agora, { ...DADOS_VALIDOS, lojaCodigo: '2' }).ok).toBe(false)
+  })
   it('grava o evento na auditoria', () => {
     const { db } = bancoConfigurado()
     expect(db.prepare("SELECT acao FROM auditoria WHERE acao='SETUP_INICIAL'").get()).toBeTruthy()

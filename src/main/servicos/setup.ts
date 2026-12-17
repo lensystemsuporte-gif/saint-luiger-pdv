@@ -20,6 +20,7 @@ export function validarConfiguracao(d: DadosConfiguracaoInicial): Record<string,
   if (!cnpjValido(e.cnpj)) erros.cnpj = 'CNPJ inválido. Confira os números.'
   if (!/^[A-Za-z]{2}$/.test(e.uf.trim())) erros.uf = 'Use a sigla do estado (ex.: SP).'
   if (e.cep.trim() && soDigitos(e.cep).length !== 8) erros.cep = 'CEP deve ter 8 números.'
+  if (d.lojaCodigo !== undefined && !/^\d{2}$/.test(d.lojaCodigo)) erros.lojaCodigo = 'Use 2 números (01, 02, 03…).'
   if (d.lojaNome.trim().length < 2) erros.lojaNome = 'Dê um nome para a primeira loja.'
   if (d.adminNome.trim().length < 2) erros.adminNome = 'Informe o nome do administrador.'
   const erroPin = validarPin(d.adminPin, 'admin')
@@ -52,12 +53,12 @@ export function configuracaoInicial(db: Banco, agora: Relogio, d: DadosConfigura
     criarPerfisPadrao(db, agora)
     db.prepare(
       `INSERT INTO lojas (id, codigo, nome, endereco, cidade, uf, cep, telefone, criado_em, atualizado_em, versao)
-       VALUES (?, '01', ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-    ).run(lojaId, d.lojaNome.trim(), e.endereco.trim(), e.cidade.trim(), e.uf.trim().toUpperCase(), formatarCep(e.cep), e.telefone.trim(), t, t)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+    ).run(lojaId, d.lojaCodigo ?? '01', d.lojaNome.trim(), e.endereco.trim(), e.cidade.trim(), e.uf.trim().toUpperCase(), formatarCep(e.cep), e.telefone.trim(), t, t)
     db.prepare(
       `INSERT INTO terminais (id, loja_id, numero, nome, criado_em, atualizado_em, versao) VALUES (?, ?, 1, 'Caixa 1', ?, ?, 1)`,
     ).run(terminalId, lojaId, t, t)
-    // Este computador é o Terminal 1 da Loja 01.
+    // Este computador é o Terminal 1 da loja escolhida (01 por padrão).
     gravarConfig(db, 'terminal_id', terminalId, agora)
     gravarConfig(db, 'terminal_loja_id', lojaId, agora)
     db.prepare(

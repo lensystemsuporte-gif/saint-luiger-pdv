@@ -214,11 +214,16 @@ export interface ResultadoFechamento {
   diferencaCentavos: number
 }
 
+export interface ClienteDados { id?: string; nome: string; telefone: string; cpf: string; limiteCentavos: number; ativo: boolean }
+export interface ClienteLinha extends ClienteDados { id: string; saldoCentavos: number }
+export interface ClienteMovimento { id: string; tipo: 'fiado' | 'pagamento'; valorCentavos: number; forma: string; criadoEm: string; vendaNumero: number | null; vendaCancelada: boolean; usuarioNome: string }
 export interface VendaEntrada {
   /** Gerado pela tela (UUID). Reenviar a mesma venda nunca duplica. */
   id: string
   itens: { produtoId: string; qtdMilli: number }[]
-  pagamentos: { forma: 'dinheiro' | 'pix' | 'cartao_debito' | 'cartao_credito'; valorCentavos: number }[]
+  pagamentos: { forma: 'dinheiro' | 'pix' | 'cartao_debito' | 'cartao_credito' | 'fiado'; valorCentavos: number }[]
+  /** Obrigatório quando há pagamento "fiado". */
+  clienteId?: string
   /** Desconto no total da venda. Exige a permissão de desconto ou o PIN de um gerente. */
   desconto?: { centavos: number; motivo: string }
   pinGerente?: string
@@ -408,6 +413,10 @@ export interface Canais {
   'vendas:historico': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: VendaHistorico[] }
   'vendas:detalhe': { args: [token: string, vendaId: string]; ret: VendaDetalhe }
   'auditoria:listar': { args: [token: string, dias: number]; ret: AuditoriaLinha[] }
+  'clientes:listar': { args: [token: string]; ret: ClienteLinha[] }
+  'clientes:salvar': { args: [token: string, dados: ClienteDados]; ret: ResultadoSalvar }
+  'clientes:movimentos': { args: [token: string, clienteId: string]; ret: ClienteMovimento[] }
+  'clientes:receber': { args: [token: string, dados: { clienteId: string; valorCentavos: number; forma: string }]; ret: void }
   'painel:dados': { args: [token: string, dias: number]; ret: PainelDados }
   'relatorios:vendas': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: RelatorioVendas }
   'lojas:listar': { args: [token: string]; ret: LojaLinha[] }
@@ -474,6 +483,10 @@ export const CANAIS: readonly Canal[] = [
   'financeiro:excluir',
   'relatorios:vendas',
   'painel:dados',
+  'clientes:listar',
+  'clientes:salvar',
+  'clientes:movimentos',
+  'clientes:receber',
   'auditoria:listar',
   'vendas:historico',
   'vendas:detalhe',

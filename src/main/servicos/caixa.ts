@@ -5,6 +5,7 @@ import { conferirPagamento, totalItem } from '../../core/vendas'
 import type { Auth } from './auth'
 import { criarAutorizacao } from './autorizacao'
 import { baixarPorVenda } from './estoque'
+import { saldoDoCliente } from './clientes'
 import { auditar, ErroNegocio, lerConfig, novoId, type Relogio } from './base'
 
 const PRIMEIRO_NUMERO_CAIXA = 10000001
@@ -148,6 +149,19 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
       const totalCobrar = subtotal - desc
       const pag = conferirPagamento(totalCobrar, v.pagamentos)
       if (!pag.ok) throw new ErroNegocio(pag.erro)
+      // Fiado: precisa de cliente cadastrado, ativo, com limite, e a dívida nova cabe nesse limite.
+      const fiado = v.pagamentos.filter((p) => p.forma === 'fiado').reduce((t, p) => t + p.valorCentavos, 0)
+      let clienteFiado: { id: string; nome: string } | null = null
+      if (fiado > 0) {
+        if (!u.permissoes.includes('pdv.cliente')) throw new ErroNegocio('Sem permissão para vender no fiado.')
+        const c = typeof v.clienteId === 'string' ? (db.prepare('SELECT id, nome, limite_centavos, ativo FROM clientes WHERE id = ? AND loja_id = ? AND excluido_em IS NULL').get(v.clienteId, lojaId) as { id: string; nome: string; limite_centavos: number; ativo: number } | undefined) : undefined
+        if (!c) throw new ErroNegocio('Escolha o cliente para vender no fiado.')
+        if (!c.ativo) throw new ErroNegocio('Este cliente está inativo.')
+        if (c.limite_centavos <= 0) throw new ErroNegocio('Este cliente não tem limite de fiado.')
+        const saldo = saldoDoCliente(db, c.id)
+        if (saldo + fiado > c.limite_centavos) throw new ErroNegocio(`Passa do limite do cliente. Limite R$ ${(c.limite_centavos / 100).toFixed(2).replace('.', ',')}, já deve R$ ${(saldo / 100).toFixed(2).replace('.', ',')}.`)
+        clienteFiado = { id: c.id, nome: c.nome }
+      }
 
       const numero = (db.prepare('SELECT COALESCE(MAX(numero), 0) + 1 AS n FROM vendas WHERE terminal_id = ?').get(terminalId) as { n: number }).n
       const t = agora().toISOString()
@@ -160,8 +174,10 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
 
       // Dinheiro: guarda o valor líquido (sem o troco) e quanto foi entregue. Cartão/PIX: o valor cobrado.
       const insPag = db.prepare('INSERT INTO venda_pagamentos (id, venda_id, forma, valor_centavos, recebido_centavos) VALUES (?,?,?,?,?)')
-      for (const p of v.pagamentos.filter((x) => x.forma !== 'dinheiro')) insPag.run(novoId(), v.id, p.forma, p.valorCentavos, p.valorCentavos)
+      for (const p of v.pagamentos.filter((x) => x.forma !== 'dinheiro' && x.forma !== 'fiado')) insPag.run(novoId(), v.id, p.forma, p.valorCentavos, p.valorCentavos)
       if (pag.dinheiroRecebido > 0 && pag.dinheiroLiquido > 0) insPag.run(novoId(), v.id, 'dinheiro', pag.dinheiroLiquido, pag.dinheiroRecebido)
+      if (clienteFiado && fiado > 0) db.prepare("INSERT INTO cliente_lancamentos (id, cliente_id, loja_id, tipo, valor_centavos, forma, venda_id, usuario_id, criado_em) VALUES (?,?,?,'fiado',?,'fiado',?,?,?)")
+        .run(novoId(), clienteFiado.id, lojaId, fiado, v.id, u.usuario.id, t)
       baixarPorVenda(db, lojaId, v.id, u.usuario.id, linhas.map((l) => ({ produtoId: l.p.id, qtdMilli: l.qtdMilli })), t)
       if (desc > 0) auditar(db, agora, { usuarioId: u.usuario.id, lojaId, acao: 'DESCONTO_CONCEDIDO', detalhe: `Venda ${numero}: ${desc} centavos`, autorizadoPor })
       return { id: v.id, numero, totalCentavos: totalCobrar, trocoCentavos: pag.troco, repetida: false }

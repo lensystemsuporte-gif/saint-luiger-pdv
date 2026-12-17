@@ -1,6 +1,7 @@
 const C: Record<string, string> = {
   inicio: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
   pdv: 'M3 5h18v11H3zM8 20h8M12 16v4',
+  clientes: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z',
   alertas: 'M12 3l10 18H2zM12 10v5M12 18h.01',
   auditoria: 'M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5zM9 12l2 2 4-4',
   vendas: 'M5 3h14v18l-2.500-1.500L14 21l-2-1.500L10 21l-2.500-1.500L5 21zM9 8h6M9 12h6M9 16h3',

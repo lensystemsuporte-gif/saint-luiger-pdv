@@ -87,17 +87,11 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
 
   return (
     <div className="relative h-full overflow-hidden bg-[#0b1a52]">
-      <div className="absolute left-1/2 top-1/2 aspect-[2576/1450] w-[min(100vw,calc(100vh*2576/1450))] -translate-x-1/2 -translate-y-1/2 select-none overflow-hidden" style={{ containerType: 'size' }}>
+      <div className="absolute left-1/2 top-1/2 aspect-[1672/941] w-[max(100vw,calc(100vh*1672/941))] -translate-x-1/2 -translate-y-1/2 select-none overflow-hidden" style={{ containerType: 'size' }}>
         <img src={arte} alt="Sorvetes Saint Luiger — mais sabor em cada momento" draggable={false} className="absolute inset-0 h-full w-full" />
-        <div className="absolute bottom-[2.2cqh] left-[2cqw] flex items-center gap-[2cqw] rounded-full bg-[#0d1d5c]/90 px-[2cqw] py-[0.9cqh] text-[1cqw] font-semibold text-white shadow-lg">
-          <span className="flex items-center gap-2 text-white/90"><img src={lencode} alt="" className="h-[2.2cqw] w-[2.2cqw] rounded" />Desenvolvido por <b>LenCode</b></span>
-          <span>{tituloLoja}</span>
-          {estado.terminal && <span>Terminal {estado.terminal.numero}</span>}
-          <span>Versão {estado.versao}</span>
-        </div>
-        <div className="absolute left-[77.5%] top-[6%] flex h-[88%] w-[21.5%] flex-col gap-[1.2cqh] overflow-auto rounded-[2cqw] bg-papel px-[2cqw] py-[1.6cqw] shadow-2xl shadow-marinho-esc/40">
+        <div className="absolute left-[66.7%] top-[12.8%] flex h-[72.2%] w-[31.1%] flex-col justify-between gap-[1cqh] overflow-hidden rounded-[2.4cqw] bg-papel/95 px-[2.2cqw] py-[2cqh] shadow-2xl shadow-marinho-esc/40">
           <div>
-            <h2 className="font-titulo text-[3cqw] font-bold leading-none">Entrar</h2>
+            <h2 className="font-titulo text-[4.6cqh] font-bold leading-none">Entrar</h2>
             <p className="mt-1 text-suave">Escolha seu usuário e digite o PIN.</p>
           </div>
           {aviso && <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{aviso}</p>}
@@ -108,7 +102,7 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
                 <button
                   key={a} role="tab" type="button" aria-selected={aba === a}
                   onClick={() => { setAba(a); setPin(''); setErro('') }}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${aba === a ? 'bg-marinho text-white' : 'text-suave hover:bg-fundo'}`}
+                  className={`rounded-lg px-2 py-[0.9cqh] text-[1.9cqh] font-semibold whitespace-nowrap ${aba === a ? 'bg-marinho text-white' : 'text-suave hover:bg-fundo'}`}
                 >
                   {a === 'loja' ? `Loja ${lojas[0].codigo}` : 'Administração'}
                 </button>
@@ -135,7 +129,7 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
 
           <div className="flex justify-center gap-3" aria-label={`PIN com ${pin.length} números`}>
             {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
-              <span key={i} className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 text-2xl ${i < pin.length ? 'border-marinho bg-papel' : 'border-linha bg-white/60'}`}>
+              <span key={i} className={`flex h-[5.2cqh] w-[5.2cqh] items-center justify-center rounded-xl border-2 text-[3cqh] ${i < pin.length ? 'border-marinho bg-papel' : 'border-linha bg-white/60'}`}>
                 {i < pin.length ? '•' : ''}
               </span>
             ))}
@@ -153,6 +147,12 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
           />
         </div>
       </div>
+        <div className="absolute bottom-3 left-4 z-10 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-5 gap-y-1 rounded-full bg-[#0d1d5c]/90 px-5 py-1.5 text-xs font-semibold text-white shadow-lg">
+          <span className="flex items-center gap-2 text-white/90"><img src={lencode} alt="" className="h-5 w-5 rounded" />Desenvolvido por <b>LenCode</b></span>
+          <span>{tituloLoja}</span>
+          {estado.terminal && <span>Terminal {estado.terminal.numero}</span>}
+          <span>Versão {estado.versao}</span>
+        </div>
     </div>
   )
 }

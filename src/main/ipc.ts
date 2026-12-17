@@ -11,6 +11,7 @@ import { criarFechamentos, type Impressora } from './servicos/fechamentos'
 import { criarFuncionarios } from './servicos/funcionarios'
 import { criarProdutos } from './servicos/produtos'
 import { criarGestao } from './servicos/gestao'
+import { criarClientes } from './servicos/clientes'
 import { criarLojas } from './servicos/lojas'
 import { criarNuvem, type OpcoesNuvem } from './servicos/nuvem'
 import { criarSincronizacao } from './servicos/sincronizacao'
@@ -46,6 +47,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const auth = criarAuth(db, agora)
   const produtos = criarProdutos(db, auth, agora)
   const gestao = criarGestao(db, auth, agora)
+  const clientes = criarClientes(db, auth, agora)
   const lojas = criarLojas(db, auth, agora)
   const semNuvem: OpcoesNuvem = { http: async () => { throw new Error('offline') }, cofre: { disponivel: () => false, cifrar: (t) => t, decifrar: (t) => t }, url: '', chavePublica: '' }
   const nuvem = criarNuvem(db, auth, agora, opcoes.nuvem ?? semNuvem)
@@ -95,6 +97,10 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'vendas:historico': (token, tipo, ref) => gestao.historico(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'vendas:detalhe': (token, id) => gestao.detalhe(texto(token, 'token'), texto(id, 'id')),
     'auditoria:listar': (token, dias) => gestao.auditoria(texto(token, 'token'), Number(dias)),
+    'clientes:listar': (token) => clientes.listar(texto(token, 'token')),
+    'clientes:salvar': (token, d) => clientes.salvar(texto(token, 'token'), d),
+    'clientes:movimentos': (token, id) => clientes.movimentos(texto(token, 'token'), texto(id, 'id')),
+    'clientes:receber': (token, d) => clientes.receber(texto(token, 'token'), d),
     'painel:dados': (token, dias) => gestao.painel(texto(token, 'token'), Number(dias)),
     'relatorios:vendas': (token, tipo, ref) => gestao.vendas(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'lojas:listar': (token) => lojas.listar(texto(token, 'token')),

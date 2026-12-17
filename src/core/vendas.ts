@@ -1,11 +1,12 @@
 /** Regras de venda puras: a tela e o banco usam as mesmas contas, então nunca discordam. */
 
-export type FormaPagamento = 'dinheiro' | 'pix' | 'cartao_debito' | 'cartao_credito'
+export type FormaPagamento = 'dinheiro' | 'pix' | 'cartao_debito' | 'cartao_credito' | 'fiado'
 export const FORMAS: { id: FormaPagamento; nome: string }[] = [
   { id: 'dinheiro', nome: 'Dinheiro' },
   { id: 'pix', nome: 'PIX' },
   { id: 'cartao_debito', nome: 'Cartão de débito' },
   { id: 'cartao_credito', nome: 'Cartão de crédito' },
+  { id: 'fiado', nome: 'Fiado (cliente)' },
 ]
 
 /** Quantidade em milésimos: 1 unidade = 1000; 350 g = 350. Assim não há erro de ponto flutuante com peso. */

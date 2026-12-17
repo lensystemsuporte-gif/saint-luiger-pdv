@@ -17,7 +17,8 @@ export interface TabelaSync {
   colunasUpdate?: string[]
 }
 
-export const TABELAS_SYNC: TabelaSync[] = [
+/** Lista da migração 7 (já publicada: NÃO alterar). Tabelas novas entram em TABELAS_SYNC_NOVAS. */
+export const TABELAS_SYNC_V7: TabelaSync[] = [
   { nome: 'categorias', pk: ['id'], versao: true, modo: 'ignorar' },
   { nome: 'produtos', pk: ['id'], bools: ['ativo'], versao: true, modo: 'ignorar' },
   { nome: 'produto_codigos_barras', pk: ['codigo'], modo: 'mesclar', apagavel: true },
@@ -38,13 +39,20 @@ export const TABELAS_SYNC: TabelaSync[] = [
   { nome: 'auditoria', pk: ['id'], modo: 'ignorar', onde: "loja_id = (SELECT valor FROM config WHERE chave = 'terminal_loja_id')" },
 ]
 
+/** Tabelas acrescentadas depois da migração 7 (cada uma com a sua migração). */
+export const TABELAS_SYNC_V8: TabelaSync[] = [
+  { nome: 'clientes', pk: ['id'], bools: ['ativo'], versao: true, modo: 'ignorar' },
+  { nome: 'cliente_lancamentos', pk: ['id'], modo: 'ignorar' },
+]
+export const TABELAS_SYNC: TabelaSync[] = [...TABELAS_SYNC_V7, ...TABELAS_SYNC_V8]
+
 const chave = (t: TabelaSync, quem: 'NEW' | 'OLD' | ''): string => t.pk.map((c) => (quem ? `${quem}.${c}` : c)).join(" || '|' || ")
 const AGORA = "strftime('%Y-%m-%dT%H:%M:%fZ','now')"
 
 /** SQL da migração local: colunas de controle, gatilhos que enfileiram cada alteração e a fila inicial dos dados que já existem. */
-export function sqlSincronizacao(): string {
-  const partes = ['ALTER TABLE sync_outbox ADD COLUMN tentativas INTEGER NOT NULL DEFAULT 0;', 'ALTER TABLE sync_outbox ADD COLUMN erro TEXT;']
-  for (const t of TABELAS_SYNC) {
+export function sqlSincronizacao(tabelas: TabelaSync[] = TABELAS_SYNC_V7, comColunas = true): string {
+  const partes = comColunas ? ['ALTER TABLE sync_outbox ADD COLUMN tentativas INTEGER NOT NULL DEFAULT 0;', 'ALTER TABLE sync_outbox ADD COLUMN erro TEXT;'] : []
+  for (const t of tabelas) {
     const ins = (quem: 'NEW' | 'OLD', op: string): string =>
       `INSERT INTO sync_outbox (entidade, entidade_id, operacao, payload, criado_em) VALUES ('${t.nome}', ${chave(t, quem)}, '${op}', '{}', ${AGORA});`
     partes.push(`CREATE TRIGGER sync_${t.nome}_i AFTER INSERT ON ${t.nome} BEGIN ${ins('NEW', 'i')} END;`)

@@ -4,6 +4,7 @@ import { Configuracao } from './telas/Configuracao'
 import { BarraPdv, MenuLateral, type Tela } from './componentes/Cabecalho'
 import { Inicio } from './telas/Inicio'
 import { Estoque } from './telas/Estoque'
+import { Clientes } from './telas/Clientes'
 import { Auditoria } from './telas/Auditoria'
 import { Vendas } from './telas/Vendas'
 import { Pdv } from './telas/Pdv'
@@ -58,6 +59,7 @@ export function App() {
   }
   const corpo =
     tela === 'estoque' && sessao.permissoes.includes('estoque.ver') ? <Estoque sessao={sessao} />
+    : tela === 'clientes' && sessao.permissoes.includes('clientes.ver') ? <Clientes sessao={sessao} />
     : tela === 'alertas' && sessao.permissoes.includes('auditoria.ver') ? <Auditoria sessao={sessao} somenteAlertas />
     : tela === 'auditoria' && sessao.permissoes.includes('auditoria.ver') ? <Auditoria sessao={sessao} />
     : tela === 'vendas' && sessao.permissoes.includes('vendas.ver') ? <Vendas sessao={sessao} />

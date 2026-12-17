@@ -1,6 +1,7 @@
 import { fotoDoProduto } from '../catalogo'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatarReais, lerReais } from '../../../core/dinheiro'
+import type { ClienteLinha } from '../../../shared/ipc'
 import { conferirPagamento, FORMAS, formatarQuantidade, lerDesconto, lerQuantidade, somaItens, totalItem, type FormaPagamento } from '../../../core/vendas'
 import type { CaixaSessao, CategoriaLinha, ProdutoLinha, ResultadoFechamento, ResumoCaixa, SessaoInfo, VendaLinha, VendaResultado } from '../../../shared/ipc'
 import { mensagemDe, uuid } from '../util'
@@ -221,6 +222,9 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
   const [descTxt, setDescTxt] = useState('')
   const [pin, setPin] = useState('')
   const [precisaPin, setPrecisaPin] = useState(false)
+  const [clientes, setClientes] = useState<ClienteLinha[]>([])
+  const [clienteId, setClienteId] = useState('')
+  useEffect(() => { void window.api.invoke('clientes:listar', token).then((l) => setClientes(l.filter((c) => c.ativo && c.limiteCentavos > 0))).catch(() => setClientes([])) }, [token])
   useEffect(() => { void window.api.invoke('autorizacao:necessaria', token, 'pdv.desconto').then(setPrecisaPin) }, [token])
   const desc = lerDesconto(descTxt, subtotal)
   const descCent = desc ?? 0
@@ -231,6 +235,7 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
   const troco = conf.ok ? conf.troco : 0
 
   const adicionar = (centavos?: number) => {
+    if (forma === 'fiado' && !clienteId) { setErro('Escolha o cliente para vender no fiado.'); return }
     const v = centavos ?? (valor.trim() === '' ? falta : lerReais(valor))
     if (!v || v <= 0) { setErro('Informe um valor válido.'); return }
     setErro('')
@@ -247,6 +252,7 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
         id: idVenda.current,
         itens: linhas.map((l) => ({ produtoId: l.produto.id, qtdMilli: l.qtdMilli })),
         pagamentos: pagos,
+        clienteId: pagos.some((p) => p.forma === 'fiado') ? clienteId : undefined,
         desconto: descCent > 0 ? { centavos: descCent, motivo: 'Desconto no caixa' } : undefined,
         pinGerente: descCent > 0 && precisaPin ? pin : undefined,
       })
@@ -267,9 +273,18 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
       <div className="grid grid-cols-[1fr_280px] gap-5 max-[900px]:grid-cols-1">
         <div>
           <div className="mb-2 text-xs font-bold uppercase tracking-wider text-suave">Forma de pagamento</div>
-          <div className="grid grid-cols-4 gap-2">
-            {FORMAS.map((f) => <button key={f.id} type="button" onClick={() => setForma(f.id)} aria-pressed={forma === f.id} className={`grid h-20 place-items-center rounded-2xl border-2 text-sm font-bold transition ${forma === f.id ? 'border-marinho bg-marinho-cl text-marinho' : 'border-linha bg-papel text-tinta hover:border-marinho/40'}`}><span className="text-center leading-tight">{f.nome}</span></button>)}
+          <div className="grid grid-cols-5 gap-2">
+            {FORMAS.map((f) => <button key={f.id} type="button" onClick={() => setForma(f.id)} aria-pressed={forma === f.id} className={`grid h-20 place-items-center rounded-2xl border-2 px-1 text-[13px] font-bold transition ${forma === f.id ? 'border-marinho bg-marinho-cl text-marinho' : 'border-linha bg-papel text-tinta hover:border-marinho/40'}`}><span className="text-center leading-tight">{f.nome}</span></button>)}
           </div>
+          {forma === 'fiado' && (
+            <div className="mt-3">
+              <select value={clienteId} onChange={(e) => { setClienteId(e.target.value); setErro('') }} aria-label="Cliente do fiado" className={`${entrada} !h-12`}>
+                <option value="">Escolha o cliente…</option>
+                {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome} — deve {formatarReais(c.saldoCentavos)} de {formatarReais(c.limiteCentavos)}</option>)}
+              </select>
+              {clientes.length === 0 && <p className="mt-1 text-xs text-suave">Nenhum cliente com limite de fiado. Cadastre em Gestão → Clientes.</p>}
+            </div>
+          )}
           <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); submeter() }}>
             <input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" aria-label="Valor recebido" placeholder={falta > 0 ? `Recebido (vazio = ${formatarReais(falta)})` : 'Tudo pago: Enter finaliza'} className={`${entrada} !h-14 text-xl`} />
             <button type="submit" className="h-14 shrink-0 rounded-lg bg-marinho-cl px-6 font-bold text-marinho hover:bg-turquesa-cl">Adicionar</button>
@@ -434,7 +449,7 @@ function MovimentoCaixa({ token, aoFechar, aoFeito }: { token: string; aoFechar:
   )
 }
 
-const NOME_FORMA: Record<string, string> = { dinheiro: 'Dinheiro', pix: 'PIX', cartao_debito: 'Débito', cartao_credito: 'Crédito' }
+const NOME_FORMA: Record<string, string> = { dinheiro: 'Dinheiro', pix: 'PIX', cartao_debito: 'Débito', cartao_credito: 'Crédito', fiado: 'Fiado' }
 
 function VendasDoCaixa({ token, aoFechar }: { token: string; aoFechar: () => void }) {
   const [vendas, setVendas] = useState<VendaLinha[]>([])

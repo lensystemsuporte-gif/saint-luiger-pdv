@@ -18,7 +18,7 @@ const BASE = `
   atualizado_em TEXT NOT NULL,
   versao        INTEGER NOT NULL DEFAULT 1`
 
-import { sqlSincronizacao } from './sync-tabelas'
+import { sqlSincronizacao, TABELAS_SYNC_V8 } from './sync-tabelas'
 
 export const MIGRACOES: Migracao[] = [
   {
@@ -329,6 +329,38 @@ CREATE INDEX idx_lancamentos_data ON lancamentos(loja_id, data);
     versao: 7,
     nome: 'sincronização: fila de envio com gatilhos e controle de tentativas',
     sql: sqlSincronizacao(),
+  },
+  {
+    versao: 8,
+    nome: 'clientes e fiado: cadastro, limite e lançamentos (fiado e pagamentos)',
+    sql: `
+CREATE TABLE clientes (
+  id TEXT PRIMARY KEY,
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  nome TEXT NOT NULL,
+  telefone TEXT NOT NULL DEFAULT '',
+  cpf TEXT NOT NULL DEFAULT '',
+  limite_centavos INTEGER NOT NULL DEFAULT 0 CHECK (limite_centavos >= 0),
+  ativo INTEGER NOT NULL DEFAULT 1,
+  excluido_em TEXT,${BASE}
+);
+CREATE INDEX idx_clientes_loja ON clientes(loja_id, nome);
+
+-- Fiado e pagamentos do cliente. O saldo devedor é SEMPRE a conta: fiados de vendas não canceladas − pagamentos.
+CREATE TABLE cliente_lancamentos (
+  id TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL REFERENCES clientes(id),
+  loja_id TEXT NOT NULL REFERENCES lojas(id),
+  tipo TEXT NOT NULL CHECK (tipo IN ('fiado', 'pagamento')),
+  valor_centavos INTEGER NOT NULL CHECK (valor_centavos > 0),
+  forma TEXT NOT NULL DEFAULT '',
+  venda_id TEXT REFERENCES vendas(id),
+  usuario_id TEXT NOT NULL REFERENCES usuarios(id),
+  criado_em TEXT NOT NULL
+);
+CREATE INDEX idx_cliente_lanc ON cliente_lancamentos(cliente_id, criado_em);
+${sqlSincronizacao(TABELAS_SYNC_V8, false)}
+`,
   },
 ]
 

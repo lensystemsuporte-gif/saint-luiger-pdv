@@ -4,6 +4,7 @@ const URL_BASE = 'https://edmtrzyjveslhaqbwsor.supabase.co'
 const CHAVE = 'sb_publishable_fQpXxdDzWyQXpsbuP3elnA_VAcQf9zv'
 const ICO = {'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
 const ic = (n) => `<svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`
+const VAPID_PUBLICA = 'BJI_lup0eG9mQcuQym7rsi2MQkI_zSjINpV22x9Sp1JmWjrQVFgbDZBxaI-o6gzKfN2BWjB20YPBNMMukyN9X1Y' // chave pública (a privada fica só no Supabase)
 const $ = (s) => document.querySelector(s)
 const R = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -39,6 +40,31 @@ async function get(caminho, paginar = true) {
     if (!paginar || j.length < 1000 || tudo.length >= 20000) return tudo
     de += 1000
   }
+}
+
+async function escrever(caminho, corpo, prefer = 'resolution=merge-duplicates,return=minimal') {
+  const f = () => fetch(`${URL_BASE}/rest/v1/${caminho}`, { method: 'POST', headers: { apikey: CHAVE, Authorization: `Bearer ${sess.access}`, 'Content-Type': 'application/json', Prefer: prefer }, body: JSON.stringify(corpo) })
+  let r = await f()
+  if (r.status === 401) { await renovar(); r = await f() }
+  if (!r.ok) throw new Error(`Falha ao salvar (${r.status})`)
+}
+let _t
+function salvarCfgNuvem() { clearTimeout(_t); _t = setTimeout(() => escrever('push_config?on_conflict=id', { id: 1, config: cfg, atualizado_em: new Date().toISOString() }).catch(() => {}), 600) }
+const b64 = (b) => { const p = '='.repeat((4 - (b.length % 4)) % 4), s = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, (c) => c.charCodeAt(0)) }
+async function ativarAvisos() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return alert('Este navegador não suporta avisos. No iPhone, instale o app na tela inicial primeiro (Compartilhar > Adicionar à Tela de Início) e abra por lá.')
+  const perm = await Notification.requestPermission()
+  if (perm !== 'granted') return alert('Os avisos não foram permitidos. Libere nas configurações do navegador.')
+  try {
+    const reg = await navigator.serviceWorker.ready
+    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID_PUBLICA) }))
+    const j = sub.toJSON()
+    await escrever('push_assinaturas?on_conflict=endpoint', { id: crypto.randomUUID(), endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth })
+    salvarCfgNuvem()
+    ls.set('pushAtivo', true)
+    alert('Avisos ativados neste celular. Eles chegam mesmo com o app fechado.')
+    desenhar()
+  } catch (e) { alert('Não consegui ativar os avisos: ' + (e.message || e)) }
 }
 
 // ---------- datas ----------
@@ -195,8 +221,8 @@ function viewAjustes() {
   const L = cfg.lim, lim = { caixa_diferenca: ['diferenca', 'R$'], sangria_alta: ['sangria', 'R$'], despesa_alta: ['despesa', 'R$'], desconto_alto: ['desconto', 'R$'], sem_comunicar: ['horasSemDados', 'horas'] }
   return `<h2>Notificações (liga e desliga)</h2><div class="cart">${Object.keys(NOMES).map((k) => `<div class="tg"><label for="on_${k}">${NOMES[k]}</label>${lim[k] ? `<input type="number" min="0" data-lim="${lim[k][0]}" value="${L[lim[k][0]]}" aria-label="limite"><span class="rot">${lim[k][1]}</span>` : ''}<input type="checkbox" id="on_${k}" data-on="${k}" ${cfg.on[k] ? 'checked' : ''}></div>`).join('')}
   <div class="tg"><label>Caixa fora do horário (abre antes / fecha depois)</label><input type="number" data-lim="horaIni" value="${L.horaIni}"><input type="number" data-lim="horaFim" value="${L.horaFim}"></div></div>
-  <div class="cart rot" style="line-height:1.5">Os avisos aparecem aqui e, com o app aberto, também como notificação do celular. Avisos com o app fechado exigem um passo extra (próxima etapa).<br>Conta: ${esc(sess?.email || '')}</div>
-  <button class="btn s" id="notif">Ativar notificações neste celular</button><div style="height:10px"></div><button class="btn s" id="sair">Sair</button>`
+  <div class="cart rot" style="line-height:1.5">Os avisos chegam no celular mesmo com o app fechado (depois de ativar abaixo) e também aparecem na tela Ao vivo.<br>Conta: ${esc(sess?.email || '')}</div>
+  <button class="btn s" id="notif">${ls.get('pushAtivo', false) ? 'Avisos ativos neste celular · reativar' : 'Ativar avisos neste celular'}</button><div style="height:10px"></div><button class="btn s" id="sair">Sair</button>`
 }
 function viewLogin(msg = '') {
   return `<div class="login"><img class="logo" src="icones/logo.png" alt="Saint Luiger"><h1>Painel do Dono</h1><p>Sorvetes Saint Luiger</p>${msg ? `<div class="erro">${esc(msg)}</div>` : ''}<input id="em" type="email" placeholder="E-mail do administrador" autocomplete="username" value="${esc(sess?.email || ls.get('email', ''))}"><input id="se" type="password" placeholder="Senha" autocomplete="current-password"><button class="btn" id="ent">Entrar</button><p style="margin-top:22px;font-size:12px"><img src="icones/lencode.png" alt="" style="width:16px;height:16px;border-radius:4px;vertical-align:-3px"> Desenvolvido por <b>LenCode</b></p></div>`
@@ -263,10 +289,10 @@ function desenhar() {
   app.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { E.loja = b.dataset.l; desenhar() }))
   $('#rec').onclick = carregar
   const re = $('#re'); if (re) re.onclick = carregar
-  app.querySelectorAll('[data-on]').forEach((i) => (i.onchange = () => { cfg.on[i.dataset.on] = i.checked; ls.set('cfg', cfg) }))
-  app.querySelectorAll('[data-lim]').forEach((i) => (i.onchange = () => { cfg.lim[i.dataset.lim] = Math.max(0, Number(i.value) || 0); ls.set('cfg', cfg) }))
+  app.querySelectorAll('[data-on]').forEach((i) => (i.onchange = () => { cfg.on[i.dataset.on] = i.checked; ls.set('cfg', cfg); salvarCfgNuvem() }))
+  app.querySelectorAll('[data-lim]').forEach((i) => (i.onchange = () => { cfg.lim[i.dataset.lim] = Math.max(0, Number(i.value) || 0); ls.set('cfg', cfg); salvarCfgNuvem() }))
   const s = $('#sair'); if (s) s.onclick = () => { sess = null; ls.set('sess', null); E.dados = null; E.msg = ''; desenhar() }
-  const n = $('#notif'); if (n) n.onclick = async () => { if (!('Notification' in window)) return alert('Este navegador não suporta notificações.'); const r = await Notification.requestPermission(); alert(r === 'granted' ? 'Notificações ativadas neste celular.' : 'Notificações não permitidas.') }
+  const n = $('#notif'); if (n) n.onclick = ativarAvisos
 }
 async function entrar() {
   const email = $('#em').value.trim(), senha = $('#se').value
@@ -276,6 +302,7 @@ async function entrar() {
   catch (e) { E.msg = e.message; desenhar() }
 }
 function avisarNovos() {
+  if (ls.get('pushAtivo', false)) return // os avisos já chegam pelo servidor
   if (!E.dados || !('Notification' in window) || Notification.permission !== 'granted') return
   const visto = ls.get('avisado', 0), novos = alertas().filter((x) => new Date(x.t).getTime() > visto && x.ti !== 'Loja sem enviar dados' && !x.ti.startsWith('Meta') && !x.ti.startsWith('Estoque'))
   if (visto && novos.length) novos.slice(0, 3).forEach((x) => new Notification(x.ti, { body: x.tx.replace(/&[a-z#0-9]+;/g, ''), icon: 'icones/i192.png' }))

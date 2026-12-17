@@ -9,5 +9,7 @@ export default defineConfig({
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
     plugins: [react(), tailwindcss()],
+    // A política de segurança só aceita fontes e imagens do próprio programa (nada de data:).
+    build: { assetsInlineLimit: 0 },
   },
 })

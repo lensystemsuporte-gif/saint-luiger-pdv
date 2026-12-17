@@ -87,15 +87,15 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
 
   return (
     <div className="relative h-full overflow-hidden bg-[#0b1a52]">
-      <div className="absolute left-1/2 top-1/2 aspect-[1672/941] w-[min(100vw,calc(100vh*1672/941))] -translate-x-1/2 -translate-y-1/2 select-none overflow-hidden" style={{ containerType: 'size' }}>
+      <div className="absolute left-1/2 top-1/2 aspect-[2576/1450] w-[min(100vw,calc(100vh*2576/1450))] -translate-x-1/2 -translate-y-1/2 select-none overflow-hidden" style={{ containerType: 'size' }}>
         <img src={arte} alt="Sorvetes Saint Luiger — mais sabor em cada momento" draggable={false} className="absolute inset-0 h-full w-full" />
-        <div className="absolute bottom-0 left-0 flex h-[9.2%] w-[72%] items-center gap-[3cqw] bg-[#0d1d5c] px-[3cqw] text-[1.1cqw] font-semibold text-white">
+        <div className="absolute bottom-[2.2cqh] left-[2cqw] flex items-center gap-[2cqw] rounded-full bg-[#0d1d5c]/90 px-[2cqw] py-[0.9cqh] text-[1cqw] font-semibold text-white shadow-lg">
           <span className="flex items-center gap-2 text-white/90"><img src={lencode} alt="" className="h-[2.2cqw] w-[2.2cqw] rounded" />Desenvolvido por <b>LenCode</b></span>
           <span>{tituloLoja}</span>
           {estado.terminal && <span>Terminal {estado.terminal.numero}</span>}
           <span>Versão {estado.versao}</span>
         </div>
-        <div className="absolute left-[70.9%] top-[9.4%] flex h-[79.5%] w-[27.6%] flex-col gap-[1.2cqh] overflow-auto rounded-[2cqw] bg-papel px-[2cqw] py-[1.6cqw] shadow-2xl shadow-marinho-esc/40">
+        <div className="absolute left-[77.5%] top-[6%] flex h-[88%] w-[21.5%] flex-col gap-[1.2cqh] overflow-auto rounded-[2cqw] bg-papel px-[2cqw] py-[1.6cqw] shadow-2xl shadow-marinho-esc/40">
           <div>
             <h2 className="font-titulo text-[3cqw] font-bold leading-none">Entrar</h2>
             <p className="mt-1 text-suave">Escolha seu usuário e digite o PIN.</p>

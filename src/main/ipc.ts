@@ -53,7 +53,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   if (opcoes.nuvem) {
     // Envio automático: a cada 20 segundos, se este computador estiver conectado. Falha nunca derruba o caixa.
     const tick = (): void => { void sync.ciclo().then((r) => { if (r.enviados > 0) opcoes.log?.(`sync: ${r.enviados} enviado(s), ${r.pendentes} pendente(s)`) }).catch((e) => opcoes.log?.(`sync: ${String(e)}`)) }
-    setTimeout(tick, 5000).unref?.()
+    setTimeout(tick, 25_000).unref?.()
     setInterval(tick, 20_000).unref?.()
   }
   const caixa = criarCaixa(db, auth, agora)

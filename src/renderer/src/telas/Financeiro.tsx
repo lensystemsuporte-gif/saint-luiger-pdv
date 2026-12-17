@@ -5,7 +5,7 @@ import { Janela } from '../componentes/Janela'
 import { SeletorPeriodo, dataBr, hojeYmd, tituloPeriodo } from '../componentes/Periodo'
 import { mensagemDe } from '../util'
 
-const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho'
+const entrada = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 text-base outline-none focus:border-marinho'
 const SUGESTOES = ['Aluguel', 'Energia', 'Água', 'Internet', 'Salários', 'Fornecedor', 'Manutenção', 'Impostos', 'Outras']
 
 export function Financeiro({ sessao }: { sessao: SessaoInfo }) {
@@ -28,7 +28,7 @@ export function Financeiro({ sessao }: { sessao: SessaoInfo }) {
         {podeLancar && <button type="button" onClick={() => setEditando({ tipo: 'despesa', data: hojeYmd() })} className="h-10 rounded-lg bg-vermelho px-4 text-sm font-semibold text-white hover:bg-vermelho-esc">+ Lançar</button>}
       </div>
       <SeletorPeriodo tipo={tipo} ref={ref} titulo={r ? tituloPeriodo(r.tipo, r.de, r.ate) : undefined} aoTipo={setTipo} aoRef={setRef} />
-      {erro && <p role="alert" className="rounded-lg bg-[#fcecee] px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
+      {erro && <p role="alert" className="rounded-lg bg-vermelho/10 px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
       {r && (
         <>
           <div className="grid grid-cols-4 gap-3 max-[1000px]:grid-cols-2">
@@ -84,7 +84,7 @@ function FormLancamento({ inicial, token, aoFechar }: { inicial: Partial<Lancame
     <Janela titulo={inicial.id ? 'Editar lançamento' : 'Novo lançamento'} aoFechar={() => aoFechar(false)}>
       <form onSubmit={(e) => void salvar(e)} className="space-y-3">
         <div className="inline-flex gap-0.5 rounded-lg border border-linha bg-fundo p-0.5" role="radiogroup" aria-label="Tipo">
-          {(['despesa', 'receita'] as const).map((t) => <button key={t} type="button" role="radio" aria-checked={tipo === t} onClick={() => setTipo(t)} className={`h-8 rounded-md px-4 text-[13px] font-semibold ${tipo === t ? 'bg-white shadow-cartao' : 'text-suave'}`}>{t === 'despesa' ? 'Despesa' : 'Receita'}</button>)}
+          {(['despesa', 'receita'] as const).map((t) => <button key={t} type="button" role="radio" aria-checked={tipo === t} onClick={() => setTipo(t)} className={`h-8 rounded-md px-4 text-[13px] font-semibold ${tipo === t ? 'bg-papel shadow-cartao' : 'text-suave'}`}>{t === 'despesa' ? 'Despesa' : 'Receita'}</button>)}
         </div>
         <label className="block text-sm font-semibold">Categoria<input className={entrada} list="cats-fin" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Ex.: Aluguel" /></label>
         <datalist id="cats-fin">{SUGESTOES.map((s) => <option key={s} value={s} />)}</datalist>

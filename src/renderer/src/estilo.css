@@ -7,6 +7,8 @@
   --color-vermelho: #c8202f;
   --color-turquesa: #1fa2d6;
   --color-creme: #f7f0dc;
+  --color-papel: #ffffff;
+  --color-papel-2: #fafbfd;
   --color-fundo: #f5f6fa;
   --color-linha: #e4e7ef;
   --color-tinta: #151a33;
@@ -29,18 +31,18 @@ button { cursor: pointer; font: inherit; }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-turquesa) 55%, transparent); outline-offset: 2px; }
 
-.cartao { background: #fff; border: 1px solid var(--color-linha); border-radius: 12px; box-shadow: var(--shadow-cartao); min-width: 0; }
+.cartao { background: var(--color-papel); border: 1px solid var(--color-linha); border-radius: 12px; box-shadow: var(--shadow-cartao); min-width: 0; }
 .tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
-.tabela thead th { background: #fafbfd; color: var(--color-suave); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--color-linha); }
-.tabela tbody td { padding: 12px 16px; border-top: 1px solid #eef0f5; }
+.tabela thead th { background: var(--color-papel-2); color: var(--color-suave); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--color-linha); }
+.tabela tbody td { padding: 12px 16px; border-top: 1px solid var(--color-linha); }
 .tabela tbody tr:first-child td { border-top: 0; }
-.tabela tbody tr:hover { background: #fafbfd; }
+.tabela tbody tr:hover { background: var(--color-papel-2); }
 .selo { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .selo-ok { background: var(--color-ok-cl); color: var(--color-ok); }
 .selo-aviso { background: var(--color-aviso-cl); color: var(--color-aviso); }
-.selo-erro { background: #fcecee; color: var(--color-vermelho); }
+.selo-erro { background: color-mix(in srgb, var(--color-vermelho) 12%, var(--color-papel)); color: var(--color-vermelho); }
 .selo-neutro { background: var(--color-fundo); color: var(--color-suave); border: 1px solid var(--color-linha); }
-kbd { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; font-weight: 600; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--color-linha); background: #fafbfd; color: var(--color-suave); }
+kbd { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; font-weight: 600; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--color-linha); background: var(--color-papel-2); color: var(--color-suave); }
 
 /* Fundo animado do login: sorvetes subindo devagar, balançando de leve. */
 @keyframes sorvete-flutua {
@@ -54,3 +56,25 @@ kbd { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; font-we
 @media (prefers-reduced-motion: reduce) {
   .sorvete-flutua { animation: none; opacity: .7; transform: translateY(-40vh) rotate(var(--giro)); }
 }
+
+/* Tema escuro: troca só as cores; as telas usam os mesmos nomes. */
+html[data-tema='escuro'] {
+  color-scheme: dark;
+  --color-papel: #161c45;
+  --color-papel-2: #1a2150;
+  --color-fundo: #0b1030;
+  --color-linha: #29326f;
+  --color-tinta: #e9ecff;
+  --color-suave: #9aa3d6;
+  --color-marinho: #4a5de0;
+  --color-marinho-esc: #0f1640;
+  --color-marinho-cl: #232d78;
+  --color-turquesa-cl: #12354d;
+  --color-ok: #6fe0a8;
+  --color-ok-cl: #0f3b2c;
+  --color-aviso: #f0b454;
+  --color-aviso-cl: #3a2c0b;
+  --shadow-cartao: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+}
+html[data-tema='escuro'] input, html[data-tema='escuro'] select, html[data-tema='escuro'] textarea { background-color: var(--color-papel-2); color: var(--color-tinta); }
+html[data-tema='escuro'] ::placeholder { color: color-mix(in srgb, var(--color-suave) 75%, transparent); }

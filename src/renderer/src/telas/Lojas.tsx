@@ -4,7 +4,7 @@ import type { LojaLinha, SessaoInfo } from '../../../shared/ipc'
 import { Janela } from '../componentes/Janela'
 import { mensagemDe } from '../util'
 
-const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho'
+const entrada = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 text-base outline-none focus:border-marinho'
 const reaisTexto = (c: number): string => (c / 100).toFixed(2).replace('.', ',')
 
 interface Form { id?: string; nome: string; endereco: string; cidade: string; uf: string; cep: string; telefone: string; meta: string; ativa: boolean }
@@ -30,7 +30,7 @@ export function Lojas({ sessao }: { sessao: SessaoInfo }) {
         {admin && <button type="button" onClick={() => setForm(VAZIO)} className="h-10 rounded-lg bg-vermelho px-4 text-sm font-semibold text-white hover:bg-vermelho-esc">+ Nova loja</button>}
       </div>
       {aviso && <p role="status" className="rounded-lg bg-ok-cl px-4 py-2 text-sm font-medium text-ok">{aviso}</p>}
-      {erro && <p role="alert" className="rounded-lg bg-[#fcecee] px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
+      {erro && <p role="alert" className="rounded-lg bg-vermelho/10 px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
       <section className="cartao overflow-hidden">
         <table className="tabela">
           <thead><tr><th>Loja</th><th>Cidade</th><th className="text-right">Meta do mês</th><th className="text-right">Vendido no mês</th><th className="text-right">%</th><th /></tr></thead>

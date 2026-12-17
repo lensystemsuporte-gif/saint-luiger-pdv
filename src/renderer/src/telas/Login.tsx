@@ -1,3 +1,4 @@
+import { BotaoTema } from '../componentes/BotaoTema'
 import lencode from '../assets/lencode.png'
 import { FundoSorvetes } from '../componentes/FundoSorvetes'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -98,9 +99,9 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
           </p>
         </div>
         <div className="relative space-y-4"><div className="flex flex-wrap items-center gap-2 text-sm text-white">
-          <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium backdrop-blur-sm">{tituloLoja}</span>
-          {estado.terminal && <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium backdrop-blur-sm">Terminal {estado.terminal.numero}</span>}
-          <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium backdrop-blur-sm">Versão {estado.versao}</span>
+          <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium">{tituloLoja}</span>
+          {estado.terminal && <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium">Terminal {estado.terminal.numero}</span>}
+          <span className="rounded-full bg-marinho-esc/70 px-3 py-1 font-medium">Versão {estado.versao}</span>
         </div>
         <div className="flex items-center gap-2 text-xs text-white/85 [text-shadow:0_1px_6px_rgba(10,16,60,.9)]">
           <img src={lencode} alt="" className="h-5 w-5 rounded" />
@@ -109,7 +110,8 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
       </aside>
 
       <main className="relative flex items-center justify-center overflow-auto p-8">
-        <div className="w-full max-w-md space-y-5 rounded-[28px] bg-white p-8 shadow-2xl shadow-marinho-esc/40">
+        <BotaoTema className="absolute right-5 top-4 bg-papel/90 text-tinta shadow-cartao" />
+        <div className="w-full max-w-md space-y-5 rounded-[28px] bg-papel p-8 shadow-2xl shadow-marinho-esc/40">
           <div>
             <h2 className="font-titulo text-4xl font-bold">Entrar</h2>
             <p className="mt-1 text-suave">Escolha seu usuário e digite o PIN.</p>
@@ -117,7 +119,7 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
           {aviso && <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{aviso}</p>}
 
           {lojas.length > 0 && usuarios.some((u) => u.lojaId === null) && usuarios.some((u) => u.lojaId) && (
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-white p-1 ring-1 ring-linha" role="tablist" aria-label="Unidade">
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-papel p-1 ring-1 ring-linha" role="tablist" aria-label="Unidade">
               {(['loja', 'admin'] as const).map((a) => (
                 <button
                   key={a} role="tab" type="button" aria-selected={aba === a}
@@ -135,7 +137,7 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
               <button
                 key={u.id} type="button" role="option" aria-selected={u.id === selecionado}
                 onClick={() => { setSelecionado(u.id); setPin(''); setErro('') }}
-                className={`flex items-center gap-3 rounded-xl border bg-white p-3 text-left ${u.id === selecionado ? 'border-marinho ring-2 ring-marinho/20' : 'border-linha hover:border-marinho/40'}`}
+                className={`flex items-center gap-3 rounded-xl border bg-papel p-3 text-left ${u.id === selecionado ? 'border-marinho ring-2 ring-marinho/20' : 'border-linha hover:border-marinho/40'}`}
               >
                 <Avatar nome={u.nome} cor={u.cor} />
                 <span className="min-w-0">
@@ -144,12 +146,12 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
                 </span>
               </button>
             ))}
-            {visiveis.length === 0 && <p className="rounded-xl bg-white p-4 text-center text-suave ring-1 ring-linha">Nenhum usuário nesta unidade.</p>}
+            {visiveis.length === 0 && <p className="rounded-xl bg-papel p-4 text-center text-suave ring-1 ring-linha">Nenhum usuário nesta unidade.</p>}
           </div>
 
           <div className="flex justify-center gap-3" aria-label={`PIN com ${pin.length} números`}>
             {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
-              <span key={i} className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 text-2xl ${i < pin.length ? 'border-marinho bg-white' : 'border-linha bg-white/60'}`}>
+              <span key={i} className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 text-2xl ${i < pin.length ? 'border-marinho bg-papel' : 'border-linha bg-white/60'}`}>
                 {i < pin.length ? '•' : ''}
               </span>
             ))}

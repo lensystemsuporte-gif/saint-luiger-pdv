@@ -4,7 +4,7 @@ import type { CategoriaLinha, ProdutoDados, ProdutoLinha, SessaoInfo } from '../
 import { mensagemDe } from '../util'
 import { ImportarProdutos } from './ImportarProdutos'
 
-const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho disabled:bg-fundo disabled:text-suave'
+const entrada = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 text-base outline-none focus:border-marinho disabled:bg-fundo disabled:text-suave'
 const centavosParaTexto = (c: number): string => (c / 100).toFixed(2).replace('.', ',')
 
 function Campo({ rotulo, erro, dica, children }: { rotulo: string; erro?: string; dica?: string; children: React.ReactNode }) {
@@ -88,8 +88,8 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
     <div className="mx-auto flex min-h-full w-full max-w-[1320px] flex-col gap-4 px-8 pb-10 pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold tracking-tight">Produtos</h1>
-        {podeEditar && <button type="button" onClick={() => setGerenciando(true)} className="h-10 rounded-lg border border-linha bg-white px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Categorias</button>}
-        {podeEditar && <button type="button" onClick={() => setImportando(true)} className="h-10 rounded-lg border border-linha bg-white px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Importar planilha</button>}
+        {podeEditar && <button type="button" onClick={() => setGerenciando(true)} className="h-10 rounded-lg border border-linha bg-papel px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Categorias</button>}
+        {podeEditar && <button type="button" onClick={() => setImportando(true)} className="h-10 rounded-lg border border-linha bg-papel px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Importar planilha</button>}
         {podeEditar && <button type="button" onClick={() => abrir()} className="h-10 rounded-lg bg-vermelho px-4 text-sm font-semibold text-white hover:bg-vermelho-esc">+ Novo produto</button>}
       </div>
 
@@ -151,7 +151,7 @@ function Modal({ titulo, aoFechar, children }: { titulo: string; aoFechar: () =>
   }, [aoFechar])
   return (
     <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-10 flex items-start justify-center overflow-auto bg-tinta/45 p-6">
-      <div className="w-full max-w-2xl mt-8 rounded-xl bg-white p-6 shadow-janela">
+      <div className="w-full max-w-2xl mt-8 rounded-xl bg-papel p-6 shadow-janela">
         <div className="mb-4 flex items-center"><h2 className="text-xl font-bold">{titulo}</h2><button type="button" onClick={aoFechar} aria-label="Fechar" className="ml-auto h-9 w-9 rounded-lg text-xl hover:bg-fundo">×</button></div>
         {children}
       </div>

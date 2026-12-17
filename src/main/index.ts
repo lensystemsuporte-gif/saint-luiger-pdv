@@ -11,6 +11,7 @@ import { NUVEM } from '../shared/nuvem'
 import { semearCategorias } from './servicos/produtos'
 import { garantirPermissoesDoAdmin } from './servicos/permissoes'
 
+const t0 = Date.now()
 const dev = !app.isPackaged
 // Dá para apontar outra pasta de dados (útil para testes): SAINT_LUIGER_DADOS=C:\caminho
 if (process.env.SAINT_LUIGER_DADOS) app.setPath('userData', process.env.SAINT_LUIGER_DADOS)
@@ -18,6 +19,9 @@ if (process.env.SAINT_LUIGER_DADOS) app.setPath('userData', process.env.SAINT_LU
 if (!app.requestSingleInstanceLock()) app.quit()
 
 let janela: BrowserWindow | null = null
+/** Tempos de abertura em userData/logs/sistema.log (ajuda a achar o que demora). */
+let registrarGlobal: (linha: string) => void = () => undefined
+const marca = (nome: string): void => registrarGlobal(`abertura: ${nome} em ${Date.now() - t0} ms`)
 
 function criarJanela(): void {
   janela = new BrowserWindow({
@@ -36,7 +40,8 @@ function criarJanela(): void {
       sandbox: true,
     },
   })
-  janela.once('ready-to-show', () => { if (janela && !janela.isDestroyed()) janela.show() })
+  janela.once('ready-to-show', () => { if (janela && !janela.isDestroyed()) janela.show(); marca('janela visível') })
+  janela.webContents.once('did-finish-load', () => marca('tela carregada'))
   janela.on('closed', () => { janela = null })
   // Nada de abrir sites dentro do programa nem navegar para fora.
   janela.webContents.setWindowOpenHandler(({ url }) => {
@@ -88,18 +93,25 @@ app.whenReady().then(() => {
         appendFileSync(join(pasta, 'sistema.log'), `${new Date().toISOString()} ${linha}\n`)
       } catch { /* log nunca pode derrubar o caixa */ }
     }
+    registrarGlobal = registrar
+    marca('app pronto')
     // Se alguém pediu para restaurar um backup, a troca acontece agora, antes de o banco ser aberto.
     const restauracao = aplicarRestauracaoPendente(pastaDados)
     if (restauracao.aplicada) registrar(`backup restaurado: ${restauracao.arquivo}`)
     else if ('erro' in restauracao) registrar(`restauração falhou: ${restauracao.erro}`)
     const caminho = join(pastaDados, 'dados', 'saint-luiger.db')
     const db = abrirEMigrar(caminho)
-    backupDoDiaSeFaltar(db, pastaDados, () => new Date(), registrar)
+    marca('banco aberto')
+    garantirPermissoesDoAdmin(db)
+    // O backup do dia e a semeadura de categorias esperam a tela aparecer (não seguram a abertura).
+    setTimeout(() => {
+      backupDoDiaSeFaltar(db, pastaDados, () => new Date(), registrar)
+      // Instalações antigas (0.3.x) ganham as categorias das plaquinhas; só acontece uma vez e só se já houver loja configurada.
+      if (db.prepare('SELECT 1 AS x FROM empresa').get()) semearCategorias(db, () => new Date())
+      marca('backup e categorias')
+    }, 4000).unref()
     // Se o programa ficar dias aberto, garante um backup por dia.
     setInterval(() => backupDoDiaSeFaltar(db, pastaDados, () => new Date(), registrar), 60 * 60 * 1000).unref()
-    garantirPermissoesDoAdmin(db)
-    // Instalações antigas (0.3.x) ganham as categorias das plaquinhas; só acontece uma vez e só se já houver loja configurada.
-    if (db.prepare('SELECT 1 AS x FROM empresa').get()) semearCategorias(db, () => new Date())
     // Atualização automática só no programa instalado (em desenvolvimento não há o que baixar).
     const atualizacao = criarAtualizacao(dev || process.env.SAINT_LUIGER_SEM_ATUALIZACAO ? null : autoUpdater, undefined, (linha) => {
       try {
@@ -107,7 +119,7 @@ app.whenReady().then(() => {
         mkdirSync(pasta, { recursive: true })
         appendFileSync(join(pasta, 'atualizacao.log'), `${new Date().toISOString()} ${linha}\n`)
       } catch { /* log nunca pode derrubar o caixa */ }
-    })
+    }, 90_000)
     registrarIpc(ipcMain, criarHandlers(db, app.getVersion(), undefined, atualizacao, {
       pastaDados,
       log: registrar,

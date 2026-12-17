@@ -20,7 +20,7 @@ export function Relatorios({ sessao }: { sessao: SessaoInfo }) {
     <div className="mx-auto flex min-h-full w-full max-w-[1320px] flex-col gap-4 px-8 pb-10 pt-6">
       <h1 className="text-2xl font-bold tracking-tight">Relatórios de vendas</h1>
       <SeletorPeriodo tipo={tipo} ref={ref} titulo={r ? tituloPeriodo(r.tipo, r.de, r.ate) : undefined} aoTipo={setTipo} aoRef={setRef} />
-      {erro && <p role="alert" className="rounded-lg bg-[#fcecee] px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
+      {erro && <p role="alert" className="rounded-lg bg-vermelho/10 px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
       {r && (
         <>
           <div className="grid grid-cols-3 gap-3 max-[1000px]:grid-cols-1">

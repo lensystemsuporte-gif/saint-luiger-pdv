@@ -33,7 +33,7 @@ function Campo({ rotulo, erro, children, dica }: { rotulo: string; erro?: string
   )
 }
 
-const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho'
+const entrada = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 text-base outline-none focus:border-marinho'
 
 export function Configuracao({ aoConcluir }: { aoConcluir: () => void }) {
   const [d, setD] = useState(INICIAL)
@@ -66,7 +66,7 @@ export function Configuracao({ aoConcluir }: { aoConcluir: () => void }) {
           </div>
         </header>
 
-        <section className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-linha">
+        <section className="space-y-4 rounded-2xl bg-papel p-6 ring-1 ring-linha">
           <h2 className="text-lg font-bold">Empresa</h2>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2"><Campo rotulo="Razão social" erro={erros.razao}><input className={entrada} value={d.empresa.razao} onChange={(e) => emp('razao', e.target.value)} /></Campo></div>
@@ -83,14 +83,14 @@ export function Configuracao({ aoConcluir }: { aoConcluir: () => void }) {
           </div>
         </section>
 
-        <section className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-linha">
+        <section className="space-y-4 rounded-2xl bg-papel p-6 ring-1 ring-linha">
           <h2 className="text-lg font-bold">Primeira loja</h2>
           <Campo rotulo="Nome da Loja 01" erro={erros.lojaNome} dica="Este computador será o Caixa 1 desta loja. Outras lojas entram depois, em Lojas e metas.">
             <input className={entrada} value={d.lojaNome} onChange={(e) => setD({ ...d, lojaNome: e.target.value })} />
           </Campo>
         </section>
 
-        <section className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-linha">
+        <section className="space-y-4 rounded-2xl bg-papel p-6 ring-1 ring-linha">
           <h2 className="text-lg font-bold">Administrador</h2>
           <p className="text-sm text-suave">Quem tem acesso a tudo. Guarde o PIN em local seguro: ele não pode ser recuperado, só trocado.</p>
           <div className="grid grid-cols-3 gap-4">

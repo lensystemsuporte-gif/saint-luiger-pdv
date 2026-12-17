@@ -3,7 +3,7 @@ import { formatarQuantidade, lerQuantidade } from '../../../core/vendas'
 import type { MovimentoEstoque, SaldoEstoque, SessaoInfo, StatusEstoque } from '../../../shared/ipc'
 import { mensagemDe } from '../util'
 
-const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho'
+const entrada = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 text-base outline-none focus:border-marinho'
 const ROTULO: Record<StatusEstoque, { texto: string; cor: string }> = {
   ok: { texto: 'OK', cor: 'selo-ok' },
   baixo: { texto: 'Estoque baixo', cor: 'selo-aviso' },
@@ -42,7 +42,7 @@ export function Estoque({ sessao }: { sessao: SessaoInfo }) {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold tracking-tight">Estoque</h1>
         <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto" aria-label="Buscar no estoque" className={`${entrada} max-w-xs`} />
-        <button type="button" onClick={() => setSoAlertas((x) => !x)} aria-pressed={soAlertas} className={`h-10 rounded-lg px-4 text-sm font-semibold ring-1 ring-linha ${soAlertas ? 'bg-marinho text-white' : 'bg-white text-tinta/80 shadow-cartao hover:ring-[#c9cedd]'}`}>Só alertas ({alertas})</button>
+        <button type="button" onClick={() => setSoAlertas((x) => !x)} aria-pressed={soAlertas} className={`h-10 rounded-lg px-4 text-sm font-semibold ring-1 ring-linha ${soAlertas ? 'bg-marinho text-white' : 'bg-papel text-tinta/80 shadow-cartao hover:ring-[#c9cedd]'}`}>Só alertas ({alertas})</button>
       </div>
 
       <div className="cartao overflow-hidden">
@@ -104,7 +104,7 @@ function JanelaAcao({ acao, token, aoFechar, aoFeito }: { acao: Acao; token: str
 
   return (
     <div role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-10 flex items-start justify-center overflow-auto bg-tinta/45 p-6">
-      <div className="w-full max-w-lg mt-8 rounded-xl bg-white p-6 shadow-janela">
+      <div className="w-full max-w-lg mt-8 rounded-xl bg-papel p-6 shadow-janela">
         <div className="mb-1 flex items-center"><h2 className="text-xl font-bold">{titulo}</h2><button type="button" onClick={aoFechar} aria-label="Fechar" className="ml-auto h-9 w-9 rounded-lg text-xl hover:bg-fundo">×</button></div>
         <p className="mb-4 text-suave">{item.nome} · saldo atual <b>{q(item.saldoMilli, item.unidade)}</b></p>
         {tipo === 'historico' ? (

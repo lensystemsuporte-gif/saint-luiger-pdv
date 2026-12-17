@@ -27,7 +27,7 @@ const QUATRO_HORAS = 4 * 60 * 60 * 1000
  *  - a versão baixada é instalada quando o programa for fechado ou quando alguém tocar em "Reiniciar e atualizar";
  *  - se a internet cair ou o GitHub falhar, o programa segue funcionando na versão atual.
  */
-export function criarAtualizacao(atualizador: AtualizadorLike | null, setIntervalFn: typeof setInterval = setInterval, registrar: (linha: string) => void = () => undefined): Atualizacao {
+export function criarAtualizacao(atualizador: AtualizadorLike | null, setIntervalFn: typeof setInterval = setInterval, registrar: (linha: string) => void = () => undefined, atrasoInicialMs = 0): Atualizacao {
   let estado: EstadoAtualizacao = { situacao: 'inativa' }
   if (!atualizador) return { estado: () => estado, instalar: () => false, verificar: () => undefined }
 
@@ -60,7 +60,9 @@ export function criarAtualizacao(atualizador: AtualizadorLike | null, setInterva
       if (estado.situacao !== 'pronta') estado = { situacao: 'erro', mensagem }
     })
   }
-  verificar()
+  // Na abertura, espera um pouco: o caixa precisa ficar livre para entrar; o download do instalador pesa no computador.
+  if (atrasoInicialMs > 0) setTimeout(verificar, atrasoInicialMs).unref?.()
+  else verificar()
   setIntervalFn(verificar, QUATRO_HORAS).unref?.()
 
   return {

@@ -50,7 +50,7 @@ export function Backup({ sessao }: { sessao: SessaoInfo }) {
         <button type="button" disabled={ocupado} onClick={() => void agora()} className="h-10 rounded-lg bg-marinho px-4 text-sm font-semibold text-white disabled:opacity-50">{ocupado ? 'Fazendo…' : 'Fazer backup agora'}</button>
       </div>
       {aviso && <p role="status" className="rounded-lg bg-marinho-cl px-4 py-2 text-sm font-medium text-marinho">{aviso}</p>}
-      {erro && <p role="alert" className="rounded-lg bg-[#fcecee] px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
+      {erro && <p role="alert" className="rounded-lg bg-vermelho/10 px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
 
       <div className="grid grid-cols-2 gap-4 max-[1000px]:grid-cols-1">
         <section className={`cartao p-5 ${atrasado ? 'border-vermelho/40' : ''}`}>
@@ -64,8 +64,8 @@ export function Backup({ sessao }: { sessao: SessaoInfo }) {
           <p className="text-sm text-suave">Se o computador queimar, o backup que está nele queima junto. Escolha um pen drive ou uma pasta sincronizada (OneDrive, Google Drive) para receber uma cópia de cada backup.</p>
           <p className="mt-3 break-all text-sm font-semibold">{painel?.pastaExtra ?? <span className="font-normal text-vermelho">Nenhuma pasta escolhida</span>}</p>
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => void pastaExtra(true)} className="h-9 rounded-lg border border-linha bg-white px-3 text-[13px] font-semibold shadow-cartao hover:border-[#c9cedd]">{painel?.pastaExtra ? 'Trocar pasta' : 'Escolher pasta…'}</button>
-            {painel?.pastaExtra && <button type="button" onClick={() => void pastaExtra(false)} className="h-9 rounded-lg border border-linha bg-white px-3 text-[13px] font-semibold text-vermelho shadow-cartao hover:border-[#c9cedd]">Remover</button>}
+            <button type="button" onClick={() => void pastaExtra(true)} className="h-9 rounded-lg border border-linha bg-papel px-3 text-[13px] font-semibold shadow-cartao hover:border-[#c9cedd]">{painel?.pastaExtra ? 'Trocar pasta' : 'Escolher pasta…'}</button>
+            {painel?.pastaExtra && <button type="button" onClick={() => void pastaExtra(false)} className="h-9 rounded-lg border border-linha bg-papel px-3 text-[13px] font-semibold text-vermelho shadow-cartao hover:border-[#c9cedd]">Remover</button>}
           </div>
         </section>
       </div>
@@ -79,7 +79,7 @@ export function Backup({ sessao }: { sessao: SessaoInfo }) {
                 <td className="font-semibold">{dataHora(b.criadoEm)}</td>
                 <td>{ROTULO[b.tipo]}</td>
                 <td className="text-right tabular-nums text-suave">{tamanho(b.tamanhoBytes)}</td>
-                <td className="text-right"><button type="button" onClick={() => setRestaurando(b)} className="h-9 rounded-lg border border-linha bg-white px-3 text-[13px] font-semibold shadow-cartao hover:border-[#c9cedd]">Restaurar</button></td>
+                <td className="text-right"><button type="button" onClick={() => setRestaurando(b)} className="h-9 rounded-lg border border-linha bg-papel px-3 text-[13px] font-semibold shadow-cartao hover:border-[#c9cedd]">Restaurar</button></td>
               </tr>
             ))}
             {painel && painel.backups.length === 0 && <tr><td colSpan={4} className="py-10 text-center text-suave">Nenhum backup ainda. Toque em “Fazer backup agora”.</td></tr>}

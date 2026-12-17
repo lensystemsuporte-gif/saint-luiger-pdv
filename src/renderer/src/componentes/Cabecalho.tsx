@@ -1,3 +1,4 @@
+import { BotaoTema } from './BotaoTema'
 import type { EstadoApp, SessaoInfo } from '../../../shared/ipc'
 import { Avatar } from './Avatar'
 import { Icone } from './Icones'
@@ -24,7 +25,7 @@ export function MenuLateral({ sessao, estado, tela, aoNavegar, aoSair }: { sessa
   const itens = MENU.filter((m) => !m.permissao || sessao.permissoes.includes(m.permissao))
   const grupos = [...new Set(itens.map((m) => m.grupo))]
   return (
-    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-linha bg-white">
+    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-linha bg-papel">
       <div className="flex items-center gap-3 px-4 pb-2 pt-4">
         <Logo className="h-14 w-14" />
         <span className="min-w-0 leading-tight"><b className="block text-sm">Saint Luiger</b><small className="block text-xs text-suave">{estado.loja ? `Loja ${estado.loja.codigo} · ${estado.loja.nome}` : ''}</small></span>
@@ -50,6 +51,7 @@ export function MenuLateral({ sessao, estado, tela, aoNavegar, aoSair }: { sessa
       <div className="flex items-center gap-2.5 border-t border-linha p-3">
         <Avatar nome={u.nome} cor={u.cor} />
         <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[13px]">{u.nome}</b><small className="text-xs text-suave">{u.perfilNome}</small></span>
+        <BotaoTema compacto className="text-suave hover:bg-fundo hover:text-tinta" />
         <button type="button" onClick={aoSair} aria-label="Sair" title="Sair" className="grid h-9 w-9 place-items-center rounded-lg text-suave hover:bg-fundo hover:text-tinta"><Icone nome="sair" /></button>
       </div>
     </aside>
@@ -67,6 +69,7 @@ export function BarraPdv({ sessao, estado, aoSair, aoGestao }: { sessao: SessaoI
       <span className="ml-auto flex items-center gap-3">
         <Avatar nome={u.nome} cor={u.cor} />
         <span className="text-sm leading-tight"><b className="block">{u.nome}</b><small className="text-white/70">Operador nº {u.codigo}</small></span>
+        <BotaoTema compacto className="bg-white/10 text-white hover:bg-white/20" />
         {aoGestao && <button type="button" onClick={aoGestao} className="ml-2 h-9 rounded-lg bg-white/10 px-4 text-sm font-semibold hover:bg-white/20">Gestão</button>}
         <button type="button" onClick={aoSair} className="h-9 rounded-lg bg-white/10 px-4 text-sm font-semibold hover:bg-white/20">Sair</button>
       </span>

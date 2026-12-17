@@ -5,8 +5,8 @@ import { Avatar } from '../componentes/Avatar'
 import { Janela } from '../componentes/Janela'
 import { mensagemDe } from '../util'
 
-const campo = 'h-11 w-full rounded-lg border border-linha bg-white px-3 outline-none transition focus:border-turquesa focus:ring-4 focus:ring-turquesa-cl'
-const botaoSec = 'h-9 rounded-lg border border-linha bg-white px-3 text-[13px] font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]'
+const campo = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 outline-none transition focus:border-turquesa focus:ring-4 focus:ring-turquesa-cl'
+const botaoSec = 'h-9 rounded-lg border border-linha bg-papel px-3 text-[13px] font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]'
 
 function quando(iso: string | null): string {
   if (!iso) return 'nunca entrou'

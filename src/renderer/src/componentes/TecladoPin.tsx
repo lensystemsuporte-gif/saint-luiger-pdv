@@ -7,7 +7,7 @@ interface Props {
 
 /** Teclado de toque para a tela do caixa. O teclado físico também funciona (tratado na tela de login). */
 export function TecladoPin({ desabilitado, aoDigitar, aoApagar, aoConfirmar }: Props) {
-  const base = 'h-16 rounded-xl border border-linha bg-white text-2xl font-semibold text-tinta shadow-sm active:bg-fundo'
+  const base = 'h-16 rounded-xl border border-linha bg-papel text-2xl font-semibold text-tinta shadow-sm active:bg-fundo'
   return (
     <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="Teclado numérico">
       {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => (

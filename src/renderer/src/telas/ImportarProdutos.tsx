@@ -52,8 +52,8 @@ export function ImportarProdutos({ token, aoFechar }: { token: string; aoFechar:
           </div>
         </div>
       )}
-      {erro && <p role="alert" className="mt-3 rounded-lg bg-[#fcecee] px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
-      {r?.erroGeral && <p role="alert" className="mt-3 rounded-lg bg-[#fcecee] px-4 py-2 text-sm font-medium text-vermelho">{r.erroGeral}</p>}
+      {erro && <p role="alert" className="mt-3 rounded-lg bg-vermelho/10 px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
+      {r?.erroGeral && <p role="alert" className="mt-3 rounded-lg bg-vermelho/10 px-4 py-2 text-sm font-medium text-vermelho">{r.erroGeral}</p>}
       {r && !r.erroGeral && (
         <div className="mt-4 space-y-3">
           <p role="status" className="text-base font-semibold">

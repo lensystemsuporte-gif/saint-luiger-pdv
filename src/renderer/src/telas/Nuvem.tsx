@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { EstadoNuvem, ProblemaEnvio, SessaoInfo } from '../../../shared/ipc'
 import { mensagemDe } from '../util'
 
-const entrada = 'h-11 w-full rounded-lg border border-linha bg-white px-3 text-base outline-none focus:border-marinho'
+const entrada = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 text-base outline-none focus:border-marinho'
 
 function Passo({ n, titulo, feito, children }: { n: number; titulo: string; feito?: boolean; children: React.ReactNode }) {
   return (
@@ -67,7 +67,7 @@ export function Nuvem({ sessao }: { sessao: SessaoInfo }) {
       </div>
       <p className="text-sm text-suave">A nuvem junta as lojas e deixa o dono ver tudo de longe. O caixa continua vendendo mesmo sem internet.</p>
       {aviso && <p role="status" className="rounded-lg bg-ok-cl px-4 py-2 text-sm font-medium text-ok">{aviso}</p>}
-      {erro && <p role="alert" className="rounded-lg bg-[#fcecee] px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
+      {erro && <p role="alert" className="rounded-lg bg-vermelho/10 px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}
       {e && !e.cofreDisponivel && <p role="alert" className="rounded-lg bg-aviso-cl px-4 py-2 text-sm font-medium text-aviso">Este Windows não permite guardar a senha com segurança, então não dá para conectar neste computador.</p>}
 
       {e?.conectado ? (

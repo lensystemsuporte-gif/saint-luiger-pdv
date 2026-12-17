@@ -17,12 +17,12 @@ export function SeletorPeriodo({ tipo, ref, titulo, aoTipo, aoRef }: { tipo: Tip
     <div className="flex flex-wrap items-center gap-3">
       <div className="inline-flex gap-0.5 rounded-lg border border-linha bg-fundo p-0.5" role="tablist" aria-label="Período">
         {([['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']] as const).map(([id, nome]) => (
-          <button key={id} type="button" role="tab" aria-selected={tipo === id} onClick={() => aoTipo(id)} className={`h-8 rounded-md px-4 text-[13px] font-semibold ${tipo === id ? 'bg-white text-tinta shadow-cartao' : 'text-suave'}`}>{nome}</button>
+          <button key={id} type="button" role="tab" aria-selected={tipo === id} onClick={() => aoTipo(id)} className={`h-8 rounded-md px-4 text-[13px] font-semibold ${tipo === id ? 'bg-papel text-tinta shadow-cartao' : 'text-suave'}`}>{nome}</button>
         ))}
       </div>
-      <button type="button" aria-label="Período anterior" onClick={() => aoRef(somarPeriodo(ref, tipo, -1))} className="h-9 w-9 rounded-lg border border-linha bg-white shadow-cartao">‹</button>
-      <input type="date" value={ref} max={hojeYmd()} onChange={(e) => e.target.value && aoRef(e.target.value)} aria-label="Data de referência" className="h-9 rounded-lg border border-linha bg-white px-2 text-sm" />
-      <button type="button" aria-label="Próximo período" onClick={() => aoRef(somarPeriodo(ref, tipo, 1))} disabled={somarPeriodo(ref, tipo, 1) > hojeYmd() && tipo === 'dia'} className="h-9 w-9 rounded-lg border border-linha bg-white shadow-cartao disabled:opacity-40">›</button>
+      <button type="button" aria-label="Período anterior" onClick={() => aoRef(somarPeriodo(ref, tipo, -1))} className="h-9 w-9 rounded-lg border border-linha bg-papel shadow-cartao">‹</button>
+      <input type="date" value={ref} max={hojeYmd()} onChange={(e) => e.target.value && aoRef(e.target.value)} aria-label="Data de referência" className="h-9 rounded-lg border border-linha bg-papel px-2 text-sm" />
+      <button type="button" aria-label="Próximo período" onClick={() => aoRef(somarPeriodo(ref, tipo, 1))} disabled={somarPeriodo(ref, tipo, 1) > hojeYmd() && tipo === 'dia'} className="h-9 w-9 rounded-lg border border-linha bg-papel shadow-cartao disabled:opacity-40">›</button>
       {titulo && <b className="ml-1 capitalize">{titulo}</b>}
     </div>
   )

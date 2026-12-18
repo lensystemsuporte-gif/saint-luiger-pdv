@@ -313,7 +313,7 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
 
         <form className="flex items-center gap-2 rounded-2xl bg-fundo p-2" onSubmit={(e) => { e.preventDefault(); submeter() }}>
           <span className="pl-3 text-sm font-semibold text-suave">Valor recebido</span>
-          <input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" aria-label="Valor recebido" placeholder={falta > 0 ? `${formatarReais(falta)}` : 'Tudo pago: Enter finaliza'} className="h-14 min-w-0 flex-1 bg-transparent text-right text-2xl font-bold tabular-nums outline-none" />
+          <input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" aria-label="Valor recebido" placeholder={falta > 0 ? `${formatarReais(falta)}` : 'Enter finaliza'} className="h-14 min-w-0 flex-1 bg-transparent text-right text-2xl font-bold tabular-nums outline-none" />
           <button type="button" onClick={() => adicionar(falta)} disabled={falta <= 0} className="h-12 shrink-0 rounded-xl bg-papel px-4 text-sm font-bold text-marinho ring-1 ring-linha hover:bg-marinho-cl">Valor exato</button>
           <button type="submit" className="h-12 shrink-0 rounded-xl bg-marinho px-5 text-sm font-bold text-white hover:bg-marinho-esc">Adicionar</button>
         </form>

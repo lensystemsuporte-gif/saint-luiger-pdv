@@ -87,7 +87,7 @@ export function Login({ estado, aviso, aoEntrar }: Props) {
 
   return (
     <div className="relative h-full overflow-hidden bg-[#0b1a52]">
-      <div className="absolute left-1/2 top-1/2 aspect-[1672/941] w-[max(100vw,calc(100vh*1672/941))] -translate-x-1/2 -translate-y-1/2 select-none overflow-hidden" style={{ containerType: 'size' }}>
+      <div className="absolute top-1/2 aspect-[1672/941] w-[max(100vw,calc(100vh*1672/941))] -translate-y-1/2 select-none overflow-hidden" style={{ containerType: 'size', left: 'calc((100vw - max(100vw, 100vh * 1672 / 941)) * 0.8)' }}>
         <img src={arte} alt="Sorvetes Saint Luiger — mais sabor em cada momento" draggable={false} className="absolute inset-0 h-full w-full" />
         <div className="absolute left-[66.7%] top-[12.8%] flex h-[72.2%] w-[31.1%] flex-col justify-between gap-[1cqh] overflow-hidden rounded-[2.4cqw] bg-papel/95 px-[2.2cqw] py-[2cqh] shadow-2xl shadow-marinho-esc/40">
           <div>

@@ -268,45 +268,76 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
     if (valor.trim() === '' && pagos.length > 0 && conf.ok && !enviando) void finalizar()
     else adicionar()
   }
+  const ICONE: Record<FormaPagamento, string> = {
+    dinheiro: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM6 10v4M18 10v4',
+    pix: 'M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM3 12l4-4M21 12l-4-4M3 12l4 4M21 12l-4 4',
+    cartao_debito: 'M3 6h18v12H3zM3 10h18M6 15h4',
+    cartao_credito: 'M3 6h18v12H3zM3 10h18M6 15h4M15 15h3',
+    fiado: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z',
+  }
+  const nomeCurto = (id: FormaPagamento, nome: string): string => (id === 'cartao_debito' ? 'Débito' : id === 'cartao_credito' ? 'Crédito' : id === 'fiado' ? 'Fiado' : nome)
   return (
-    <Janela titulo="Pagamento" aoFechar={aoFechar} largura="max-w-3xl">
-      <div className="grid grid-cols-[1fr_280px] gap-5 max-[900px]:grid-cols-1">
-        <div>
-          <div className="mb-2 text-xs font-bold uppercase tracking-wider text-suave">Forma de pagamento</div>
-          <div className="grid grid-cols-5 gap-2">
-            {FORMAS.map((f) => <button key={f.id} type="button" onClick={() => setForma(f.id)} aria-pressed={forma === f.id} className={`grid h-20 place-items-center rounded-2xl border-2 px-1 text-[13px] font-bold transition ${forma === f.id ? 'border-marinho bg-marinho-cl text-marinho' : 'border-linha bg-papel text-tinta hover:border-marinho/40'}`}><span className="text-center leading-tight">{f.nome}</span></button>)}
+    <Janela titulo="Pagamento" aoFechar={aoFechar} largura="max-w-2xl">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-stretch gap-3">
+          <div className="flex-1 rounded-2xl bg-marinho px-5 py-4 text-white">
+            <div className="text-xs font-bold uppercase tracking-wider text-white/70">Total a pagar</div>
+            <b className="block text-5xl tabular-nums">{formatarReais(total)}</b>
+            {descCent > 0 && <small className="text-white/70">com desconto de {formatarReais(descCent)}</small>}
           </div>
-          {forma === 'fiado' && (
-            <div className="mt-3">
-              <select value={clienteId} onChange={(e) => { setClienteId(e.target.value); setErro('') }} aria-label="Cliente do fiado" className={`${entrada} !h-12`}>
-                <option value="">Escolha o cliente…</option>
-                {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome} — deve {formatarReais(c.saldoCentavos)} de {formatarReais(c.limiteCentavos)}</option>)}
-              </select>
-              {clientes.length === 0 && <p className="mt-1 text-xs text-suave">Nenhum cliente com limite de fiado. Cadastre em Gestão → Clientes.</p>}
-            </div>
-          )}
-          <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); submeter() }}>
-            <input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" aria-label="Valor recebido" placeholder={falta > 0 ? `Recebido (vazio = ${formatarReais(falta)})` : 'Tudo pago: Enter finaliza'} className={`${entrada} !h-14 text-xl`} />
-            <button type="submit" className="h-14 shrink-0 rounded-lg bg-marinho-cl px-6 font-bold text-marinho hover:bg-turquesa-cl">Adicionar</button>
-          </form>
-          {forma === 'dinheiro' && <div className="mt-3 grid grid-cols-6 gap-2">{NOTAS.map((n) => <button key={n} type="button" onClick={() => adicionar(n)} className="h-11 rounded-lg bg-ok-cl text-sm font-bold text-ok hover:brightness-95">{formatarReais(n).replace(',00', '')}</button>)}</div>}
-          <ul className="mt-4 space-y-1.5 text-sm">
-            {pagos.map((p, i) => <li key={i} className="flex items-center justify-between rounded-lg bg-fundo px-3 py-2.5"><span className="font-semibold">{FORMAS.find((f) => f.id === p.forma)?.nome}</span><span className="flex items-center gap-3 tabular-nums"><b>{formatarReais(p.valorCentavos)}</b><button type="button" aria-label="Remover pagamento" onClick={() => setPagos((x) => x.filter((_, k) => k !== i))} className="rounded px-1.5 text-lg leading-none text-vermelho hover:bg-papel">×</button></span></li>)}
-            {pagos.length === 0 && <li className="rounded-lg border border-dashed border-linha px-3 py-3 text-center text-suave">Nenhum pagamento adicionado.</li>}
-          </ul>
+          <div className="w-52 rounded-2xl border border-linha px-4 py-4 text-right">
+            <div className="text-xs font-bold uppercase tracking-wider text-suave">Falta receber</div>
+            <b className={`block text-3xl tabular-nums ${falta > 0 ? 'text-vermelho' : 'text-ok'}`}>{formatarReais(falta)}</b>
+          </div>
         </div>
-        <div className="flex flex-col gap-3">
-          <div className="rounded-xl bg-marinho px-4 py-4 text-white"><div className="text-xs font-bold uppercase tracking-wider text-white/70">Total a pagar</div><b className="block text-4xl tabular-nums">{formatarReais(total)}</b>{descCent > 0 && <small className="text-white/70">com desconto de {formatarReais(descCent)}</small>}</div>
+
+        <div className="grid grid-cols-5 gap-2">
+          {FORMAS.map((f) => (
+            <button key={f.id} type="button" onClick={() => setForma(f.id)} aria-pressed={forma === f.id}
+              className={`flex h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 text-[13px] font-bold transition ${forma === f.id ? 'border-ok btn-ok' : 'border-linha bg-papel text-tinta hover:border-marinho/40'}`}>
+              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONE[f.id]} /></svg>
+              <span className="leading-tight">{nomeCurto(f.id, f.nome)}</span>
+            </button>
+          ))}
+        </div>
+
+        {forma === 'fiado' && (
           <div>
-            <input value={descTxt} onChange={(e) => { setDescTxt(e.target.value); setErro('') }} aria-label="Desconto" placeholder="Desconto: 5% ou 2,50" className="h-11 w-full rounded-lg border border-linha px-3 text-sm outline-none focus:border-marinho" />
-            {descCent > 0 && precisaPin && <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} type="password" inputMode="numeric" autoComplete="off" aria-label="PIN do gerente" placeholder="PIN do gerente" className="mt-2 h-11 w-full rounded-lg border border-linha px-3 text-sm outline-none focus:border-marinho" />}
+            <select value={clienteId} onChange={(e) => { setClienteId(e.target.value); setErro('') }} aria-label="Cliente do fiado" className={`${entrada} !h-12`}>
+              <option value="">Escolha o cliente…</option>
+              {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome} — deve {formatarReais(c.saldoCentavos)} de {formatarReais(c.limiteCentavos)}</option>)}
+            </select>
+            {clientes.length === 0 && <p className="mt-1 text-xs text-suave">Nenhum cliente com limite de fiado. Cadastre em Gestão → Clientes.</p>}
+          </div>
+        )}
+
+        <form className="flex items-center gap-2 rounded-2xl bg-fundo p-2" onSubmit={(e) => { e.preventDefault(); submeter() }}>
+          <span className="pl-3 text-sm font-semibold text-suave">Valor recebido</span>
+          <input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" aria-label="Valor recebido" placeholder={falta > 0 ? `${formatarReais(falta)}` : 'Tudo pago: Enter finaliza'} className="h-14 min-w-0 flex-1 bg-transparent text-right text-2xl font-bold tabular-nums outline-none" />
+          <button type="button" onClick={() => adicionar(falta)} disabled={falta <= 0} className="h-12 shrink-0 rounded-xl bg-papel px-4 text-sm font-bold text-marinho ring-1 ring-linha hover:bg-marinho-cl">Valor exato</button>
+          <button type="submit" className="h-12 shrink-0 rounded-xl bg-marinho px-5 text-sm font-bold text-white hover:bg-marinho-esc">Adicionar</button>
+        </form>
+
+        {forma === 'dinheiro' && <div className="grid grid-cols-6 gap-2">{NOTAS.map((n) => <button key={n} type="button" onClick={() => adicionar(n)} className="h-11 rounded-xl bg-ok-cl text-sm font-bold text-ok hover:brightness-95">{formatarReais(n).replace(',00', '')}</button>)}</div>}
+
+        <ul className="space-y-1.5 text-sm">
+          {pagos.map((p, i) => <li key={i} className="flex items-center justify-between rounded-xl bg-fundo px-4 py-2.5"><span className="font-semibold">{FORMAS.find((f) => f.id === p.forma)?.nome}</span><span className="flex items-center gap-3 tabular-nums"><b>{formatarReais(p.valorCentavos)}</b><button type="button" aria-label="Remover pagamento" onClick={() => setPagos((x) => x.filter((_, k) => k !== i))} className="rounded px-1.5 text-lg leading-none text-vermelho hover:bg-papel">×</button></span></li>)}
+          {pagos.length === 0 && <li className="rounded-xl border border-dashed border-linha px-3 py-3 text-center text-suave">Nenhum pagamento adicionado.</li>}
+        </ul>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <input value={descTxt} onChange={(e) => { setDescTxt(e.target.value); setErro('') }} aria-label="Desconto" placeholder="Desconto: 5% ou 2,50" className="h-11 w-full rounded-xl border border-linha bg-papel px-3 text-sm outline-none focus:border-marinho" />
+            {descCent > 0 && precisaPin && <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} type="password" inputMode="numeric" autoComplete="off" aria-label="PIN do gerente" placeholder="PIN do gerente" className="mt-2 h-11 w-full rounded-xl border border-linha bg-papel px-3 text-sm outline-none focus:border-marinho" />}
             {desc === null && <span role="alert" className="mt-1 block text-sm text-vermelho">Desconto inválido.</span>}
           </div>
-          <div className="rounded-xl border border-linha px-4 py-3"><div className="text-xs font-bold uppercase tracking-wider text-suave">Falta receber</div><b className={`text-3xl tabular-nums ${falta > 0 ? 'text-vermelho' : 'text-suave'}`}>{formatarReais(falta)}</b></div>
-          <div className="rounded-xl bg-ok-cl px-4 py-3"><div className="text-xs font-bold uppercase tracking-wider text-ok">Troco</div><b className="text-4xl tabular-nums text-ok">{formatarReais(troco)}</b></div>
-          {(erro || (!conf.ok && pagos.length > 0 && falta === 0)) && <p role="alert" className="text-sm font-medium text-vermelho">{erro || (!conf.ok ? conf.erro : '')}</p>}
-          <button type="button" disabled={!conf.ok || enviando} onClick={() => void finalizar()} className="mt-auto h-16 rounded-xl bg-vermelho text-lg font-bold text-white hover:bg-vermelho-esc disabled:opacity-40">{enviando ? 'Gravando…' : 'Finalizar venda'}</button>
-          <button type="button" onClick={aoFechar} className="h-10 rounded-lg text-sm font-semibold text-suave hover:bg-fundo">Voltar e editar itens</button>
+          <div className="flex items-center justify-between rounded-xl bg-ok-cl px-4"><span className="text-xs font-bold uppercase tracking-wider text-ok">Troco</span><b className="text-3xl tabular-nums text-ok">{formatarReais(troco)}</b></div>
+        </div>
+
+        {(erro || (!conf.ok && pagos.length > 0 && falta === 0)) && <p role="alert" className="text-sm font-medium text-vermelho">{erro || (!conf.ok ? conf.erro : '')}</p>}
+        <div className="flex gap-3">
+          <button type="button" onClick={aoFechar} className="h-14 rounded-xl px-5 text-sm font-semibold text-suave ring-1 ring-linha hover:bg-fundo">Voltar</button>
+          <button type="button" disabled={!conf.ok || enviando} onClick={() => void finalizar()} className="h-14 flex-1 rounded-xl btn-ok text-lg font-bold hover:brightness-95 disabled:opacity-40">{enviando ? 'Gravando…' : 'Finalizar venda'}</button>
         </div>
       </div>
     </Janela>

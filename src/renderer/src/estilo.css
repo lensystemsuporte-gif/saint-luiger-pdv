@@ -82,3 +82,7 @@ html[data-tema='escuro'] ::placeholder { color: color-mix(in srgb, var(--color-s
 /* Campo de texto/seleção padrão das telas de consulta (busca, período). */
 .entrada { height: 44px; width: 100%; border-radius: 10px; border: 1px solid var(--color-linha); background: var(--color-papel); color: var(--color-tinta); padding: 0 12px; font: inherit; font-size: 14px; outline: none; }
 .entrada:focus { border-color: var(--color-marinho); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-marinho) 15%, transparent); }
+
+/* Verde de confirmação (forma escolhida, finalizar venda): texto claro no tema claro, escuro no tema escuro. */
+.btn-ok { background: var(--color-ok); color: #fff; }
+html[data-tema='escuro'] .btn-ok { color: #062a1a; }

@@ -76,8 +76,22 @@ export function relatorioPeriodo(db: Banco, lojaId: string, tipo: TipoPeriodo, r
     esperadoCentavos: c.esperado_centavos, contadoCentavos: c.contado_centavos, diferencaCentavos: c.diferenca_centavos,
   }))
 
+  const produtos = (db.prepare(
+    `SELECT i.nome, i.unidade, SUM(i.qtd_milli) AS q, SUM(i.total_centavos) AS t
+       FROM venda_itens i JOIN vendas v ON v.id = i.venda_id
+      WHERE v.loja_id = ? AND v.criada_em >= ? AND v.criada_em < ? AND v.status = 'concluida'
+      GROUP BY i.produto_id, i.nome, i.unidade ORDER BY t DESC, i.nome`).all(lojaId, ini, fim) as { nome: string; unidade: 'UN' | 'KG'; q: number; t: number }[])
+    .map((r) => ({ nome: r.nome, unidade: r.unidade, qtdMilli: r.q, totalCentavos: r.t }))
+  const categorias = (db.prepare(
+    `SELECT COALESCE(c.nome, 'Sem categoria') AS nome, SUM(i.qtd_milli) AS q, SUM(i.total_centavos) AS t
+       FROM venda_itens i JOIN vendas v ON v.id = i.venda_id LEFT JOIN produtos p ON p.id = i.produto_id LEFT JOIN categorias c ON c.id = p.categoria_id
+      WHERE v.loja_id = ? AND v.criada_em >= ? AND v.criada_em < ? AND v.status = 'concluida'
+      GROUP BY COALESCE(c.nome, 'Sem categoria') ORDER BY t DESC`).all(lojaId, ini, fim) as { nome: string; q: number; t: number }[])
+    .map((r) => ({ nome: r.nome, qtdMilli: r.q, totalCentavos: r.t }))
+
   const total = concluidas.reduce((t, v) => t + v.total_centavos, 0)
   return {
+    produtos, categorias, inicialCentavos: caixas.reduce((t, c) => t + c.inicialCentavos, 0),
     tipo, de: ymd(de), ate: ymd(ate), lojaNome: loja, geradoEm: agora().toISOString(),
     vendas: concluidas.length,
     canceladas: canceladas.length,

@@ -1,4 +1,5 @@
 import { formatarReais } from './dinheiro'
+import { formatarQuantidade } from './vendas'
 import type { RelatorioPeriodo } from '../shared/ipc'
 
 /** Colunas do cupom de 80 mm com letra pequena. Tudo é montado em texto puro: fácil de testar e de imprimir em qualquer impressora. */
@@ -41,19 +42,35 @@ export function linhasRelatorio(r: RelatorioPeriodo, e: DadosEmpresa): string[] 
     L.push(traco(), 'POR DIA')
     for (const d of r.porDia) L.push(linha(`${dataBr(d.dia).slice(0, 5)}  ${d.vendas} venda(s)`, rs(d.totalCentavos)))
   }
-  if (r.sangriaCentavos || r.suprimentoCentavos || r.despesaCentavos) {
-    L.push(traco(), 'MOVIMENTO DE CAIXA')
+  {
+    const dinheiroVendas = r.porForma['dinheiro'] ?? 0
+    const gaveta = r.inicialCentavos + dinheiroVendas + r.suprimentoCentavos - r.sangriaCentavos - r.despesaCentavos
+    L.push(traco(), 'MOVIMENTO DE CAIXA', linha('Abertura (troco inicial)', `+ ${rs(r.inicialCentavos)}`), linha('Vendas em dinheiro', `+ ${rs(dinheiroVendas)}`))
     if (r.suprimentoCentavos) L.push(linha('Suprimentos', `+ ${rs(r.suprimentoCentavos)}`))
     if (r.sangriaCentavos) L.push(linha('Sangrias', `- ${rs(r.sangriaCentavos)}`))
     if (r.despesaCentavos) L.push(linha('Despesas', `- ${rs(r.despesaCentavos)}`))
+    L.push(linha('TOTAL NA GAVETA', rs(gaveta)))
   }
   if (r.caixas.length) {
     L.push(traco(), 'CAIXAS')
     for (const c of r.caixas) {
-      L.push(linha(`Caixa ${c.numero}`, c.operador), `  Abriu ${hora(c.abertaEm)}${c.fechadaEm ? `  Fechou ${hora(c.fechadaEm)}` : '  (ainda aberto)'}`)
+      L.push(linha(`Caixa ${c.numero}`, c.operador), `  Abriu   ${hora(c.abertaEm)}`, c.fechadaEm ? `  Fechou  ${hora(c.fechadaEm)}` : '  (ainda aberto)')
+      if (c.esperadoCentavos !== null && c.contadoCentavos !== null) L.push(linha('  Dinheiro esperado', rs(c.esperadoCentavos)), linha('  Dinheiro contado', rs(c.contadoCentavos)))
       if (c.diferencaCentavos !== null) L.push(linha('  Diferença', c.diferencaCentavos === 0 ? 'bateu' : `${c.diferencaCentavos > 0 ? 'sobra' : 'falta'} ${rs(Math.abs(c.diferencaCentavos))}`))
     }
     L.push(linha('Diferença total', r.diferencaTotalCentavos === 0 ? 'nenhuma' : `${r.diferencaTotalCentavos > 0 ? '+' : '-'} ${rs(Math.abs(r.diferencaTotalCentavos))}`))
+  }
+  if (r.categorias.length) {
+    L.push(traco(), 'TOTAL POR CATEGORIA')
+    for (const c of r.categorias) L.push(linha(`${c.nome} (${Math.round(c.qtdMilli / 1000)})`, rs(c.totalCentavos)))
+  }
+  if (r.produtos.length) {
+    L.push(traco(), 'PRODUTOS VENDIDOS', linha('Produto', 'Qtd     Total'))
+    for (const p of r.produtos) {
+      const q = formatarQuantidade(p.qtdMilli, p.unidade)
+      L.push(linha(p.nome.slice(0, 21), `${q.padStart(7)} ${rs(p.totalCentavos).padStart(9)}`))
+    }
+    L.push(linha('Itens diferentes', String(r.produtos.length)))
   }
   L.push(traco('='), centro(`Impresso ${hora(r.geradoEm)}`), '', '')
   return L

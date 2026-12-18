@@ -385,6 +385,12 @@ export interface RelatorioPeriodo {
   despesaCentavos: number
   caixas: { numero: number; operador: string; abertaEm: string; fechadaEm: string | null; inicialCentavos: number; esperadoCentavos: number | null; contadoCentavos: number | null; diferencaCentavos: number | null }[]
   diferencaTotalCentavos: number
+  /** Produtos vendidos no período (vendas concluídas), do que mais vendeu para o que menos vendeu. */
+  produtos: { nome: string; unidade: 'UN' | 'KG'; qtdMilli: number; totalCentavos: number }[]
+  /** Totais por categoria (a "família" do cupom). */
+  categorias: { nome: string; qtdMilli: number; totalCentavos: number }[]
+  /** Soma dos valores iniciais (troco) dos caixas abertos no período. */
+  inicialCentavos: number
 }
 
 export interface PainelImpressoras {

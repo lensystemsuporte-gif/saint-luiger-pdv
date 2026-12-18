@@ -13,6 +13,7 @@ const TABELAS_PULL: { nome: string; pk: string; cursor: 'atualizado_em' | 'criad
   { nome: 'produtos', pk: 'id', cursor: 'atualizado_em', versao: true },
   { nome: 'produto_codigos_barras', pk: 'codigo', cursor: 'criado_em', versao: false },
   { nome: 'clientes', pk: 'id', cursor: 'atualizado_em', versao: true },
+  { nome: 'chat_mensagens', pk: 'id', cursor: 'criado_em', versao: false },
 ]
 
 class ErroEnvio extends Error {

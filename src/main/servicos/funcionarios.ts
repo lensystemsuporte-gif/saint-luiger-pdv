@@ -4,6 +4,7 @@ import { hashPin, validarPin } from '../../core/pin'
 import { PERFIS_PIN_FORTE, TODAS_PERMISSOES } from '../../shared/permissoes'
 import type { FuncionarioDados, FuncionarioLinha, PerfilLinha, ResultadoSalvar } from '../../shared/ipc'
 import type { Auth } from './auth'
+import { permissoesDoUsuario } from './permissoes'
 import { auditar, ErroNegocio, novoId, type Relogio } from './base'
 
 const CORES = ['#C8202F', '#1FA2D6', '#17845A', '#7C4DBA', '#E0A800', '#0F6E95', '#1E2A6E']
@@ -163,5 +164,32 @@ export function criarFuncionarios(db: Banco, auth: Auth, agora: Relogio) {
     })
   }
 
-  return { listar, salvar, ativar, listarPerfis, salvarPerfil }
+  /** Permissões que o funcionário realmente tem (perfil + ajustes individuais). */
+  function permissoesDe(token: string, id: string): string[] {
+    auth.exigirPermissao(token, 'permissoes.gerenciar')
+    return permissoesDoUsuario(db, id)
+  }
+
+  /** O dono marca o que o funcionário pode e não pode; guardamos só a diferença em relação ao perfil. */
+  function salvarPermissoes(token: string, id: string, marcadas: string[]): void {
+    const s = auth.exigirPermissao(token, 'permissoes.gerenciar')
+    const u = db.prepare('SELECT nome, perfil_id FROM usuarios WHERE id = ?').get(id) as { nome: string; perfil_id: string } | undefined
+    if (!u) throw new ErroNegocio('Funcionário não encontrado.')
+    if (u.perfil_id === 'admin') throw new ErroNegocio('O Administrador sempre tem todas as permissões.')
+    if (id === s.usuario.id) throw new ErroNegocio('Você não pode mudar as suas próprias permissões.')
+    const quer = new Set(marcadas.filter((p) => TODAS_PERMISSOES.includes(p)))
+    const doPerfil = new Set((db.prepare('SELECT permissao FROM perfil_permissoes WHERE perfil_id = ?').all(u.perfil_id) as { permissao: string }[]).map((r) => r.permissao))
+    const antes = new Set(permissoesDoUsuario(db, id))
+    const ganhou = [...quer].filter((p) => !antes.has(p))
+    const perdeu = [...antes].filter((p) => !quer.has(p))
+    transacao(db, () => {
+      db.prepare('DELETE FROM usuario_permissoes WHERE usuario_id = ?').run(id)
+      const ins = db.prepare('INSERT INTO usuario_permissoes (usuario_id, permissao, concedida) VALUES (?,?,?)')
+      for (const p of quer) if (!doPerfil.has(p)) ins.run(id, p, 1)
+      for (const p of doPerfil) if (!quer.has(p)) ins.run(id, p, 0)
+    })
+    if (ganhou.length || perdeu.length) auditar(db, agora, { usuarioId: s.usuario.id, acao: 'PERMISSOES_ALTERADAS', detalhe: `${u.nome}: +[${ganhou.join(', ')}] −[${perdeu.join(', ')}]` })
+  }
+
+  return { listar, salvar, ativar, listarPerfis, salvarPerfil, permissoesDe, salvarPermissoes }
 }

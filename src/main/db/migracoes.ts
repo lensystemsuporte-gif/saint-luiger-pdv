@@ -18,7 +18,7 @@ const BASE = `
   atualizado_em TEXT NOT NULL,
   versao        INTEGER NOT NULL DEFAULT 1`
 
-import { sqlSincronizacao, TABELAS_SYNC_V8, TABELAS_SYNC_V9, TABELAS_SYNC_V10 } from './sync-tabelas'
+import { sqlSincronizacao, TABELAS_SYNC_V8, TABELAS_SYNC_V9, TABELAS_SYNC_V10, TABELAS_SYNC_V11 } from './sync-tabelas'
 
 export const MIGRACOES: Migracao[] = [
   {
@@ -397,6 +397,31 @@ CREATE TABLE contas_pagar (
 );
 CREATE INDEX idx_contas_pagar_loja ON contas_pagar(loja_id, vencimento);
 ${sqlSincronizacao(TABELAS_SYNC_V10, false)}
+`,
+  },
+  {
+    versao: 11,
+    nome: 'chat entre lojas: mensagens',
+    sql: `
+CREATE TABLE chat_mensagens (
+  id TEXT PRIMARY KEY,
+  loja_id TEXT NOT NULL,
+  loja_nome TEXT NOT NULL,
+  usuario_id TEXT NOT NULL,
+  autor_nome TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  criado_em TEXT NOT NULL
+);
+CREATE INDEX idx_chat_criado ON chat_mensagens(criado_em);
+${sqlSincronizacao(TABELAS_SYNC_V11, false)}
+`,
+  },
+  {
+    versao: 12,
+    nome: 'operador de caixa passa a poder cadastrar produtos e criar categorias',
+    sql: `
+INSERT OR IGNORE INTO perfil_permissoes (perfil_id, permissao)
+  SELECT 'operador', 'produtos.editar' WHERE EXISTS (SELECT 1 FROM perfis WHERE id = 'operador');
 `,
   },
 ]

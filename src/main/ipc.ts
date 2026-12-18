@@ -13,6 +13,7 @@ import { criarProdutos } from './servicos/produtos'
 import { criarGestao } from './servicos/gestao'
 import { criarClientes } from './servicos/clientes'
 import { criarPromocoes } from './servicos/promocoes'
+import { criarChat } from './servicos/chat'
 import { criarBalcao } from './servicos/balcao'
 import { criarContasPagar } from './servicos/contas-pagar'
 import { criarLojas } from './servicos/lojas'
@@ -54,6 +55,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const promocoes = criarPromocoes(db, auth, agora)
   const contas = criarContasPagar(db, auth, agora)
   const balcao = criarBalcao(db, auth, agora)
+  const chat = criarChat(db, auth, agora)
   const lojas = criarLojas(db, auth, agora)
   const semNuvem: OpcoesNuvem = { http: async () => { throw new Error('offline') }, cofre: { disponivel: () => false, cifrar: (t) => t, decifrar: (t) => t }, url: '', chavePublica: '' }
   const nuvem = criarNuvem(db, auth, agora, opcoes.nuvem ?? semNuvem)
@@ -91,6 +93,8 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'sessao:sair': (token) => auth.sair(texto(token, 'token')),
     'funcionarios:listar': (token) => funcionarios.listar(texto(token, 'token')),
     'funcionarios:salvar': (token, dados) => funcionarios.salvar(texto(token, 'token'), dados),
+    'funcionarios:permissoes': (token, id) => funcionarios.permissoesDe(texto(token, 'token'), texto(id, 'id')),
+    'funcionarios:salvarPermissoes': (token, id, p) => funcionarios.salvarPermissoes(texto(token, 'token'), texto(id, 'id'), Array.isArray(p) ? p.map(String) : []),
     'funcionarios:ativar': (token, id, ativo) => funcionarios.ativar(texto(token, 'token'), texto(id, 'id'), ativo === true),
     'perfis:listar': (token) => funcionarios.listarPerfis(texto(token, 'token')),
     'perfis:salvar': (token, id, permissoes) => funcionarios.salvarPerfil(texto(token, 'token'), texto(id, 'perfilId'), Array.isArray(permissoes) ? permissoes.map(String) : []),
@@ -107,6 +111,8 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'promocoes:salvar': (token, d) => promocoes.salvar(texto(token, 'token'), d),
     'promocoes:excluir': (token, id) => promocoes.excluir(texto(token, 'token'), texto(id, 'id')),
     'balcao:garantir': (token) => balcao.garantir(texto(token, 'token')),
+    'chat:listar': (token) => chat.listar(texto(token, 'token')),
+    'chat:enviar': (token, t) => chat.enviar(texto(token, 'token'), texto(t, 'texto')),
     'contas:listar': (token) => contas.listar(texto(token, 'token')),
     'contas:salvar': (token, d) => contas.salvar(texto(token, 'token'), d),
     'contas:pagar': (token, id) => contas.pagar(texto(token, 'token'), texto(id, 'id')),

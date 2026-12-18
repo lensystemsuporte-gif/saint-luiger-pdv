@@ -4,7 +4,7 @@ import { Avatar } from './Avatar'
 import { Icone } from './Icones'
 import { Logo } from './Logo'
 
-export type Tela = 'inicio' | 'pdv' | 'clientes' | 'promocoes' | 'alertas' | 'auditoria' | 'vendas' | 'produtos' | 'estoque' | 'funcionarios' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'contas' | 'lojas' | 'nuvem'
+export type Tela = 'inicio' | 'pdv' | 'clientes' | 'promocoes' | 'alertas' | 'auditoria' | 'vendas' | 'produtos' | 'estoque' | 'funcionarios' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'contas' | 'chat' | 'lojas' | 'nuvem'
 
 const MENU: { tela: Tela; rotulo: string; icone: 'inicio' | 'clientes' | 'promocoes' | 'alertas' | 'auditoria' | 'vendas' | 'produtos' | 'estoque' | 'equipe' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'contas' | 'lojas' | 'nuvem'; grupo: string; permissao?: string }[] = [
   { tela: 'inicio', rotulo: 'Painel', icone: 'inicio', grupo: 'Visão geral' },
@@ -17,6 +17,7 @@ const MENU: { tela: Tela; rotulo: string; icone: 'inicio' | 'clientes' | 'promoc
   { tela: 'promocoes', rotulo: 'Promoções', icone: 'promocoes', grupo: 'Operação', permissao: 'promocoes.gerenciar' },
   { tela: 'financeiro', rotulo: 'Fluxo de caixa', icone: 'financeiro', grupo: 'Financeiro', permissao: 'financeiro.ver' },
   { tela: 'contas', rotulo: 'Contas a pagar', icone: 'financeiro', grupo: 'Financeiro', permissao: 'financeiro.lancar' },
+  { tela: 'chat', rotulo: 'Chat entre lojas', icone: 'clientes', grupo: 'Operação', permissao: 'chat.usar' },
   { tela: 'relatorios', rotulo: 'Relatórios', icone: 'relatorios', grupo: 'Financeiro', permissao: 'relatorios.ver' },
   { tela: 'lojas', rotulo: 'Lojas e metas', icone: 'lojas', grupo: 'Administração', permissao: 'lojas.gerenciar' },
   { tela: 'funcionarios', rotulo: 'Funcionários', icone: 'equipe', grupo: 'Administração', permissao: 'funcionarios.gerenciar' },

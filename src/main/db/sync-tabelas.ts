@@ -50,7 +50,10 @@ export const TABELAS_SYNC_V9: TabelaSync[] = [
 export const TABELAS_SYNC_V10: TabelaSync[] = [
   { nome: 'contas_pagar', pk: ['id'], bools: [], versao: true, modo: 'ignorar' },
 ]
-export const TABELAS_SYNC: TabelaSync[] = [...TABELAS_SYNC_V7, ...TABELAS_SYNC_V8, ...TABELAS_SYNC_V9, ...TABELAS_SYNC_V10]
+export const TABELAS_SYNC_V11: TabelaSync[] = [
+  { nome: 'chat_mensagens', pk: ['id'], modo: 'ignorar' },
+]
+export const TABELAS_SYNC: TabelaSync[] = [...TABELAS_SYNC_V7, ...TABELAS_SYNC_V8, ...TABELAS_SYNC_V9, ...TABELAS_SYNC_V10, ...TABELAS_SYNC_V11]
 
 const chave = (t: TabelaSync, quem: 'NEW' | 'OLD' | ''): string => t.pk.map((c) => (quem ? `${quem}.${c}` : c)).join(" || '|' || ")
 const AGORA = "strftime('%Y-%m-%dT%H:%M:%fZ','now')"

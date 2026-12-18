@@ -114,10 +114,10 @@ describe('produtos', () => {
 })
 
 describe('permissões de produtos', () => {
-  it('operador de caixa consulta mas não cadastra', () => {
+  it('estoquista consulta mas não cadastra (operador de caixa agora cadastra)', () => {
     const { prod, adm, entrar, criarUsuario } = ambiente()
     prod.salvar(adm, base({ codigos: ['111111'] }))
-    const caixa = entrar(criarUsuario(2, 'operador', '2468'), '2468')
+    const caixa = entrar(criarUsuario(2, 'estoquista', '2468'), '2468')
     expect(prod.listar(caixa, {})).toHaveLength(1)
     expect(prod.porCodigo(caixa, '111111')).not.toBeNull()
     expect(() => prod.salvar(caixa, base({ nome: 'X' }))).toThrow(/permissão/)

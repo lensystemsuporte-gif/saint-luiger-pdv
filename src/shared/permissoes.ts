@@ -17,7 +17,7 @@ export const PERMISSOES: readonly Permissao[] = [
   ['Caixa', 'caixa.fechar', 'Fechar caixa'],
   ['Caixa', 'caixa.ver', 'Ver fechamentos de caixa'],
   ['Produtos', 'produtos.ver', 'Consultar produtos'],
-  ['Produtos', 'produtos.editar', 'Cadastrar e editar produtos'],
+  ['Produtos', 'produtos.editar', 'Cadastrar produtos e criar categorias'],
   ['Produtos', 'produtos.preco', 'Alterar preço de venda', true],
   ['Estoque', 'estoque.ver', 'Consultar estoque'],
   ['Estoque', 'estoque.movimentar', 'Entrada, saída, perda e transferência'],
@@ -60,7 +60,7 @@ export const PERFIS_PADRAO: readonly PerfilPadrao[] = [
     id: 'operador',
     nome: 'Operador de caixa',
     sistema: false,
-    permissoes: ['pdv.vender', 'pdv.cliente', 'caixa.abrir', 'caixa.fechar', 'produtos.ver', 'estoque.ver', 'chat.usar'],
+    permissoes: ['pdv.vender', 'pdv.cliente', 'caixa.abrir', 'caixa.fechar', 'produtos.ver', 'produtos.editar', 'estoque.ver', 'chat.usar'],
   },
   {
     id: 'estoquista',

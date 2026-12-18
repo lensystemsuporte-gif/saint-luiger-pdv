@@ -81,7 +81,7 @@ export function Funcionarios({ sessao }: { sessao: SessaoInfo }) {
 
       {editando && (
         <FormularioFuncionario
-          token={token} ehAdmin={ehAdmin} perfis={perfis} lojas={lojas} lojaDoGerente={sessao.usuario.lojaId} eu={sessao.usuario.id}
+          token={token} ehAdmin={ehAdmin} podePerfis={podePerfis} perfis={perfis} lojas={lojas} lojaDoGerente={sessao.usuario.lojaId} eu={sessao.usuario.id}
           funcionario={editando === 'novo' ? null : editando}
           aoFechar={() => setEditando(null)}
           aoSalvar={async (msg) => { setEditando(null); setAviso(msg); await recarregar() }}
@@ -100,8 +100,8 @@ export function Funcionarios({ sessao }: { sessao: SessaoInfo }) {
   )
 }
 
-function FormularioFuncionario({ token, ehAdmin, perfis, lojas, lojaDoGerente, eu, funcionario, aoFechar, aoSalvar }: {
-  token: string; ehAdmin: boolean; perfis: PerfilLinha[]; lojas: LojaResumo[]; lojaDoGerente: string | null; eu: string
+function FormularioFuncionario({ token, ehAdmin, podePerfis, perfis, lojas, lojaDoGerente, eu, funcionario, aoFechar, aoSalvar }: {
+  token: string; ehAdmin: boolean; podePerfis: boolean; perfis: PerfilLinha[]; lojas: LojaResumo[]; lojaDoGerente: string | null; eu: string
   funcionario: FuncionarioLinha | null; aoFechar: () => void; aoSalvar: (mensagem: string) => Promise<void>
 }) {
   const opcoesPerfil = perfis.filter((p) => ehAdmin || p.id !== 'admin')
@@ -112,6 +112,17 @@ function FormularioFuncionario({ token, ehAdmin, perfis, lojas, lojaDoGerente, e
   const [erros, setErros] = useState<Record<string, string>>({})
   const [enviando, setEnviando] = useState(false)
   const proprioPerfilTravado = funcionario?.id === eu
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
+  const [mexeu, setMexeu] = useState(false)
+  const doPerfil = (id: string): string[] => perfis.find((p) => p.id === id)?.permissoes ?? []
+  const podeAjustar = podePerfis && perfilId !== 'admin' && funcionario?.id !== eu
+  useEffect(() => {
+    if (!podePerfis) return
+    if (funcionario) void window.api.invoke('funcionarios:permissoes', token, funcionario.id).then((l) => setMarcadas(new Set(l)))
+    else setMarcadas(new Set(doPerfil(perfilId)))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const trocarPerfil = (id: string) => { setPerfilId(id); setErros({}); if (podePerfis && (!mexeu || !funcionario)) { setMarcadas(new Set(doPerfil(id))); setMexeu(false) } }
+  const alternar = (k: string) => { setMexeu(true); setMarcadas((m) => { const n = new Set(m); if (n.has(k)) n.delete(k); else n.add(k); return n }) }
   const forte = perfilId === 'admin' || perfilId === 'gerente'
 
   const salvar = async () => {
@@ -119,6 +130,8 @@ function FormularioFuncionario({ token, ehAdmin, perfis, lojas, lojaDoGerente, e
     try {
       const r = await window.api.invoke('funcionarios:salvar', token, { id: funcionario?.id, nome, perfilId, lojaId: lojaId === '' ? null : lojaId, pin: pin || undefined })
       if (!r.ok) { setErros(r.erros); return }
+      const idSalvo = r.id ?? funcionario?.id
+      if (podeAjustar && idSalvo && (mexeu || !funcionario)) await window.api.invoke('funcionarios:salvarPermissoes', token, idSalvo, [...marcadas])
       await aoSalvar(funcionario ? `${nome.trim()} foi atualizado(a).` : `${nome.trim()} foi cadastrado(a).`)
     } catch (e) { setErros({ geral: mensagemDe(e) }) } finally { setEnviando(false) }
   }
@@ -130,7 +143,7 @@ function FormularioFuncionario({ token, ehAdmin, perfis, lojas, lojaDoGerente, e
         <label className="block"><span className="mb-1 block text-sm font-semibold">Nome</span><input autoFocus value={nome} onChange={(e) => { setNome(e.target.value); setErros({}) }} aria-label="Nome" className={campo} /><Erro k="nome" /></label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block"><span className="mb-1 block text-sm font-semibold">Perfil de acesso</span>
-            <select value={perfilId} onChange={(e) => { setPerfilId(e.target.value); setErros({}) }} disabled={proprioPerfilTravado} aria-label="Perfil de acesso" className={campo}>
+            <select value={perfilId} onChange={(e) => trocarPerfil(e.target.value)} disabled={proprioPerfilTravado} aria-label="Perfil de acesso" className={campo}>
               {opcoesPerfil.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
             </select><Erro k="perfilId" />
           </label>
@@ -146,6 +159,22 @@ function FormularioFuncionario({ token, ehAdmin, perfis, lojas, lojaDoGerente, e
           <span className="mt-1 block text-xs text-suave">{forte ? 'Perfis de gerente e administrador usam de 6 a 8 números.' : 'De 4 a 8 números. Evite 1234 ou números repetidos.'}{funcionario && ' Ao trocar o PIN, a pessoa é desconectada.'}</span>
           <Erro k="pin" />
         </label>
+        {podeAjustar && (
+          <details className="rounded-lg border border-linha p-3" open={!!funcionario}>
+            <summary className="cursor-pointer text-sm font-semibold">Permissões deste funcionário ({marcadas.size} liberadas)</summary>
+            <p className="mb-2 mt-2 text-xs text-suave">Já vem marcado o que o perfil permite. Marque ou desmarque para este funcionário.</p>
+            <div className="max-h-64 space-y-3 overflow-auto pr-1">
+              {[...new Set(PERMISSOES.map((p) => p[0]))].map((g) => (
+                <fieldset key={g}><legend className="mb-1 text-xs font-bold uppercase tracking-wide text-suave">{g}</legend>
+                  {PERMISSOES.filter((p) => p[0] === g).map((p) => (
+                    <label key={p[1]} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-fundo"><input type="checkbox" checked={marcadas.has(p[1])} onChange={() => alternar(p[1])} className="h-4 w-4 accent-[#1E2A6E]" />{p[2]}</label>
+                  ))}
+                </fieldset>
+              ))}
+            </div>
+            <button type="button" onClick={() => { setMarcadas(new Set(doPerfil(perfilId))); setMexeu(true) }} className="mt-2 text-xs font-semibold text-marinho">Voltar ao padrão do perfil</button>
+          </details>
+        )}
         {erros.geral && <p role="alert" className="text-sm font-medium text-vermelho">{erros.geral}</p>}
         <button type="submit" disabled={enviando} className="h-12 w-full rounded-lg bg-marinho font-bold text-white disabled:opacity-50">{enviando ? 'Salvando…' : 'Salvar'}</button>
       </form>

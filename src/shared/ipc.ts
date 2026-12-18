@@ -91,6 +91,8 @@ export interface ContaPagarLinha {
   situacao: 'vencida' | 'vence_hoje' | 'a_vencer' | 'paga'
 }
 
+export interface ChatMensagem { id: string; lojaId: string; lojaNome: string; autorNome: string; texto: string; criadoEm: string; minha: boolean }
+
 export interface FiltroProdutos {
   busca?: string
   categoriaId?: string
@@ -426,6 +428,8 @@ export interface Canais {
   'backup:restaurar': { args: [token: string, nome: string]; ret: void }
   'funcionarios:listar': { args: [token: string]; ret: FuncionarioLinha[] }
   'funcionarios:salvar': { args: [token: string, dados: FuncionarioDados]; ret: ResultadoSalvar }
+  'funcionarios:permissoes': { args: [token: string, id: string]; ret: string[] }
+  'funcionarios:salvarPermissoes': { args: [token: string, id: string, permissoes: string[]]; ret: void }
   'funcionarios:ativar': { args: [token: string, id: string, ativo: boolean]; ret: void }
   'perfis:listar': { args: [token: string]; ret: PerfilLinha[] }
   'perfis:salvar': { args: [token: string, perfilId: string, permissoes: string[]]; ret: void }
@@ -441,6 +445,8 @@ export interface Canais {
   'promocoes:salvar': { args: [token: string, dados: PromocaoDados]; ret: ResultadoSalvar }
   'promocoes:excluir': { args: [token: string, id: string]; ret: void }
   'balcao:garantir': { args: [token: string]; ret: Record<string, string> }
+  'chat:listar': { args: [token: string]; ret: ChatMensagem[] }
+  'chat:enviar': { args: [token: string, texto: string]; ret: void }
   'contas:listar': { args: [token: string]; ret: ContaPagarLinha[] }
   'contas:salvar': { args: [token: string, dados: ContaPagarDados]; ret: ResultadoSalvar }
   'contas:pagar': { args: [token: string, id: string]; ret: void }
@@ -502,6 +508,8 @@ export const CANAIS: readonly Canal[] = [
   'backup:restaurar',
   'funcionarios:listar',
   'funcionarios:salvar',
+  'funcionarios:permissoes',
+  'funcionarios:salvarPermissoes',
   'funcionarios:ativar',
   'perfis:listar',
   'perfis:salvar',
@@ -519,6 +527,8 @@ export const CANAIS: readonly Canal[] = [
   'promocoes:salvar',
   'promocoes:excluir',
   'balcao:garantir',
+  'chat:listar',
+  'chat:enviar',
   'contas:listar',
   'contas:salvar',
   'contas:pagar',

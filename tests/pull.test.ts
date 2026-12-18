@@ -8,7 +8,7 @@ const CAT = '22222222-2222-4222-8222-222222222222'
 
 function amb() {
   const { db, relogio } = bancoConfigurado()
-  const nuvem: Record<string, Record<string, unknown>[]> = { categorias: [], produtos: [], produto_codigos_barras: [], clientes: [] }
+  const nuvem: Record<string, Record<string, unknown>[]> = { categorias: [], produtos: [], produto_codigos_barras: [], clientes: [], chat_mensagens: [] }
   const urls: string[] = []
   const http: Http = async (url) => {
     urls.push(url)

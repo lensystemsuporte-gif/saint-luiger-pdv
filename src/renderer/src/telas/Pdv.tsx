@@ -1,4 +1,5 @@
 import { fotoDoProduto } from '../catalogo'
+import { Balcao } from './Balcao'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatarReais, lerReais } from '../../../core/dinheiro'
 import type { ClienteLinha } from '../../../shared/ipc'
@@ -40,7 +41,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
   const [selecionada, setSelecionada] = useState<number>(-1)
   const [leitura, setLeitura] = useState('')
   const [aviso, setAviso] = useState('')
-  const [janela, setJanela] = useState<null | 'pagar' | 'quantidade' | 'peso' | 'fechar' | 'movimento' | 'vendas'>(null)
+  const [janela, setJanela] = useState<null | 'pagar' | 'quantidade' | 'peso' | 'fechar' | 'movimento' | 'vendas' | 'balcao'>(null)
   const [pesando, setPesando] = useState<ProdutoLinha | null>(null)
   const [concluida, setConcluida] = useState<VendaResultado | null>(null)
   const campo = useRef<HTMLInputElement>(null)
@@ -111,6 +112,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
       else if (e.key === 'F2') { e.preventDefault(); if (linhas.length) setJanela('quantidade') }
       else if (e.key === 'F3') { e.preventDefault(); if (linhas.length) setJanela('pagar') }
       else if (e.key === 'F4') { e.preventDefault(); setJanela('movimento') }
+      else if (e.key === 'F6') { e.preventDefault(); setJanela('balcao') }
       else if (e.key === 'F8') { e.preventDefault(); setJanela('vendas') }
       else if (e.key === 'F7') { e.preventDefault(); guardarOuRecuperar() }
       else if (e.key === 'End') { e.preventDefault(); campo.current?.focus(); campo.current?.select() }
@@ -174,6 +176,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
             <button type="button" onClick={() => setJanela('quantidade')} disabled={!linhas.length} className="h-12 rounded-lg border border-linha bg-papel shadow-cartao hover:border-[#c9cedd] disabled:opacity-40">F2 Qtd.</button>
             <button type="button" onClick={() => setJanela('pagar')} disabled={!linhas.length} className="h-12 rounded-lg bg-vermelho text-white hover:bg-vermelho-esc disabled:opacity-40">F3 Pagar</button>
           </div>
+          <button type="button" onClick={() => setJanela('balcao')} className="h-11 w-full rounded-lg bg-marinho text-sm font-semibold text-white hover:bg-marinho-esc">F6 Balcão: bola de sorvete e açaí</button>
           <div className="grid grid-cols-4 gap-2 text-xs font-semibold text-suave">
             <button type="button" onClick={() => setJanela('movimento')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">F4 Caixa</button>
             <button type="button" onClick={guardarOuRecuperar} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">F7 Guardar{qtdGuardados ? ` (${qtdGuardados})` : ''}</button>
@@ -190,6 +193,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
         return <Quantidade titulo={`Quantidade — ${l.produto.nome}`} unidade={l.produto.unidade} aoFechar={() => setJanela(null)} aoConfirmar={(q) => { setLinhas((x) => x.map((y, k) => (k === i ? { ...y, qtdMilli: q } : y))); setJanela(null) }} />
       })()}
       {janela === 'pagar' && <Pagamento total={total} aoFechar={() => setJanela(null)} token={token} linhas={linhas} aoConcluir={(r) => { setJanela(null); setConcluida(r); limpar() }} />}
+      {janela === 'balcao' && <Balcao token={token} aoFechar={() => setJanela(null)} aoAdicionar={(itens) => { for (const i of itens) adicionar(i.produto, i.qtd * 1000); setJanela(null) }} />}
       {janela === 'movimento' && <MovimentoCaixa token={token} aoFechar={() => setJanela(null)} aoFeito={() => setJanela(null)} />}
       {janela === 'vendas' && <VendasDoCaixa token={token} aoFechar={() => setJanela(null)} />}
       {janela === 'fechar' && <FecharCaixa token={token} aoFechar={() => setJanela(null)} aoFechado={() => { setJanela(null); setCaixa(null); limpar() }} />}

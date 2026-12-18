@@ -13,6 +13,7 @@ import { criarProdutos } from './servicos/produtos'
 import { criarGestao } from './servicos/gestao'
 import { criarClientes } from './servicos/clientes'
 import { criarPromocoes } from './servicos/promocoes'
+import { criarBalcao } from './servicos/balcao'
 import { criarContasPagar } from './servicos/contas-pagar'
 import { criarLojas } from './servicos/lojas'
 import { criarNuvem, type OpcoesNuvem } from './servicos/nuvem'
@@ -52,6 +53,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const clientes = criarClientes(db, auth, agora)
   const promocoes = criarPromocoes(db, auth, agora)
   const contas = criarContasPagar(db, auth, agora)
+  const balcao = criarBalcao(db, auth, agora)
   const lojas = criarLojas(db, auth, agora)
   const semNuvem: OpcoesNuvem = { http: async () => { throw new Error('offline') }, cofre: { disponivel: () => false, cifrar: (t) => t, decifrar: (t) => t }, url: '', chavePublica: '' }
   const nuvem = criarNuvem(db, auth, agora, opcoes.nuvem ?? semNuvem)
@@ -104,6 +106,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'promocoes:listar': (token) => promocoes.listar(texto(token, 'token')),
     'promocoes:salvar': (token, d) => promocoes.salvar(texto(token, 'token'), d),
     'promocoes:excluir': (token, id) => promocoes.excluir(texto(token, 'token'), texto(id, 'id')),
+    'balcao:garantir': (token) => balcao.garantir(texto(token, 'token')),
     'contas:listar': (token) => contas.listar(texto(token, 'token')),
     'contas:salvar': (token, d) => contas.salvar(texto(token, 'token'), d),
     'contas:pagar': (token, id) => contas.pagar(texto(token, 'token'), texto(id, 'id')),

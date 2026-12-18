@@ -440,6 +440,7 @@ export interface Canais {
   'promocoes:listar': { args: [token: string]; ret: PromocaoLinha[] }
   'promocoes:salvar': { args: [token: string, dados: PromocaoDados]; ret: ResultadoSalvar }
   'promocoes:excluir': { args: [token: string, id: string]; ret: void }
+  'balcao:garantir': { args: [token: string]; ret: Record<string, string> }
   'contas:listar': { args: [token: string]; ret: ContaPagarLinha[] }
   'contas:salvar': { args: [token: string, dados: ContaPagarDados]; ret: ResultadoSalvar }
   'contas:pagar': { args: [token: string, id: string]; ret: void }
@@ -517,6 +518,7 @@ export const CANAIS: readonly Canal[] = [
   'promocoes:listar',
   'promocoes:salvar',
   'promocoes:excluir',
+  'balcao:garantir',
   'contas:listar',
   'contas:salvar',
   'contas:pagar',

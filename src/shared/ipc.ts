@@ -83,6 +83,12 @@ export interface PromocaoLinha {
   inicio: string; fim: string; ativo: boolean; situacao: 'vigente' | 'agendada' | 'encerrada' | 'pausada'
 }
 
+export interface ContaPagarDados { id?: string; descricao: string; fornecedor: string; valorCentavos: number; vencimento: string }
+export interface ContaPagarLinha {
+  id: string; descricao: string; fornecedor: string; valorCentavos: number; vencimento: string; pagoEm: string | null
+  situacao: 'vencida' | 'vence_hoje' | 'a_vencer' | 'paga'
+}
+
 export interface FiltroProdutos {
   busca?: string
   categoriaId?: string
@@ -432,6 +438,10 @@ export interface Canais {
   'promocoes:listar': { args: [token: string]; ret: PromocaoLinha[] }
   'promocoes:salvar': { args: [token: string, dados: PromocaoDados]; ret: ResultadoSalvar }
   'promocoes:excluir': { args: [token: string, id: string]; ret: void }
+  'contas:listar': { args: [token: string]; ret: ContaPagarLinha[] }
+  'contas:salvar': { args: [token: string, dados: ContaPagarDados]; ret: ResultadoSalvar }
+  'contas:pagar': { args: [token: string, id: string]; ret: void }
+  'contas:excluir': { args: [token: string, id: string]; ret: void }
   'clientes:listar': { args: [token: string]; ret: ClienteLinha[] }
   'clientes:salvar': { args: [token: string, dados: ClienteDados]; ret: ResultadoSalvar }
   'clientes:movimentos': { args: [token: string, clienteId: string]; ret: ClienteMovimento[] }
@@ -505,6 +515,10 @@ export const CANAIS: readonly Canal[] = [
   'promocoes:listar',
   'promocoes:salvar',
   'promocoes:excluir',
+  'contas:listar',
+  'contas:salvar',
+  'contas:pagar',
+  'contas:excluir',
   'clientes:listar',
   'clientes:salvar',
   'clientes:movimentos',

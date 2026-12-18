@@ -68,12 +68,16 @@ export interface ProdutoDados {
   codigos: string[]
   /** Foto do produto (imagem pequena em data URL). undefined = não mexe; null = remove. */
   foto?: string | null
+  /** Quantidade em estoque desta loja (em milésimos). undefined = não mexe. */
+  estoqueMilli?: number
 }
 
 export interface ProdutoLinha extends ProdutoDados {
   id: string
   /** Preço de promoção vigente hoje nesta loja (null se não houver). */
   promoCentavos?: number | null
+  /** Saldo atual em estoque nesta loja (milésimos). */
+  saldoMilli?: number
   categoriaNome: string | null
   atualizadoEm: string
   versao: number

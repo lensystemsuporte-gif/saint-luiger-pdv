@@ -29,6 +29,15 @@ async function reduzirFoto(arquivo: File): Promise<string> {
   return c.toDataURL('image/webp', 0.85)
 }
 
+const qtdTexto = (m: number): string => (m % 1000 === 0 ? String(m / 1000) : (m / 1000).toFixed(3).replace('.', ','))
+/** "12" → 12000; "1,5" → 1500; vazio → undefined (não mexe); inválido → null. */
+function lerQtd(t: string): number | undefined | null {
+  const s = t.trim().replace(',', '.')
+  if (!s) return undefined
+  if (!/^\d+(\.\d{1,3})?$/.test(s)) return null
+  return Math.round(Number(s) * 1000)
+}
+
 interface Form {
   id?: string
   nome: string
@@ -40,6 +49,7 @@ interface Form {
   ativo: boolean
   codigos: string[]
   foto: string | null
+  estoque: string
 }
 
 export function Produtos({ sessao }: { sessao: SessaoInfo }) {
@@ -80,11 +90,11 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
   const abrir = (p?: ProdutoLinha, codigoNovo?: string) => {
     setAviso('')
     if (p) {
-      setForm({ id: p.id, nome: p.nome, categoriaId: p.categoriaId ?? '', unidade: p.unidade, preco: centavosParaTexto(p.precoCentavos), custo: centavosParaTexto(p.custoCentavos), fornecedor: p.fornecedor, ativo: p.ativo, codigos: p.codigos, foto: p.foto ?? null })
+      setForm({ id: p.id, nome: p.nome, categoriaId: p.categoriaId ?? '', unidade: p.unidade, preco: centavosParaTexto(p.precoCentavos), custo: centavosParaTexto(p.custoCentavos), fornecedor: p.fornecedor, ativo: p.ativo, codigos: p.codigos, foto: p.foto ?? null, estoque: qtdTexto(p.saldoMilli ?? 0) })
       return
     }
     const cat = categorias.find((c) => c.id === categoriaId)
-    setForm({ nome: '', categoriaId, unidade: 'UN', preco: cat?.precoPadraoCentavos != null ? centavosParaTexto(cat.precoPadraoCentavos) : '', custo: '', fornecedor: '', ativo: true, codigos: codigoNovo ? [codigoNovo] : [], foto: null })
+    setForm({ nome: '', categoriaId, unidade: 'UN', preco: cat?.precoPadraoCentavos != null ? centavosParaTexto(cat.precoPadraoCentavos) : '', custo: '', fornecedor: '', ativo: true, codigos: codigoNovo ? [codigoNovo] : [], foto: null, estoque: '' })
   }
 
   /** Leitor de código de barras: bipou → Enter. Achou, abre o produto; não achou, oferece cadastrar com esse código. */
@@ -147,7 +157,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
         </table>
       </div>
 
-      {form && <FormularioProduto form={form} categorias={categorias} podeEditar={podeEditar} podePreco={podePreco} token={token} aviso={aviso}
+      {form && <FormularioProduto form={form} categorias={categorias} podeEditar={podeEditar} podePreco={podePreco} podeAjustar={sessao.permissoes.includes('estoque.ajustar')} token={token} aviso={aviso}
         aoFechar={() => setForm(null)} aoSalvar={async () => { setForm(null); await carregar() }} />}
       {importando && <ImportarProdutos token={token} aoFechar={async () => { setImportando(false); await carregar() }} />}
       {gerenciando && <GerenciarCategorias categorias={categorias} token={token} aoFechar={async () => { setGerenciando(false); await carregar() }} />}
@@ -171,7 +181,7 @@ function Modal({ titulo, aoFechar, children }: { titulo: string; aoFechar: () =>
   )
 }
 
-function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, token, aviso, aoFechar, aoSalvar }: { form: Form; categorias: CategoriaLinha[]; podeEditar: boolean; podePreco: boolean; token: string; aviso: string; aoFechar: () => void; aoSalvar: () => Promise<void> }) {
+function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, podeAjustar, token, aviso, aoFechar, aoSalvar }: { form: Form; categorias: CategoriaLinha[]; podeEditar: boolean; podePreco: boolean; podeAjustar: boolean; token: string; aviso: string; aoFechar: () => void; aoSalvar: () => Promise<void> }) {
   const [f, setF] = useState(inicial)
   const [codigo, setCodigo] = useState('')
   const [erros, setErros] = useState<Record<string, string>>({})
@@ -182,6 +192,8 @@ function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, t
   const custo = f.custo.trim() === '' ? 0 : lerReais(f.custo)
   const margem = preco !== null && custo !== null ? margemPercentual(preco, custo) : null
   const somenteLeitura = !podeEditar
+  const qtdOriginal = inicial.estoque
+  const travaEstoque = !!f.id && !podeAjustar
 
   const adicionarCodigo = () => {
     const c = codigo.trim()
@@ -196,10 +208,12 @@ function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, t
     const e: Record<string, string> = {}
     if (preco === null) e.preco = 'Informe o preço, por exemplo 1,99.'
     if (custo === null) e.custo = 'Custo inválido.'
+    const qtd = lerQtd(f.estoque)
+    if (qtd === null) e.estoque = 'Quantidade inválida. Ex.: 12 ou 1,5'
     if (Object.keys(e).length) { setErros(e); return }
     setSalvando(true)
     try {
-      const dados: ProdutoDados = { id: f.id, nome: f.nome, categoriaId: f.categoriaId || null, unidade: f.unidade, precoCentavos: preco!, custoCentavos: custo!, fornecedor: f.fornecedor, ativo: f.ativo, codigos: f.codigos, foto: f.foto }
+      const dados: ProdutoDados = { id: f.id, nome: f.nome, categoriaId: f.categoriaId || null, unidade: f.unidade, precoCentavos: preco!, custoCentavos: custo!, fornecedor: f.fornecedor, ativo: f.ativo, codigos: f.codigos, foto: f.foto, estoqueMilli: f.id && !podeAjustar && f.estoque === qtdOriginal ? undefined : (lerQtd(f.estoque) ?? undefined) }
       const r = await window.api.invoke('produtos:salvar', token, dados)
       if (r.ok) await aoSalvar()
       else setErros(r.erros)
@@ -239,6 +253,10 @@ function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, t
         <Campo rotulo="Custo (R$)" erro={erros.custo} dica={margem !== null && custo ? `Margem: ${margem.toString().replace('.', ',')}%` : undefined}>
           <input inputMode="decimal" className={entrada} value={f.custo} disabled={somenteLeitura} onChange={(e) => set('custo', e.target.value)} placeholder="0,00" />
         </Campo>
+        <Campo rotulo={f.unidade === 'KG' ? 'Quantidade em estoque (kg)' : 'Quantidade em estoque'} erro={erros.estoque} dica={travaEstoque ? 'Para mudar a quantidade precisa da permissão de ajuste de estoque.' : f.id ? 'Mudar aqui registra um ajuste de estoque.' : 'Opcional. Entra como estoque inicial desta loja.'}>
+          <input inputMode="decimal" aria-label="Quantidade em estoque" className={entrada} value={f.estoque} disabled={somenteLeitura || travaEstoque} onChange={(e) => set('estoque', e.target.value)} placeholder="0" />
+        </Campo>
+        <div />
         <div className="col-span-2 flex items-center gap-4 max-[700px]:col-span-1">
           <span className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-xl bg-fundo ring-1 ring-linha">
             {(f.foto ?? fotoDoProduto(f.nome)) ? <img src={(f.foto ?? fotoDoProduto(f.nome))!} alt="Foto do produto" className="max-h-full max-w-full object-contain" /> : <span className="px-2 text-center text-xs text-suave">sem foto</span>}

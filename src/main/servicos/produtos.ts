@@ -66,12 +66,15 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
     }
     const lojaId = lerConfig(db, 'terminal_loja_id') ?? ''
     const hojeDia = diaLocal(agora())
+    const saldos = new Map<string, number>()
+    for (const r of db.prepare('SELECT produto_id, SUM(qtd_milli) AS s FROM estoque_movimentos WHERE loja_id = ? GROUP BY produto_id').all(lojaId) as { produto_id: string; s: number }[]) saldos.set(r.produto_id, r.s)
     const promos = new Map<string, number>()
     for (const r of db.prepare(`SELECT produto_id, MIN(preco_centavos) AS p FROM promocoes WHERE loja_id = ? AND ativo = 1 AND excluido_em IS NULL AND inicio <= ? AND fim >= ? GROUP BY produto_id`).all(lojaId, hojeDia, hojeDia) as { produto_id: string; p: number }[]) promos.set(r.produto_id, r.p)
     return linhas
       .map((l) => ({
         id: l.id,
         promoCentavos: promos.get(l.id) ?? null,
+        saldoMilli: saldos.get(l.id) ?? 0,
         nome: l.nome,
         categoriaId: l.categoria_id,
         categoriaNome: l.categoria_nome,
@@ -127,6 +130,7 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
   function salvar(token: string, d: ProdutoDados): ResultadoSalvar {
     const s = auth.exigirPermissao(token, 'produtos.editar')
     const erros = validar(d)
+    if (d.estoqueMilli !== undefined && (!Number.isInteger(d.estoqueMilli) || d.estoqueMilli < 0 || d.estoqueMilli > 99_999_000)) erros.estoque = 'Quantidade inválida.'
     if (Object.keys(erros).length) return { ok: false, erros }
     const nome = d.nome.trim()
     const lojaId = lerConfig(db, 'terminal_loja_id')
@@ -158,6 +162,7 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
           auditar(db, agora, { usuarioId: s.usuario.id, lojaId, acao: 'PRECO_ALTERADO', detalhe: `${nome}: ${atual.preco_centavos} → ${d.precoCentavos} centavos` })
         }
         if (d.foto !== undefined) db.prepare('UPDATE produtos SET foto = ? WHERE id = ?').run(d.foto, d.id)
+        acertarEstoque(d.id, d.estoqueMilli, false, s, lojaId, t)
         db.prepare('DELETE FROM produto_codigos_barras WHERE produto_id = ?').run(d.id)
         gravarCodigos(d.id, d.codigos, t)
         auditar(db, agora, { usuarioId: s.usuario.id, lojaId, acao: 'PRODUTO_EDITADO', detalhe: nome })
@@ -172,9 +177,22 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
         .run(novoId(), id, null, d.precoCentavos, s.usuario.id, t)
       if (d.foto) db.prepare('UPDATE produtos SET foto = ? WHERE id = ?').run(d.foto, id)
       gravarCodigos(id, d.codigos, t)
+      acertarEstoque(id, d.estoqueMilli, true, s, lojaId, t)
       auditar(db, agora, { usuarioId: s.usuario.id, lojaId, acao: 'PRODUTO_CRIADO', detalhe: nome })
       return { ok: true as const, id }
     })
+  }
+
+  /** Deixa o estoque desta loja na quantidade informada: no cadastro é entrada; na edição é ajuste (pede permissão). */
+  function acertarEstoque(produtoId: string, quer: number | undefined, novo: boolean, s: { usuario: { id: string }; permissoes: string[] }, lojaId: string | null, t: string): void {
+    if (quer === undefined || !lojaId) return
+    const atual = (db.prepare('SELECT COALESCE(SUM(qtd_milli), 0) AS s FROM estoque_movimentos WHERE loja_id = ? AND produto_id = ?').get(lojaId, produtoId) as { s: number }).s
+    const dif = quer - atual
+    if (dif === 0) return
+    if (!novo && !s.permissoes.includes('estoque.ajustar')) throw new ErroNegocio('Sem permissão para ajustar o estoque.')
+    db.prepare('INSERT INTO estoque_movimentos (id, loja_id, produto_id, tipo, qtd_milli, motivo, usuario_id, criado_em) VALUES (?,?,?,?,?,?,?,?)')
+      .run(novoId(), lojaId, produtoId, novo ? 'entrada' : 'ajuste', dif, novo ? 'Estoque inicial no cadastro' : 'Ajuste no cadastro do produto', s.usuario.id, t)
+    auditar(db, agora, { usuarioId: s.usuario.id, lojaId, acao: novo ? 'ESTOQUE_ENTRADA' : 'ESTOQUE_AJUSTE', detalhe: `Cadastro do produto: ${atual} → ${quer}` })
   }
 
   function gravarCodigos(produtoId: string, codigos: string[], t: string): void {

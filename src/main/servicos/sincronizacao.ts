@@ -1,0 +1,206 @@
+import type { Banco } from '../db/banco'
+import { TABELAS_SYNC, type TabelaSync } from '../db/sync-tabelas'
+import { transacao } from '../db/banco'
+import type { ResultadoEnvio } from '../../shared/ipc'
+import { lerConfig, gravarConfig, type Relogio } from './base'
+import type { Http } from './nuvem'
+
+const MAX_TENTATIVAS = 5
+
+/** O que vem da nuvem para este computador (alterado em outro computador/loja). Na ordem das referências. */
+const TABELAS_PULL: { nome: string; pk: string; cursor: 'atualizado_em' | 'criado_em'; versao: boolean }[] = [
+  { nome: 'categorias', pk: 'id', cursor: 'atualizado_em', versao: true },
+  { nome: 'produtos', pk: 'id', cursor: 'atualizado_em', versao: true },
+  { nome: 'produto_codigos_barras', pk: 'codigo', cursor: 'criado_em', versao: false },
+  { nome: 'clientes', pk: 'id', cursor: 'atualizado_em', versao: true },
+]
+
+class ErroEnvio extends Error {
+  constructor(msg: string, readonly transitorio: boolean) { super(msg) }
+}
+
+/**
+ * Envia para a nuvem o que mudou aqui. A fila (sync_outbox) é alimentada por gatilhos do banco local, então
+ * nada que grava dados precisa saber de sincronização. Cada item da fila só diz "esta linha mudou"; na hora de
+ * enviar, lê-se o estado ATUAL da linha. Vários avisos da mesma linha viram um único envio.
+ *
+ * Falha de internet ou do servidor: para e tenta de novo no próximo ciclo (a ordem importa por causa das referências).
+ * Falha definitiva (a nuvem recusou o dado): conta a tentativa; ao chegar a 5, o item fica "com problema" e a fila segue.
+ */
+export function criarSincronizacao(db: Banco, acesso: () => Promise<string | null>, agora: Relogio, op: { http: Http; url: string; chavePublica: string }) {
+  let rodando = false
+
+  const spec = new Map<string, TabelaSync>(TABELAS_SYNC.map((t) => [t.nome, t]))
+
+  function linhaPara(t: TabelaSync, row: Record<string, unknown>): Record<string, unknown> {
+    const o: Record<string, unknown> = { ...row }
+    for (const b of t.bools ?? []) o[b] = o[b] === 1 || o[b] === true
+    if (t.nome === 'usuarios') { o.falhas = 0; o.bloqueado_ate = null } // tentativas de PIN são locais de cada computador
+    return o
+  }
+
+  async function chamar(token: string, metodo: string, caminho: string, corpo: unknown, prefer: string): Promise<void> {
+    let r
+    try {
+      r = await op.http(`${op.url}/rest/v1/${caminho}`, {
+        method: metodo,
+        headers: { apikey: op.chavePublica, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: prefer },
+        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      })
+    } catch {
+      throw new ErroEnvio('sem internet', true)
+    }
+    if (r.status >= 200 && r.status < 300) return
+    const j = (await r.json().catch(() => ({}))) as { message?: string; code?: string }
+    const msg = `${r.status}${j.code ? ` ${j.code}` : ''} ${j.message ?? ''}`.trim()
+    throw new ErroEnvio(msg, r.status === 401 || r.status === 408 || r.status === 429 || r.status >= 500)
+  }
+
+  const filtroPk = (t: TabelaSync, valores: string[]): string => t.pk.map((c, i) => `${c}=eq.${encodeURIComponent(valores[i])}`).join('&')
+
+  async function enviarLinha(token: string, nome: string, entidadeId: string): Promise<'enviado' | 'ignorado'> {
+    const t = spec.get(nome)
+    if (!t) return 'ignorado'
+    const valores = entidadeId.split('|')
+    const ondePk = t.pk.map((c) => `${c} = ?`).join(' AND ')
+    const row = db.prepare(`SELECT * FROM ${t.nome} WHERE ${ondePk}`).get(...valores) as Record<string, unknown> | undefined
+    if (!row) {
+      if (!t.apagavel) return 'ignorado'
+      await chamar(token, 'DELETE', `${t.nome}?${filtroPk(t, valores)}`, undefined, 'return=minimal')
+      return 'enviado'
+    }
+    if (t.onde && !db.prepare(`SELECT 1 AS x FROM ${t.nome} WHERE ${ondePk} AND (${t.onde})`).get(...valores)) return 'ignorado'
+    const corpo = linhaPara(t, row)
+    if (t.modo === 'mesclar') {
+      await chamar(token, 'POST', `${t.nome}?on_conflict=${t.pk.join(',')}`, corpo, 'resolution=merge-duplicates,return=minimal')
+      return 'enviado'
+    }
+    await chamar(token, 'POST', `${t.nome}?on_conflict=${t.pk.join(',')}`, corpo, 'resolution=ignore-duplicates,return=minimal')
+    const versao = Number(row.versao ?? 1)
+    if (t.versao && versao > 1) {
+      // Só atualiza se a nuvem estiver numa versão mais antiga: reenviar a mesma coisa não dá erro nem sobrescreve algo mais novo.
+      const resto = { ...corpo }
+      for (const c of t.pk) delete resto[c]
+      await chamar(token, 'PATCH', `${t.nome}?${filtroPk(t, valores)}&versao=lt.${versao}`, resto, 'return=minimal')
+    }
+    return 'enviado'
+  }
+
+  /** Um ciclo: envia o que está na fila (até `limite` linhas). Seguro chamar de tempos em tempos; nunca roda duas vezes ao mesmo tempo. */
+  async function ciclo(limite = 300): Promise<ResultadoEnvio> {
+    if (rodando) return { enviados: 0, ...contagens(), erro: '' }
+    rodando = true
+    let enviados = 0
+    let erro = ''
+    try {
+      const token = await acesso()
+      if (!token) return { enviados, ...contagens(), erro: 'Sem conexão com a nuvem.' }
+      const marcar = db.prepare('UPDATE sync_outbox SET enviado_em = ?, erro = NULL WHERE enviado_em IS NULL AND entidade = ? AND entidade_id = ? AND id <= ?')
+      const falha = db.prepare('UPDATE sync_outbox SET tentativas = tentativas + 1, erro = ? WHERE enviado_em IS NULL AND entidade = ? AND entidade_id = ? AND id <= ?')
+      const fila = db.prepare(`SELECT entidade, entidade_id, MAX(id) AS ate, MIN(id) AS primeiro FROM sync_outbox
+        WHERE enviado_em IS NULL AND tentativas < ${MAX_TENTATIVAS} GROUP BY entidade, entidade_id ORDER BY primeiro LIMIT ?`).all(limite) as { entidade: string; entidade_id: string; ate: number }[]
+      for (const f of fila) {
+        try {
+          const r = await enviarLinha(token, f.entidade, f.entidade_id)
+          marcar.run(agora().toISOString(), f.entidade, f.entidade_id, f.ate)
+          if (r === 'enviado') enviados++
+        } catch (e) {
+          const x = e as ErroEnvio
+          if (x.transitorio) { erro = x.message; break }
+          falha.run(x.message.slice(0, 300), f.entidade, f.entidade_id, f.ate)
+        }
+      }
+      if (enviados > 0) gravarConfig(db, 'sync_ultimo_envio', agora().toISOString(), agora)
+    } finally {
+      rodando = false
+    }
+    return { enviados, ...contagens(), erro }
+  }
+
+
+  /**
+   * Traz da nuvem o que foi criado/alterado em outro computador: produtos, preços, categorias, códigos de barras e clientes.
+   * Regras: só entra se a linha não existe aqui ou a nuvem tem versão MAIOR (nunca sobrescreve algo mais novo daqui);
+   * o que entra não volta para a fila de envio; falha de internet só adia para o próximo ciclo.
+   */
+  async function puxar(): Promise<{ recebidos: number; erro: string }> {
+    let recebidos = 0
+    let erro = ''
+    const token = await acesso()
+    if (!token) return { recebidos, erro: 'Sem conexão com a nuvem.' }
+    for (const t of TABELAS_PULL) {
+      const chaveCursor = `pull_${t.nome}`
+      let cursor = lerConfig(db, chaveCursor) ?? ''
+      try {
+        for (let pagina = 0; pagina < 40; pagina++) {
+          const filtro = cursor ? `&${t.cursor}=gt.${encodeURIComponent(cursor)}` : ''
+          const r = await op.http(`${op.url}/rest/v1/${t.nome}?select=*&order=${t.cursor}.asc,${t.pk}.asc&limit=500${filtro}`, {
+            method: 'GET', headers: { apikey: op.chavePublica, Authorization: `Bearer ${token}` },
+          })
+          if (r.status < 200 || r.status >= 300) { erro = `${t.nome}: ${r.status}`; break }
+          const linhas = (await r.json()) as Record<string, unknown>[]
+          if (!Array.isArray(linhas) || linhas.length === 0) break
+          recebidos += aplicarLinhas(t, linhas)
+          cursor = String(linhas[linhas.length - 1][t.cursor])
+          gravarConfig(db, chaveCursor, cursor, agora)
+          if (linhas.length < 500) break
+        }
+      } catch (e) {
+        erro = e instanceof ErroEnvio ? e.message : `${t.nome}: ${(e as Error).message ?? e}`.slice(0, 160)
+        break // internet caiu ou a ordem das referências falhou: tenta de novo no próximo ciclo
+      }
+    }
+    if (recebidos > 0) gravarConfig(db, 'sync_ultimo_recebimento', agora().toISOString(), agora)
+    return { recebidos, erro }
+  }
+
+  function aplicarLinhas(t: (typeof TABELAS_PULL)[number], linhas: Record<string, unknown>[]): number {
+    const colunas = (db.prepare(`PRAGMA table_info(${t.nome})`).all() as { name: string }[]).map((c) => c.name)
+    const bools = new Set(spec.get(t.nome)?.bools ?? [])
+    let n = 0
+    transacao(db, () => {
+      const antes = (db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM sync_outbox').get() as { m: number }).m
+      for (const l of linhas) {
+        const pk = String(l[t.pk])
+        if (t.versao) {
+          const local = db.prepare(`SELECT versao FROM ${t.nome} WHERE ${t.pk} = ?`).get(pk) as { versao: number } | undefined
+          if (local && Number(l.versao ?? 1) <= local.versao) continue
+        }
+        const o: Record<string, unknown> = {}
+        for (const c of colunas) {
+          if (!(c in l)) continue
+          let v = l[c]
+          if (bools.has(c)) v = v === true || v === 1 ? 1 : 0
+          else if (typeof v === 'string' && c.endsWith('_em')) v = new Date(v).toISOString()
+          o[c] = v ?? null
+        }
+        const cols = Object.keys(o)
+        db.prepare(`INSERT OR REPLACE INTO ${t.nome} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...(cols.map((c) => o[c]) as (string | number | null)[]))
+        n++
+      }
+      // O que veio da nuvem não precisa voltar para a nuvem.
+      db.prepare('DELETE FROM sync_outbox WHERE id > ? AND entidade = ?').run(antes, t.nome)
+    })
+    return n
+  }
+
+  function contagens(): { pendentes: number; comProblema: number } {
+    const p = db.prepare(`SELECT COALESCE(SUM(tentativas < ${MAX_TENTATIVAS}), 0) AS ok, COALESCE(SUM(tentativas >= ${MAX_TENTATIVAS}), 0) AS ruim FROM
+      (SELECT DISTINCT entidade, entidade_id, tentativas FROM sync_outbox WHERE enviado_em IS NULL)`).get() as { ok: number; ruim: number }
+    return { pendentes: p.ok, comProblema: p.ruim }
+  }
+
+  function ultimoEnvio(): string | null { return lerConfig(db, 'sync_ultimo_envio') }
+
+  /** Itens que a nuvem recusou, para o dono/suporte ver o motivo. */
+  function problemas(): { entidade: string; entidadeId: string; erro: string }[] {
+    return (db.prepare(`SELECT entidade, entidade_id, erro FROM sync_outbox WHERE enviado_em IS NULL AND tentativas >= ${MAX_TENTATIVAS} GROUP BY entidade, entidade_id LIMIT 50`).all() as { entidade: string; entidade_id: string; erro: string | null }[])
+      .map((p) => ({ entidade: p.entidade, entidadeId: p.entidade_id, erro: p.erro ?? '' }))
+  }
+
+  /** Tenta de novo os itens que ficaram "com problema" (depois de corrigir a causa). */
+  function tentarDeNovo(): void { db.prepare('UPDATE sync_outbox SET tentativas = 0 WHERE enviado_em IS NULL AND tentativas >= ?').run(MAX_TENTATIVAS) }
+
+  return { ciclo, puxar, contagens, ultimoEnvio, problemas, tentarDeNovo }
+}
+export type Sincronizacao = ReturnType<typeof criarSincronizacao>

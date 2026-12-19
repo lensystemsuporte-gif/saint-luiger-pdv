@@ -2,12 +2,21 @@
 // Usa apenas a URL e a chave PÚBLICA. Nunca coloque aqui a service_role nem senha do banco.
 const URL_BASE = 'https://edmtrzyjveslhaqbwsor.supabase.co'
 const CHAVE = 'sb_publishable_fQpXxdDzWyQXpsbuP3elnA_VAcQf9zv'
-const ICO = {'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
+const ICO = {'live': '<path d="M3 12h4l3-8 4 16 3-8h4"/>', 'store': '<path d="M3 9 5 3h14l2 6M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 'alert': '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'ok': '<path d="M20 6 9 17l-5-5"/>', 'ticket': '<path d="M3 7v3a2 2 0 0 1 0 4v3h18v-3a2 2 0 0 1 0-4V7z"/>', 'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
 const ic = (n) => `<svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`
 const VAPID_PUBLICA = 'BJI_lup0eG9mQcuQym7rsi2MQkI_zSjINpV22x9Sp1JmWjrQVFgbDZBxaI-o6gzKfN2BWjB20YPBNMMukyN9X1Y' // chave pública (a privada fica só no Supabase)
 const $ = (s) => document.querySelector(s)
 const R = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+// Fotos: a do cadastro (se a loja escolheu) ou a do catálogo Saint Luiger pelo nome.
+const CATALOGO = ['2l-chocolate','2l-chocolate-creme','2l-coco','2l-creme','2l-creme-crocante','2l-flocos','2l-limao','2l-morango-creme','2l-morango-flocos','2l-passas-ao-rum','2l-trio-saboroso','2l-trio-tropical','2l-tripolitano','acai-10l','acai-1kg','acai-1kg-banana','acai-2l','acai-2l-banana','acai-ener-gy-banana','acai-ener-gy-guarana','acai-x-tream','alegria-frutas-vermelhas','alegria-limao','alegria-maracuja','alegria-uva','barlatte','caixa-5l','cheesecake-maracuja','cheesecake-morango','cheesecake-romeu-e-julieta','chocolate-trufado','chocomania','cocomania','crocante','diversao-chocolate','diversao-condensado','diversao-morango','fera-chocobaunilha','fera-flocos','fera-morango-baunilha','flocos-no-palito','frutandale-acai','frutandale-banana','frutandale-morango','gigaton-avela','gigaton-branco','gigaton-classico','gigaton-limao','gingelino-abacaxi','gingelino-framboesa','gingelino-limao','gingelino-maracuja','gingelino-uva','le-cone-chocolate','le-cone-crocante','le-cone-morango','lebadinha','leite-trufado','macoquinho','manjar-coco-frutas-vermelhas','milhomania','morango-trufado','morchoc','no-palito-manga','no-palito-morango','paleta-brigadeiro','pote-azul-chocolate','pote-azul-creme','pote-azul-creme-crocante','pote-azul-flocos','pote-azul-milho-verde','pote-azul-passas-ao-rum','pote-azul-trio-saboroso','pote-azul-trio-tropical','pote-azul-tripolitano','sherbet-limao','sundae-chocolate','sundae-chocolate-e-avela','sundae-creme-chocolate','sundae-creme-morango','sundae-dupla-abacaxi','sundae-iogurte-grego','sundae-morango','sundae-papaia-cassis','super-copao-trio-saboroso','super-copao-tripolitano','super-sundao-chocolate','super-sundao-dupla','super-sundao-morango','team-player-chocolate','team-player-creme','team-player-flocos','team-player-morango','trio-saboroso-no-palito','tripolitano-no-palito','unipicole'].sort((a, b) => b.length - a.length)
+const slug = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-(c|com|de|da|do|e)(?=-)/g, '').replace(/^-|-$/g, '')
+function foto(nome) {
+  const p = E.dados?.prods.find((x) => x.nome === nome); if (p?.foto) return p.foto
+  const s = slug(nome), k = CATALOGO.includes(s) ? s : CATALOGO.find((c) => c.length >= 8 && s.includes(c))
+  return k ? `catalogo/${k}.webp` : ''
+}
+const fotoHtml = (nome, cls = 'ft') => { const f = foto(nome); return f ? `<img class="${cls}" src="${f}" alt="" loading="lazy">` : `<span class="${cls} sem">🍦</span>` }
 const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
 
 const PADRAO = {
@@ -15,7 +24,8 @@ const PADRAO = {
   lim: { diferenca: 5, sangria: 200, despesa: 100, desconto: 20, horaIni: 6, horaFim: 22, horasSemDados: 30 }
 }
 let cfg = { on: { ...PADRAO.on, ...(ls.get('cfg', {}).on || {}) }, lim: { ...PADRAO.lim, ...(ls.get('cfg', {}).lim || {}) } }
-const E = { aba: 'vivo', filtro: 'tudo', periodo: 'hoje', loja: 'todas', dados: null, carregando: false, erro: '' }
+const SPLASH_ATE = Date.now() + 3000
+const E = { aba: 'inicio', filtro: 'tudo', periodo: 'hoje', loja: 'todas', dados: null, carregando: false, erro: '' }
 
 // ---------- acesso ----------
 let sess = ls.get('sess', null)
@@ -81,21 +91,22 @@ async function carregar() {
     const de = (mes < somaDias(hoje, -6) ? mes : somaDias(hoje, -6)).toISOString()
     const deV = somaDias(hoje, -62).toISOString()
     const emb = `vendas!inner(criada_em,status,loja_id)&vendas.criada_em=gte.${de}&vendas.status=eq.concluida`
-    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, estMov, prods, pLoja] = await Promise.all([
+    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, estMov, prods, cats, pLoja] = await Promise.all([
       get('lojas?select=id,nome,meta_mensal_centavos,ativa&excluido_em=is.null'),
       get('usuarios?select=id,nome,perfil_id,loja_id,ativo'),
       get(`vendas?select=id,loja_id,operador_id,criada_em,total_centavos,desconto_centavos,status,numero,motivo_cancelamento,atualizado_em&criada_em=gte.${deV}&order=criada_em.desc`),
-      get(`venda_pagamentos?select=forma,valor_centavos,${emb}`),
-      get(`venda_itens?select=nome,qtd_milli,total_centavos,${emb}`),
+      get(`venda_pagamentos?select=venda_id,forma,valor_centavos,${emb}`),
+      get(`venda_itens?select=venda_id,nome,qtd_milli,total_centavos,${emb}`),
       get(`caixa_sessoes?select=id,loja_id,operador_id,aberta_em,fechada_em,diferenca_centavos,atualizado_em&aberta_em=gte.${de}&order=aberta_em.desc`),
       get(`caixa_movimentos?select=id,loja_id,tipo,valor_centavos,motivo,usuario_id,criado_em&criado_em=gte.${de}&order=criado_em.desc`),
       get(`estoque_movimentos?select=id,loja_id,produto_id,qtd_milli,motivo,usuario_id,criado_em&tipo=eq.perda&criado_em=gte.${de}&order=criado_em.desc`),
       get(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO)&data=gte.${de}&order=data.desc`),
       get('estoque_movimentos?select=loja_id,produto_id,qtd_milli'),
-      get('produtos?select=id,nome,ativo&excluido_em=is.null'),
+      get('produtos?select=id,nome,ativo,foto,categoria_id&excluido_em=is.null'),
+      get('categorias?select=id,nome&excluido_em=is.null'),
       get('produto_loja?select=produto_id,loja_id,estoque_minimo_milli')
     ])
-    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, prods, pLoja, saldo: saldos(estMov), em: new Date() }
+    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, prods, cats, pLoja, saldo: saldos(estMov), em: new Date() }
     ls.set('ultimaCarga', Date.now())
   } catch (e) { E.erro = e.message === 'sessao' ? 'sessao' : e.message || 'Erro ao carregar.' }
   E.carregando = false; desenhar(); avisarNovos()
@@ -189,22 +200,33 @@ function viewInicio() {
   const totp = Object.values(pg).reduce((a, b) => a + b, 0) || 1
   const NF = { dinheiro: 'Dinheiro', pix: 'Pix', cartao_debito: 'Débito', cartao_credito: 'Crédito' }
   const tp = {}; d.itens.filter((p) => noLoja(p.vendas) && new Date(p.vendas.criada_em).getTime() >= i0).forEach((p) => { const o = (tp[p.nome] ||= { q: 0, t: 0 }); o.q += p.qtd_milli / 1000; o.t += p.total_centavos })
-  const top = Object.entries(tp).sort((a, b) => b[1].t - a[1].t).slice(0, 5), mx = top[0]?.[1].t || 1
+  const top0 = Object.entries(tp).sort((a, b) => b[1].t - a[1].t).slice(0, 9), top = top0.length > 2 && top0.length % 2 === 0 ? top0.slice(0, -1) : top0
+  const pPorNome = new Map(d.prods.map((p) => [p.nome, p])), cNome = new Map((d.cats || []).map((c) => [c.id, c.nome])), cg = {}
+  for (const [n, o] of Object.entries(tp)) { const k = cNome.get(pPorNome.get(n)?.categoria_id) || 'Outros'; const c = (cg[k] ||= { nome: k, t: 0, top: n, mt: 0 }); c.t += o.t; if (o.t > c.mt) { c.mt = o.t; c.top = n } }
+  const cats = Object.values(cg).sort((a, b) => b.t - a.t).slice(0, 6), totc = cats.reduce((a, c) => a + c.t, 0) || 1
   const porLoja = d.lojas.filter((l) => l.ativa).map((l) => ({ l, t: vs.filter((v) => v.loja_id === l.id && v.status === 'concluida').reduce((a, v) => a + v.total_centavos, 0) }))
   const ant = resumo(vendasAnterior()), nAl = alertas().filter((x) => new Date(x.t).getTime() > ls.get('visto', 0)).length
   const NP = { hoje: 'hoje', semana: 'nos últimos 7 dias', mes: 'neste mês' }[E.periodo]
-  return `<div class="hero"><div><div class="rot" style="color:#cfd6ff">Vendas ${NP}</div><div class="big">${R(r.total)}</div><div class="peq" style="color:#fff">${delta(r.total, ant.total) || '&nbsp;'}</div><button class="btn p" data-a="alertas" style="margin-top:12px">${nAl ? nAl + ' alerta(s) novo(s)' : 'Ver alertas'}</button></div></div>
-  <div class="grade" style="margin-top:12px">
-  <div class="cart"><div class="kc t">${ic('cart')}</div><div class="rot">Pedidos</div><div class="val">${r.n}</div><div class="peq">${delta(r.n, ant.n)}</div></div>
-  <div class="cart"><div class="kc v">${ic('tag')}</div><div class="rot">Ticket médio</div><div class="val">${R(r.ticket)}</div><div class="peq">${delta(r.ticket, ant.ticket)}</div></div>
-  <div class="cart"><div class="kc a">${ic('x')}</div><div class="rot">Canceladas</div><div class="val">${r.canc}</div></div>
-  <div class="cart"><div class="kc o">${ic('pct')}</div><div class="rot">Descontos</div><div class="val">${R(r.desc)}</div></div></div>
+  void nAl
+  const c1 = top[0]
+  const qt = (o) => (o.q % 1 ? o.q.toFixed(2).replace('.', ',') : o.q)
+  const share = c1 && r.total ? Math.round((c1[1].t / r.total) * 100) : 0
+  const NP2 = { hoje: 'hoje', semana: 'em 7 dias', mes: 'no mês' }[E.periodo]
+  const mx2 = top[1]?.[1].t || 1
+  return `${c1 ? `<div class="hero2"><span class="bdg"><b>#1</b> Campeão de vendas</span><h2>${esc(c1[0])}</h2><p class="q">${qt(c1[1])} vendidos ${NP2}</p><p class="v" data-cont="${c1[1].t}" data-din="1">${R(c1[1].t)}</p>${share ? `<p class="sh">${share}% das vendas ${NP2 === 'hoje' ? 'do dia' : 'do período'}</p>` : ''}${fotoHtml(c1[0], 'hp')}</div>` : `<div class="hero2 vz"><h2>Nenhuma venda ${NP2}</h2><p class="q">Assim que a loja vender, o campeão aparece aqui com a foto.</p></div>`}
+  ${top.length > 1 ? `<div class="sec"><h2>Mais vendidos</h2></div><div class="gradep">${top.slice(1).map(([n, o], i) => `<div class="pcard"><span class="rk ${['s', 'b'][i] || ''}">${i + 2}</span><div class="im">${fotoHtml(n, 'gp')}</div><b>${esc(n)}</b><div class="ln"><small>${qt(o)} un.</small><strong>${R(o.t)}</strong></div>${i < 2 ? `<div class="br"><i style="width:${Math.round((o.t / mx2) * 100)}%"></i></div>` : ''}</div>`).join('')}</div>` : ''}
+  <div class="sec"><h2>Resumo ${{ hoje: 'do dia', semana: 'da semana', mes: 'do mês' }[E.periodo]}</h2></div>
+  <div class="kp2"><div class="k"><div class="ki az">${ic('cash')}</div><small>Vendido</small><b data-cont="${r.total}" data-din="1">${R(r.total)}</b><em>${delta(r.total, ant.total)}</em></div>
+  <div class="k"><div class="ki vm">${ic('cart')}</div><small>Pedidos</small><b data-cont="${r.n}">${r.n}</b><em>${delta(r.n, ant.n)}</em></div>
+  <div class="k"><div class="ki ce">${ic('ticket')}</div><small>Ticket médio</small><b>${R(r.ticket)}</b></div>
+  <div class="k"><div class="ki am">${ic('x')}</div><small>Canceladas · descontos</small><b>${r.canc} · ${R(r.desc)}</b></div></div>
+  ${cats.length ? `<div class="sec"><h2>Por categoria</h2></div><div class="cart cats">${cats.map((c) => `<div class="ct">${fotoHtml(c.top, 'cf')}<div style="flex:1;min-width:0"><b>${esc(c.nome)}</b><div class="barra" style="margin-top:6px"><i style="width:${Math.round((c.t / cats[0].t) * 100)}%"></i></div></div><div class="dir">${R(c.t)}<br><span>${Math.round((c.t / totc) * 100)}%</span></div></div>`).join('')}</div>` : ''}
   ${meta ? `<div class="cart" style="margin-top:12px"><div class="rot">Meta do mês · ${pct}%</div><div class="val" style="font-size:18px">${R(tm)} <small style="color:var(--s);font-size:13px">de ${R(meta)}</small></div><div class="barra r" style="margin-top:8px"><i style="width:${pct}%"></i></div></div>` : ''}
   <h2>${E.periodo === 'hoje' ? 'Vendas por hora' : 'Vendas por dia'}</h2><div class="cart">${grafico()}</div>
   <h2>Vendas dos últimos 30 dias</h2><div class="cart">${linha30()}</div>
   <h2>Formas de pagamento</h2><div class="cart">${Object.keys(pg).length ? Object.entries(pg).sort((a, b) => b[1] - a[1]).map(([f, v]) => `<div class="item"><div style="flex:1"><b>${NF[f] || f}</b><div class="barra" style="margin-top:6px"><i style="width:${Math.round((v / totp) * 100)}%"></i></div></div><div class="dir">${R(v)}<br><span>${Math.round((v / totp) * 100)}%</span></div></div>`).join('') : '<div class="vazio">Sem vendas no período.</div>'}</div>
-  <h2>Mais vendidos</h2><div class="cart">${top.length ? top.map(([n, o], i) => `<div class="item"><div class="pos ${i ? '' : 'p1'}">${i + 1}</div><div style="flex:1"><b>${esc(n)}</b><div class="barra" style="margin-top:6px"><i style="width:${Math.round((o.t / mx) * 100)}%"></i></div></div><div class="dir">${R(o.t)}<br><span>${o.q % 1 ? o.q.toFixed(2) : o.q} un.</span></div></div>`).join('') : '<div class="vazio">Sem vendas no período.</div>'}</div>
-  ${porLoja.length > 1 && E.loja === 'todas' ? `<h2>Por loja</h2><div class="cart">${porLoja.map((x) => `<div class="item"><div class="av">${esc(x.l.nome[0])}</div><b>${esc(x.l.nome)}</b><div class="dir">${R(x.t)}</div></div>`).join('')}</div>` : ''}`
+  ${porLoja.length > 1 && E.loja === 'todas' ? `<h2>Por loja</h2><div class="cart">${porLoja.map((x) => `<div class="item"><div class="av">${esc(x.l.nome[0])}</div><b>${esc(x.l.nome)}</b><div class="dir">${R(x.t)}</div></div>`).join('')}</div>` : ''}
+  <div class="bn2"><img src="img/donos.webp" alt="Os donos da Saint Luiger"><p>Mais sabor em<br>cada momento!<small>Saint Luiger · desde 1995</small></p></div>`
 }
 function viewEquipe() {
   const vs = vendasPeriodo(), por = {}
@@ -225,7 +247,13 @@ function viewAjustes() {
   <button class="btn s" id="notif">${ls.get('pushAtivo', false) ? 'Avisos ativos neste celular · reativar' : 'Ativar avisos neste celular'}</button><div style="height:10px"></div><button class="btn s" id="sair">Sair</button>`
 }
 function viewLogin(msg = '') {
-  return `<div class="login"><img class="logo" src="icones/logo.png" alt="Saint Luiger"><h1>Painel do Dono</h1><p>Sorvetes Saint Luiger</p>${msg ? `<div class="erro">${esc(msg)}</div>` : ''}<input id="em" type="email" placeholder="E-mail do administrador" autocomplete="username" value="${esc(sess?.email || ls.get('email', ''))}"><input id="se" type="password" placeholder="Senha" autocomplete="current-password"><button class="btn" id="ent">Entrar</button><p style="margin-top:22px;font-size:12px"><img src="icones/lencode.png" alt="" style="width:16px;height:16px;border-radius:4px;vertical-align:-3px"> Desenvolvido por <b>LenCode</b></p></div>`
+  return `<div class="login"><div class="lgc"><img src="icones/logo.png" alt="Saint Luiger"></div><h1 class="slogan">SABOR E QUALIDADE<br>EM CADA MOMENTO!</h1>
+  <div class="bolas"><img src="img/bola1.webp" alt="" class="b1"><img src="img/bola2.webp" alt="" class="b2"><img src="img/bola3.webp" alt="" class="b3"></div>
+  ${msg ? `<div class="erro">${esc(msg)}</div>` : ''}
+  <label class="cp">✉<input id="em" type="email" placeholder="E-mail do administrador" autocomplete="username" value="${esc(sess?.email || ls.get('email', ''))}"></label>
+  <label class="cp">🔒<input id="se" type="password" placeholder="Senha" autocomplete="current-password"></label>
+  <button class="btn ent" id="ent">Entrar</button>
+  <p class="por"><img src="icones/lencode.png" alt=""> Desenvolvido por <b>LenCode</b></p></div>`
 }
 function eventos() {
   const multi = E.dados.lojas.filter((l) => l.ativa).length > 1, lj = (id) => (multi ? ` · ${esc(nomeL(id))}` : '')
@@ -241,16 +269,29 @@ function eventos() {
 }
 const diaRot = (t) => { const d = ini(t).getTime(), h = ini(new Date()).getTime(); return d === h ? 'Hoje' : d === h - 864e5 ? 'Ontem' : new Date(t).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }) }
 function viewVivo() {
-  let ev = eventos(); if (E.filtro === 'alertas') ev = ev.filter((x) => x.alerta)
-  ev = ev.slice(0, 80)
-  let ult = '', html = ''
-  for (const x of ev) {
-    const r = diaRot(x.t); if (r !== ult) { html += `<div class="dia">${r}</div>`; ult = r }
-    html += `<div class="ev"><div class="dot ${x.k}">${x.ic}</div><div class="c">${x.val ? `<span class="v">${x.val}</span>` : ''}<b>${esc(x.ti)}</b><small>${x.tx} · ${new Date(x.t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`
+  const al = alertas(), visto = ls.get('vistoAntes', 0), novos = al.filter((x) => new Date(x.t).getTime() > visto).length
+  const alHtml = (x) => `<div class="al2 ${x.g === 'o' ? 'ok' : x.g === 'g' ? 'gr' : ''}"><span class="ai">${ic(x.g === 'o' ? 'ok' : 'alert')}</span><div style="flex:1;min-width:0"><b>${esc(x.ti)}</b><span>${x.tx}</span></div><em>${quando(x.t)}</em></div>`
+  if (E.filtro === 'alertas') return `<div class="sec"><h2>Alertas dos últimos 7 dias</h2><button class="lk" data-f="tudo">‹ Voltar</button></div>${al.length ? al.map(alHtml).join('') : '<div class="cart vazio">Tudo certo. Nenhum alerta.</div>'}`
+  const d = E.dados, lim7 = somaDias(ini(new Date()), -6).getTime()
+  const vs = d.vendas.filter((v) => noLoja(v) && v.status === 'concluida' && new Date(v.criada_em).getTime() >= lim7).slice(0, 30)
+  const NF = { dinheiro: ['Dinheiro', 'din'], pix: ['Pix', 'pix'], cartao_debito: ['Débito', 'deb'], cartao_credito: ['Crédito', 'cre'], fiado: ['Fiado', 'fia'] }
+  const multi = d.lojas.filter((l) => l.ativa).length > 1
+  const lojasV = d.lojas.filter((l) => l.ativa && (E.loja === 'todas' || l.id === E.loja)).map((l) => {
+    const cx = d.caixas.find((c) => c.loja_id === l.id && !c.fechada_em), hj = resumo(vendasPeriodo('hoje').filter((v) => v.loja_id === l.id))
+    return `<div class="live"><span class="dot ${cx ? '' : 'off'}"></span><div style="flex:1;min-width:0"><b>${esc(l.nome)} ${cx ? 'vendendo agora' : 'com caixa fechado'}</b><small>${cx ? `Caixa aberto por ${esc(nomeU(cx.operador_id))} às ${new Date(cx.aberta_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Nenhum caixa aberto'}</small></div><strong>${R(hj.total)}</strong></div>`
+  }).join('')
+  const vHtml = (v) => {
+    const its = d.itens.filter((x) => x.venda_id === v.id).sort((a, b) => b.total_centavos - a.total_centavos)
+    const fs = [...new Set(d.pagtos.filter((p) => p.venda_id === v.id).map((p) => p.forma))]
+    const nomes = its.map((x) => x.nome)
+    return `<div class="vd"><div class="st">${nomes.slice(0, 2).map((n) => fotoHtml(n, 'sp')).join('') || '<span class="sp sem">🛒</span>'}</div><div class="tx"><b>Venda nº ${v.numero}</b><span>${esc(nomes.slice(0, 2).join(' + ') || 'Venda')}${nomes.length > 2 ? ` + ${nomes.length - 2}` : ''}</span><div class="pgs">${fs.map((f) => `<i class="pg ${NF[f]?.[1] || ''}">${NF[f]?.[0] || esc(f)}</i>`).join('')}${multi ? `<i class="pg">${esc(nomeL(v.loja_id))}</i>` : ''}</div></div><div class="vl"><b>${R(v.total_centavos)}</b><small>${quando(v.criada_em)}</small><small>${esc(nomeU(v.operador_id).split(' ')[0])}</small></div></div>`
   }
-  return `<div class="filtro"><button class="${E.filtro === 'tudo' ? 'on' : ''}" data-f="tudo">Tudo</button><button class="${E.filtro === 'alertas' ? 'on' : ''}" data-f="alertas">Só alertas</button></div>
-  <div class="tl">${html || '<div class="cart vazio">Nada por aqui nos últimos 7 dias.</div>'}</div>`
+  return `${lojasV}
+  ${al.length ? `<div class="sec"><h2>Alertas</h2><button class="lk" data-f="alertas">${novos ? novos + (novos > 1 ? ' novos' : ' novo') : 'Ver todos'} ›</button></div>${al.slice(0, 2).map(alHtml).join('')}` : ''}
+  <div class="sec"><h2>Últimas vendas</h2></div>
+  ${vs.length ? vs.map(vHtml).join('') : '<div class="cart vazio">Nenhuma venda nos últimos 7 dias.</div>'}`
 }
+const quando = (t) => { const h = new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); const r = diaRot(t); return Date.now() - new Date(t).getTime() < 120000 ? 'agora' : r === 'Hoje' ? h : r === 'Ontem' ? 'ontem ' + h : new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + h }
 function viewLojas() {
   const d = E.dados, mes = new Date(ini(new Date()).getFullYear(), ini(new Date()).getMonth(), 1).getTime(), hoje = ini(new Date()).getTime()
   return `<h2>Lojas</h2>` + d.lojas.filter((l) => l.ativa).map((l) => {
@@ -263,10 +304,25 @@ function viewLojas() {
     ${l.meta_mensal_centavos ? `<div class="rot" style="margin-top:10px">Meta ${R(l.meta_mensal_centavos)} · ${pct}%</div><div class="barra r" style="margin-top:6px"><i style="width:${pct}%"></i></div>` : '<div class="rot" style="margin-top:10px">Sem meta definida (Lojas e metas, no sistema).</div>'}</div>`
   }).join('')
 }
+function viewSplash() {
+  return `<div class="splash"><div class="onda o1"></div><div class="onda o2"></div>
+  <div class="anel pop"><svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="100" class="fundo"/><circle cx="110" cy="110" r="100" class="gira"/></svg><div class="lgc"><img src="icones/logo.png" alt="Saint Luiger"></div></div>
+  <p class="msg">${sess ? 'Buscando as vendas das lojas' : 'Preparando o seu painel'}<span class="dots"><i>.</i><i>.</i><i>.</i></span></p>
+  <p class="por"><img src="icones/lencode.png" alt=""> LenCode</p></div>`
+}
+function contar() {
+  document.querySelectorAll('[data-cont]').forEach((el) => {
+    const fim = Number(el.dataset.cont), t0 = performance.now(), dur = 900, din = el.dataset.din === '1'
+    const passo = (t) => { const k = Math.min(1, (t - t0) / dur), v = fim * (1 - Math.pow(1 - k, 3)); el.textContent = din ? R(Math.round(v)) : Math.round(v); if (k < 1) requestAnimationFrame(passo) }
+    requestAnimationFrame(passo)
+  })
+}
+let ultimaAba = ''
 function desenhar() {
+  if (Date.now() < SPLASH_ATE || (sess && !E.dados && !E.erro)) { $('#app').innerHTML = viewSplash(); if (Date.now() < SPLASH_ATE) setTimeout(desenhar, SPLASH_ATE - Date.now() + 20); return }
   const app = $('#app')
   if (!sess) { app.innerHTML = viewLogin(E.msg || ''); $('#ent').onclick = entrar; $('#se').onkeydown = (e) => e.key === 'Enter' && entrar(); return }
-  const tit = { vivo: 'Ao vivo', inicio: 'Resumo', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes' }[E.aba]
+  const tit = { vivo: 'Ao vivo', inicio: 'Início', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes' }[E.aba]
   const nAl = E.dados ? alertas().filter((x) => new Date(x.t).getTime() > ls.get('visto', 0)).length : 0
   let corpo = ''
   if (E.erro === 'sessao') { sess = null; ls.set('sess', null); E.msg = 'Sua sessão expirou. Entre de novo.'; return desenhar() }
@@ -277,17 +333,29 @@ function desenhar() {
   let tot = ''
   if (E.dados) { const r = resumo(vendasPeriodo('hoje')); tot = `<div class="tots"><div><small>VENDAS HOJE</small><b>${R(r.total)}</b></div><div><small>PEDIDOS</small><b>${r.n}</b></div><div><small>TICKET</small><b>${R(r.ticket)}</b></div></div>` }
   const chipsP = E.aba === 'inicio' || E.aba === 'equipe'
-  app.innerHTML = `<header class="hd"><div class="l"><img class="lg" src="icones/logo.png" alt="Saint Luiger"><div class="tt"><b>Saint Luiger</b><small>${E.carregando ? 'Atualizando…' : E.dados ? 'Atualizado às ' + E.dados.em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}</small></div><div class="sp"></div><button class="ib" id="rec" aria-label="Atualizar">${ic('ref')}</button><button class="ib" data-a="vivo" data-alerta="1" aria-label="Alertas">${ic('bell')}${nAl ? `<span class="bolha">${nAl}</span>` : ''}</button><button class="ib" data-a="ajustes" aria-label="Ajustes">${ic('cog')}</button></div>${tot}</header>
+  const dono = (E.dados?.usuarios.find((u) => u.perfil_id === 'admin')?.nome || '').split(' ')[0]
+  const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const lojaTxt = E.loja === 'todas' ? (lojas.length > 1 ? 'Todas as lojas' : lojas[0]?.nome || '') : nomeL(E.loja)
+  const ultLoja = E.dados ? Math.max(0, ...E.dados.vendas.map((v) => new Date(v.atualizado_em).getTime())) : 0
+  const sub = E.aba === 'inicio' ? `${hoje[0].toUpperCase() + hoje.slice(1)} · ${esc(lojaTxt)}`
+    : E.aba === 'vivo' ? `<i class="pt ${ultLoja && Date.now() - ultLoja < 36e5 ? 'on' : ''}"></i>${ultLoja ? 'Última venda ' + quando(ultLoja) : 'Sem vendas recentes'} · ${E.carregando ? 'Atualizando…' : E.dados ? 'Atualizado às ' + E.dados.em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}`
+    : esc(lojaTxt)
+  void tot
+  const hr = new Date().getHours(), saud = hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite'
+  const titulo = E.aba === 'inicio' ? `${saud}${dono ? ', ' + esc(dono) : ''}` : tit
+  const sub2 = E.aba === 'inicio' ? `${hoje[0].toUpperCase() + hoje.slice(1)} · ${esc(lojaTxt)}` : E.aba === 'vivo' ? (E.carregando ? 'Atualizando…' : E.dados ? 'Atualizado às ' + E.dados.em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') : esc(lojaTxt)
+  void sub
+  app.innerHTML = `<header class="hd2"><img class="lg" src="icones/logo.png" alt="Saint Luiger"><div class="t"><b>${titulo}</b><small id="rec" role="button">${sub2}</small></div><button class="ib2" data-a="vivo" data-alerta="1" aria-label="Alertas">${ic('bell')}${nAl ? '<i></i>' : ''}</button><button class="ib2" data-a="ajustes" aria-label="Ajustes">${ic('cog')}</button></header>
   ${lojas.length > 1 && E.aba !== 'ajustes' && E.aba !== 'lojas' ? `<div class="chips"><button class="chip ${E.loja === 'todas' ? 'on' : ''}" data-l="todas">Todas as lojas</button>${lojas.map((l) => `<button class="chip ${E.loja === l.id ? 'on' : ''}" data-l="${l.id}">${esc(l.nome)}</button>`).join('')}</div>` : ''}
-  ${chipsP ? `<div class="chips">${[['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(([k, n]) => `<button class="chip ${E.periodo === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>` : ''}
-  ${E.aba === 'ajustes' ? `<div class="ola"><h1>${tit}</h1></div>` : ''}
+  ${chipsP ? `<div class="seg2">${[['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(([k, n]) => `<button class="${E.periodo === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>` : ''}
   <div class="corpo">${corpo}</div>
-  <nav class="nav"><div>${[['vivo', ic('bell'), 'Ao vivo'], ['inicio', ic('home'), 'Resumo'], ['equipe', ic('users'), 'Equipe'], ['lojas', ic('tag'), 'Lojas']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('')}</div></nav>`
-  app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; if (b.dataset.alerta) E.filtro = 'alertas'; if (E.aba === 'vivo') ls.set('visto', Date.now()); desenhar(); scrollTo(0, 0) }))
+  <nav class="nav"><div>${[['inicio', ic('home'), 'Início'], ['vivo', ic('live'), 'Ao vivo'], ['equipe', ic('users'), 'Equipe'], ['lojas', ic('store'), 'Lojas']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('')}</div></nav>`
+  app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; if (b.dataset.alerta) E.filtro = 'alertas'; if (E.aba === 'vivo') { ls.set('vistoAntes', ls.get('visto', 0)); ls.set('visto', Date.now()) } desenhar(); scrollTo(0, 0) }))
   app.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { E.filtro = b.dataset.f; desenhar() }))
   app.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { E.periodo = b.dataset.p; desenhar() }))
   app.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { E.loja = b.dataset.l; desenhar() }))
   $('#rec').onclick = carregar
+  if (ultimaAba !== E.aba) { app.classList.remove('entra'); void app.offsetWidth; app.classList.add('entra'); contar(); ultimaAba = E.aba }
   const re = $('#re'); if (re) re.onclick = carregar
   app.querySelectorAll('[data-on]').forEach((i) => (i.onchange = () => { cfg.on[i.dataset.on] = i.checked; ls.set('cfg', cfg); salvarCfgNuvem() }))
   app.querySelectorAll('[data-lim]').forEach((i) => (i.onchange = () => { cfg.lim[i.dataset.lim] = Math.max(0, Number(i.value) || 0); ls.set('cfg', cfg); salvarCfgNuvem() }))

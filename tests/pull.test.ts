@@ -8,7 +8,7 @@ const CAT = '22222222-2222-4222-8222-222222222222'
 
 function amb() {
   const { db, relogio } = bancoConfigurado()
-  const nuvem: Record<string, Record<string, unknown>[]> = { categorias: [], produtos: [], produto_codigos_barras: [], clientes: [], chat_mensagens: [] }
+  const nuvem: Record<string, Record<string, unknown>[]> = { categorias: [], produtos: [], produto_codigos_barras: [], clientes: [], chat_mensagens: [], lancamentos: [] }
   const urls: string[] = []
   const http: Http = async (url) => {
     urls.push(url)
@@ -67,5 +67,19 @@ describe('sincronização: nuvem → este computador', () => {
     const r = await sync.puxar()
     expect(r.recebidos).toBe(0)
     expect(r.erro).not.toBe('')
+  })
+})
+
+describe('recebimento atualiza sem apagar (upsert)', () => {
+  it('produto alterado na nuvem (ex.: custo pelo app) mantém os códigos de barras e as vendas', async () => {
+    const a = amb()
+    a.nuvem.categorias.push(cat())
+    a.nuvem.produtos.push(prod(1, 1500, '2026-12-17T10:00:00+00:00'))
+    a.nuvem.produto_codigos_barras.push({ codigo: '789999', produto_id: ID1, criado_em: '2026-12-17T10:00:00+00:00' })
+    expect((await a.sync.puxar()).erro).toBe('')
+    a.nuvem.produtos.splice(0, 1, { ...prod(2, 1500, '2026-12-18T10:00:00+00:00'), custo_centavos: 900 })
+    expect((await a.sync.puxar()).erro).toBe('')
+    expect(a.db.prepare('SELECT custo_centavos AS c FROM produtos WHERE id = ?').get(ID1)).toMatchObject({ c: 900 })
+    expect((a.db.prepare("SELECT COUNT(*) AS n FROM produto_codigos_barras WHERE produto_id = ?").get(ID1) as { n: number }).n).toBe(1)
   })
 })

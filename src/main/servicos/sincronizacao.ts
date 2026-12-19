@@ -14,6 +14,7 @@ const TABELAS_PULL: { nome: string; pk: string; cursor: 'atualizado_em' | 'criad
   { nome: 'produto_codigos_barras', pk: 'codigo', cursor: 'criado_em', versao: false },
   { nome: 'clientes', pk: 'id', cursor: 'atualizado_em', versao: true },
   { nome: 'chat_mensagens', pk: 'id', cursor: 'criado_em', versao: false },
+  { nome: 'lancamentos', pk: 'id', cursor: 'atualizado_em', versao: true },
 ]
 
 class ErroEnvio extends Error {
@@ -178,7 +179,9 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
           o[c] = v ?? null
         }
         const cols = Object.keys(o)
-        db.prepare(`INSERT OR REPLACE INTO ${t.nome} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...(cols.map((c) => o[c]) as (string | number | null)[]))
+        // UPSERT (não REPLACE): REPLACE apaga a linha antes, o que levaria junto os códigos de barras e travaria em vendas já feitas.
+        const upd = cols.filter((c) => c !== t.pk).map((c) => `${c} = excluded.${c}`).join(', ')
+        db.prepare(`INSERT INTO ${t.nome} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON CONFLICT(${t.pk}) DO ${upd ? 'UPDATE SET ' + upd : 'NOTHING'}`).run(...(cols.map((c) => o[c]) as (string | number | null)[]))
         n++
       }
       // O que veio da nuvem não precisa voltar para a nuvem.

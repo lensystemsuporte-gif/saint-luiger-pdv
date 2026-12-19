@@ -95,8 +95,10 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
   }
 
   function listar(token: string, filtro: FiltroProdutos = {}): ProdutoLinha[] {
-    auth.exigirPermissao(token, 'produtos.ver')
+    const sv = auth.exigirPermissao(token, 'produtos.ver')
     let r = carregar().filter((p) => p.id !== ID_AVULSO)
+    // O custo (quanto a loja paga) é só dos donos.
+    if (!sv.permissoes.includes('produtos.custo')) r = r.map((p) => ({ ...p, custoCentavos: 0 }))
     if (!filtro.incluirInativos) r = r.filter((p) => p.ativo)
     if (filtro.categoriaId) r = r.filter((p) => p.categoriaId === filtro.categoriaId)
     const busca = normalizar(filtro.busca ?? '')
@@ -132,6 +134,11 @@ export function criarProdutos(db: Banco, auth: Auth, agora: Relogio) {
 
   function salvar(token: string, d: ProdutoDados): ResultadoSalvar {
     const s = auth.exigirPermissao(token, 'produtos.editar')
+    if (!s.permissoes.includes('produtos.custo')) {
+      // Sem a permissão do custo, o que vier do formulário é ignorado: vale o custo que já estava gravado.
+      const c = d.id ? (db.prepare('SELECT custo_centavos FROM produtos WHERE id = ?').get(d.id) as { custo_centavos: number } | undefined)?.custo_centavos ?? 0 : 0
+      d = { ...d, custoCentavos: c }
+    }
     const erros = validar(d)
     if (d.plu != null && (!Number.isInteger(d.plu) || d.plu < 1 || d.plu > 99999)) erros.plu = 'Código da balança: de 1 a 99999.'
     else if (d.plu != null && db.prepare('SELECT 1 FROM produtos WHERE plu = ? AND excluido_em IS NULL AND id <> ?').get(d.plu, d.id ?? '')) erros.plu = 'Outro produto já usa este código da balança.'

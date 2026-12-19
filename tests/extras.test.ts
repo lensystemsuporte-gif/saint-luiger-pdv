@@ -3,6 +3,7 @@ import { criarAuth } from '../src/main/servicos/auth'
 import { criarCaixa } from '../src/main/servicos/caixa'
 import { criarEstoque } from '../src/main/servicos/estoque'
 import { criarProdutos } from '../src/main/servicos/produtos'
+import { criarFuncionarios } from '../src/main/servicos/funcionarios'
 import { novoId } from '../src/main/servicos/base'
 import { abrirEMigrar } from '../src/main/db/banco'
 import { configuracaoInicial } from '../src/main/servicos/setup'
@@ -70,5 +71,20 @@ describe('extras', () => {
     expect(v).toHaveLength(1)
     expect(v[0]).toMatchObject({ lote: 'L123', nome: 'Pote 2L' })
     expect(v[0].dias).toBeGreaterThanOrEqual(9)
+  })
+})
+
+describe('custo só para os donos', () => {
+  it('funcionária não vê o custo e, ao editar o produto, não apaga o custo gravado', () => {
+    const a = amb()
+    const r = a.prod.salvar(a.t, { nome: 'Pote 2L', categoriaId: null, unidade: 'UN', precoCentavos: 2490, custoCentavos: 1390, fornecedor: '', ativo: true, codigos: [] })
+    if (!r.ok) throw new Error('x')
+    const lojaId = (a.db.prepare('SELECT id FROM lojas LIMIT 1').get() as { id: string }).id
+    const fun = criarFuncionarios(a.db, a.auth, a.relogio.agora)
+    const m = fun.salvar(a.t, { nome: 'Maria', perfilId: 'operador', lojaId, pin: '4821' }); if (!m.ok) throw new Error('m')
+    const l = a.auth.entrar(m.id, '4821'); if (!l.ok) throw new Error('login')
+    expect(a.prod.listar(l.sessao.token, {})[0].custoCentavos).toBe(0)
+    expect(a.prod.salvar(l.sessao.token, { id: r.id, nome: 'Pote 2L Chocolate', categoriaId: null, unidade: 'UN', precoCentavos: 2490, custoCentavos: 0, fornecedor: '', ativo: true, codigos: [] }).ok).toBe(true)
+    expect(a.prod.listar(a.t, {})[0]).toMatchObject({ nome: 'Pote 2L Chocolate', custoCentavos: 1390 })
   })
 })

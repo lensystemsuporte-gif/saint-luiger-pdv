@@ -57,6 +57,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
   const token = sessao.token
   const podeEditar = sessao.permissoes.includes('produtos.editar')
   const podePreco = sessao.permissoes.includes('produtos.preco')
+  const verCusto = sessao.permissoes.includes('produtos.custo')
   const [produtos, setProdutos] = useState<ProdutoLinha[]>([])
   const [categorias, setCategorias] = useState<CategoriaLinha[]>([])
   const [busca, setBusca] = useState('')
@@ -139,7 +140,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
       <div className="cartao overflow-hidden">
         <table className="tabela">
           <thead>
-            <tr><th>Produto</th><th>Categoria</th><th className="text-right">Preço</th><th className="text-right">Custo</th><th className="text-right">Margem</th><th>Códigos</th></tr>
+            <tr><th>Produto</th><th>Categoria</th><th className="text-right">Preço</th>{verCusto && <><th className="text-right">Custo</th><th className="text-right">Margem</th></>}<th>Códigos</th></tr>
           </thead>
           <tbody>
             {visiveis.map((p) => {
@@ -149,8 +150,8 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
                   <td className="font-semibold">{p.nome}{!p.ativo && <span className="ml-2 rounded bg-fundo px-2 py-0.5 text-xs">inativo</span>}</td>
                   <td>{p.categoriaNome ?? '—'}</td>
                   <td className="text-right tabular-nums">{formatarReais(p.precoCentavos)}{p.unidade === 'KG' ? '/kg' : ''}</td>
-                  <td className="text-right tabular-nums">{p.custoCentavos ? formatarReais(p.custoCentavos) : '—'}</td>
-                  <td className="text-right tabular-nums">{m === null || !p.custoCentavos ? '—' : `${m.toString().replace('.', ',')}%`}</td>
+                  {verCusto && <><td className="text-right tabular-nums">{p.custoCentavos ? formatarReais(p.custoCentavos) : '—'}</td>
+                  <td className="text-right tabular-nums">{m === null || !p.custoCentavos ? '—' : `${m.toString().replace('.', ',')}%`}</td></>}
                   <td className="text-xs text-suave">{p.codigos.length ? p.codigos.join(', ') : <span className="text-suave">sem código · vende pelo toque ou nome</span>}</td>
                 </tr>
               )
@@ -160,7 +161,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
         </table>
       </div>
 
-      {form && <FormularioProduto form={form} categorias={categorias} podeEditar={podeEditar} podePreco={podePreco} podeAjustar={sessao.permissoes.includes('estoque.ajustar')} token={token} aviso={aviso}
+      {form && <FormularioProduto form={form} categorias={categorias} podeEditar={podeEditar} podePreco={podePreco} podeAjustar={sessao.permissoes.includes('estoque.ajustar')} verCusto={verCusto} token={token} aviso={aviso}
         aoFechar={() => setForm(null)} aoSalvar={async () => { setForm(null); await carregar() }} />}
       {balanca && <ConfigBalanca token={token} aoFechar={() => setBalanca(false)} />}
       {importando && <ImportarProdutos token={token} aoFechar={async () => { setImportando(false); await carregar() }} />}
@@ -185,7 +186,7 @@ function Modal({ titulo, aoFechar, children }: { titulo: string; aoFechar: () =>
   )
 }
 
-function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, podeAjustar, token, aviso, aoFechar, aoSalvar }: { form: Form; categorias: CategoriaLinha[]; podeEditar: boolean; podePreco: boolean; podeAjustar: boolean; token: string; aviso: string; aoFechar: () => void; aoSalvar: () => Promise<void> }) {
+function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, podeAjustar, verCusto, token, aviso, aoFechar, aoSalvar }: { form: Form; categorias: CategoriaLinha[]; podeEditar: boolean; podePreco: boolean; podeAjustar: boolean; verCusto: boolean; token: string; aviso: string; aoFechar: () => void; aoSalvar: () => Promise<void> }) {
   const [f, setF] = useState(inicial)
   const [codigo, setCodigo] = useState('')
   const [erros, setErros] = useState<Record<string, string>>({})
@@ -255,9 +256,9 @@ function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, p
         <Campo rotulo={f.unidade === 'KG' ? 'Preço por kg (R$)' : 'Preço de venda (R$)'} erro={erros.preco} dica={f.id && !podePreco ? 'Você não tem permissão para alterar o preço.' : undefined}>
           <input inputMode="decimal" className={entrada} value={f.preco} disabled={somenteLeitura || (!!f.id && !podePreco)} onChange={(e) => set('preco', e.target.value)} placeholder="0,00" />
         </Campo>
-        <Campo rotulo="Custo (R$)" erro={erros.custo} dica={margem !== null && custo ? `Margem: ${margem.toString().replace('.', ',')}%` : undefined}>
+        {verCusto && <Campo rotulo="Custo (R$)" erro={erros.custo} dica={margem !== null && custo ? `Margem: ${margem.toString().replace('.', ',')}%` : undefined}>
           <input inputMode="decimal" className={entrada} value={f.custo} disabled={somenteLeitura} onChange={(e) => set('custo', e.target.value)} placeholder="0,00" />
-        </Campo>
+        </Campo>}
         <Campo rotulo={f.unidade === 'KG' ? 'Quantidade em estoque (kg)' : 'Quantidade em estoque'} erro={erros.estoque} dica={travaEstoque ? 'Para mudar a quantidade precisa da permissão de ajuste de estoque.' : f.id ? 'Mudar aqui registra um ajuste de estoque.' : 'Opcional. Entra como estoque inicial desta loja.'}>
           <input inputMode="decimal" aria-label="Quantidade em estoque" className={entrada} value={f.estoque} disabled={somenteLeitura || travaEstoque} onChange={(e) => set('estoque', e.target.value)} placeholder="0" />
         </Campo>

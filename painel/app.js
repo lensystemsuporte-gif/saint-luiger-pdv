@@ -2,7 +2,7 @@
 // Usa apenas a URL e a chave PÚBLICA. Nunca coloque aqui a service_role nem senha do banco.
 const URL_BASE = 'https://edmtrzyjveslhaqbwsor.supabase.co'
 const CHAVE = 'sb_publishable_fQpXxdDzWyQXpsbuP3elnA_VAcQf9zv'
-const ICO = {'live': '<path d="M3 12h4l3-8 4 16 3-8h4"/>', 'store': '<path d="M3 9 5 3h14l2 6M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 'alert': '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'ok': '<path d="M20 6 9 17l-5-5"/>', 'ticket': '<path d="M3 7v3a2 2 0 0 1 0 4v3h18v-3a2 2 0 0 1 0-4V7z"/>', 'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
+const ICO = {'menu': '<path d="M4 6h16M4 12h16M4 18h16"/>', 'live': '<path d="M3 12h4l3-8 4 16 3-8h4"/>', 'store': '<path d="M3 9 5 3h14l2 6M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 'alert': '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'ok': '<path d="M20 6 9 17l-5-5"/>', 'ticket': '<path d="M3 7v3a2 2 0 0 1 0 4v3h18v-3a2 2 0 0 1 0-4V7z"/>', 'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
 const ic = (n) => `<svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`
 const VAPID_PUBLICA = 'BJI_lup0eG9mQcuQym7rsi2MQkI_zSjINpV22x9Sp1JmWjrQVFgbDZBxaI-o6gzKfN2BWjB20YPBNMMukyN9X1Y' // chave pública (a privada fica só no Supabase)
 const $ = (s) => document.querySelector(s)
@@ -58,6 +58,23 @@ async function escrever(caminho, corpo, prefer = 'resolution=merge-duplicates,re
   if (r.status === 401) { await renovar(); r = await f() }
   if (!r.ok) throw new Error(`Falha ao salvar (${r.status})`)
 }
+async function alterar(caminho, corpo, metodo = 'PATCH') {
+  const f = () => fetch(`${URL_BASE}/rest/v1/${caminho}`, { method: metodo, headers: { apikey: CHAVE, Authorization: `Bearer ${sess.access}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(corpo) })
+  let r = await f()
+  if (r.status === 401) { await renovar(); r = await f() }
+  if (!r.ok) throw new Error(`Não consegui salvar (${r.status}). Verifique a internet.`)
+}
+async function funcao(nome, corpo, logado) {
+  const r = await fetch(`${URL_BASE}/functions/v1/${nome}`, { method: 'POST', headers: { apikey: CHAVE, Authorization: `Bearer ${logado ? sess.access : CHAVE}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.erro || (r.status === 404 ? 'O convite ainda não está ligado no servidor. Fale com a LenCode.' : 'Não consegui agora. Tente de novo.'))
+  return j
+}
+const meuNome = () => (jwt(sess?.access || '')?.user_metadata?.nome || '').trim()
+const lerR = (t) => { const s = String(t || '').replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); const n = Math.round(Number(s) * 100); return s && Number.isFinite(n) && n >= 0 ? n : null }
+const dIsoL = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const CATS_DESP = ['Fornecedor', 'Aluguel', 'Salários', 'Energia', 'Água', 'Internet', 'Manutenção', 'Impostos', 'Outras']
+const COR_CAT = ['#1E2A6E', '#1FA2D6', '#C8202F', '#F4B400', '#17845A', '#7B3C8F', '#E07B39', '#5E6B8A', '#A0A6BC']
 let _t
 function salvarCfgNuvem() { clearTimeout(_t); _t = setTimeout(() => escrever('push_config?on_conflict=id', { id: 1, config: cfg, atualizado_em: new Date().toISOString() }).catch(() => {}), 600) }
 const b64 = (b) => { const p = '='.repeat((4 - (b.length % 4)) % 4), s = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, (c) => c.charCodeAt(0)) }
@@ -91,7 +108,8 @@ async function carregar() {
     const de = (mes < somaDias(hoje, -6) ? mes : somaDias(hoje, -6)).toISOString()
     const deV = somaDias(hoje, -62).toISOString()
     const emb = `vendas!inner(criada_em,status,loja_id)&vendas.criada_em=gte.${de}&vendas.status=eq.concluida`
-    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, estMov, prods, cats, pLoja] = await Promise.all([
+    const anoIni = new Date(hoje.getFullYear(), 0, 1), dIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, estMov, prods, cats, pLoja, lancs, contas] = await Promise.all([
       get('lojas?select=id,nome,meta_mensal_centavos,ativa&excluido_em=is.null'),
       get('usuarios?select=id,nome,perfil_id,loja_id,ativo'),
       get(`vendas?select=id,loja_id,operador_id,criada_em,total_centavos,desconto_centavos,status,numero,motivo_cancelamento,atualizado_em&criada_em=gte.${deV}&order=criada_em.desc`),
@@ -102,11 +120,13 @@ async function carregar() {
       get(`estoque_movimentos?select=id,loja_id,produto_id,qtd_milli,motivo,usuario_id,criado_em&tipo=eq.perda&criado_em=gte.${de}&order=criado_em.desc`),
       get(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO)&data=gte.${de}&order=data.desc`),
       get('estoque_movimentos?select=loja_id,produto_id,qtd_milli'),
-      get('produtos?select=id,nome,ativo,foto,categoria_id&excluido_em=is.null'),
+      get('produtos?select=id,nome,ativo,foto,categoria_id,preco_centavos,custo_centavos,unidade,versao&excluido_em=is.null'),
       get('categorias?select=id,nome&excluido_em=is.null'),
-      get('produto_loja?select=produto_id,loja_id,estoque_minimo_milli')
+      get('produto_loja?select=produto_id,loja_id,estoque_minimo_milli'),
+      get(`lancamentos?select=id,loja_id,tipo,categoria,descricao,valor_centavos,data,usuario_id,criado_em,versao&tipo=eq.despesa&excluido_em=is.null&data=gte.${dIso(anoIni)}&order=data.desc,criado_em.desc`),
+      get('contas_pagar?select=id,loja_id,descricao,fornecedor,valor_centavos,vencimento&pago_em=is.null&excluido_em=is.null&order=vencimento.asc')
     ])
-    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, prods, cats, pLoja, saldo: saldos(estMov), em: new Date() }
+    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, prods, cats, pLoja, lancs, contas, saldo: saldos(estMov), em: new Date() }
     ls.set('ultimaCarga', Date.now())
   } catch (e) { E.erro = e.message === 'sessao' ? 'sessao' : e.message || 'Erro ao carregar.' }
   E.carregando = false; desenhar(); avisarNovos()
@@ -240,11 +260,114 @@ function viewAlertas() {
 }
 const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', sangria_alta: 'Sangria acima do limite', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', pin: 'PIN errado / bloqueio', fora_horario: 'Caixa aberto fora do horário', perda: 'Perda de estoque', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados', estoque: 'Estoque baixo ou zerado' }
 function viewAjustes() {
+  const nomeH = `<h2>Seu nome</h2><div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:8px">Usado para te cumprimentar no app.</p><div class="g2"><input class="busca" style="margin:0" id="mn" maxlength="40" value="${esc(meuNome())}" placeholder="Seu primeiro nome"><button class="btn s" id="salvaN" style="margin:0">Salvar</button></div></div>`
   const L = cfg.lim, lim = { caixa_diferenca: ['diferenca', 'R$'], sangria_alta: ['sangria', 'R$'], despesa_alta: ['despesa', 'R$'], desconto_alto: ['desconto', 'R$'], sem_comunicar: ['horasSemDados', 'horas'] }
-  return `<h2>Notificações (liga e desliga)</h2><div class="cart">${Object.keys(NOMES).map((k) => `<div class="tg"><label for="on_${k}">${NOMES[k]}</label>${lim[k] ? `<input type="number" min="0" data-lim="${lim[k][0]}" value="${L[lim[k][0]]}" aria-label="limite"><span class="rot">${lim[k][1]}</span>` : ''}<input type="checkbox" id="on_${k}" data-on="${k}" ${cfg.on[k] ? 'checked' : ''}></div>`).join('')}
+  return `${nomeH}<h2>Notificações (liga e desliga)</h2><div class="cart">${Object.keys(NOMES).map((k) => `<div class="tg"><label for="on_${k}">${NOMES[k]}</label>${lim[k] ? `<input type="number" min="0" data-lim="${lim[k][0]}" value="${L[lim[k][0]]}" aria-label="limite"><span class="rot">${lim[k][1]}</span>` : ''}<input type="checkbox" id="on_${k}" data-on="${k}" ${cfg.on[k] ? 'checked' : ''}></div>`).join('')}
   <div class="tg"><label>Caixa fora do horário (abre antes / fecha depois)</label><input type="number" data-lim="horaIni" value="${L.horaIni}"><input type="number" data-lim="horaFim" value="${L.horaFim}"></div></div>
   <div class="cart rot" style="line-height:1.5">Os avisos chegam no celular mesmo com o app fechado (depois de ativar abaixo) e também aparecem na tela Ao vivo.<br>Conta: ${esc(sess?.email || '')}</div>
   <button class="btn s" id="notif">${ls.get('pushAtivo', false) ? 'Avisos ativos neste celular · reativar' : 'Ativar avisos neste celular'}</button><div style="height:10px"></div><button class="btn s" id="sair">Sair</button>`
+}
+// ---------- Custos e margem (só donos) ----------
+function custoDe(p) { return p && p.custo_centavos > 0 ? p.custo_centavos : 0 }
+function viewMargem() {
+  const d = E.dados, mes = new Date(ini(new Date()).getFullYear(), ini(new Date()).getMonth(), 1).getTime()
+  const vm = new Set(d.vendas.filter((v) => noLoja(v) && v.status === 'concluida' && new Date(v.criada_em).getTime() >= mes).map((v) => v.id))
+  const its = d.itens.filter((x) => vm.has(x.venda_id))
+  const porNome = new Map(d.prods.map((p) => [p.nome, p]))
+  let vend = 0, cust = 0, semCusto = 0
+  const qtdMes = {}
+  for (const x of its) {
+    vend += x.total_centavos; const p = porNome.get(x.nome); const q = x.qtd_milli / 1000
+    qtdMes[x.nome] = (qtdMes[x.nome] || 0) + q
+    if (custoDe(p)) cust += Math.round(custoDe(p) * q); else semCusto += x.total_centavos
+  }
+  const lucro = vend - semCusto - cust
+  const q = (E.busca || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const lista = d.prods.filter((p) => p.ativo && p.nome !== 'Item avulso' && (!q || p.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q)))
+    .sort((a, b) => (qtdMes[b.nome] || 0) - (qtdMes[a.nome] || 0) || a.nome.localeCompare(b.nome))
+  const item = (p) => {
+    const c = custoDe(p), pr = p.preco_centavos || 0, g = pr - c, m = pr > 0 && c ? Math.round((g / pr) * 100) : null
+    const cl = m === null ? 'sc' : m >= 40 ? 'ok' : m >= 25 ? 'md' : 'bx'
+    return `<button class="mgi" data-custo="${p.id}">${fotoHtml(p.nome, 'ft')}<div class="tx"><b>${esc(p.nome)}</b><span>${c ? `Paga ${R(c)} · Vende ${R(pr)}${p.unidade === 'KG' ? '/kg' : ''}` : `Vende ${R(pr)} · <u>informar quanto paga</u>`}</span></div><div class="mg">${m === null ? '<small class="sc">sem custo</small>' : `<b>${R(g)}</b><small class="${cl}">${m}%</small>`}</div></button>`
+  }
+  return `<div class="mgbox"><div><small>Vendido no mês</small><b>${R(vend)}</b></div><div><small>Custo</small><b>${R(cust)}</b></div><div><small>Lucro bruto</small><b class="g">${R(lucro)}</b></div></div>
+  ${semCusto ? `<p class="nota">${R(semCusto)} vendidos em produtos sem custo informado ficaram fora do lucro.</p>` : ''}
+  <input class="busca" id="busca" placeholder="Buscar produto…" value="${esc(E.busca || '')}">
+  <div id="lmg">${lista.slice(0, 150).map(item).join('') || '<div class="cart vazio">Nenhum produto.</div>'}</div>`
+}
+function sheetCusto(id) {
+  const p = E.dados.prods.find((x) => x.id === id); if (!p) return ''
+  const c = custoDe(p)
+  return `<div class="ov" data-fecha="1"></div><div class="sheet"><div class="gr"></div><div class="shp">${fotoHtml(p.nome, 'ft')}<div><b>${esc(p.nome)}</b><small>Vende ${R(p.preco_centavos)}${p.unidade === 'KG' ? ' o quilo' : ''}</small></div></div>
+  <label class="fl">Quanto vocês pagam${p.unidade === 'KG' ? ' (por quilo)' : ''}<input id="cv" inputmode="decimal" value="${c ? (c / 100).toFixed(2).replace('.', ',') : ''}" placeholder="0,00" autofocus></label>
+  <div class="res" id="res"></div>
+  ${E.shErro ? `<div class="erro">${esc(E.shErro)}</div>` : ''}
+  <button class="btn ent" id="salvaC">Salvar custo</button>
+  <p class="peq" style="text-align:center;margin-top:10px">O custo fica só com os donos. As funcionárias não veem.</p></div>`
+}
+
+// ---------- Despesas ----------
+function viewDespesas() {
+  const d = E.dados, per = E.perD || 'mes', h = ini(new Date())
+  const ini2 = per === 'semana' ? somaDias(h, -6) : per === 'ano' ? new Date(h.getFullYear(), 0, 1) : new Date(h.getFullYear(), h.getMonth(), 1)
+  const de = dIsoL(ini2)
+  const ls2 = d.lancs.filter((x) => noLoja(x) && x.data >= de)
+  const tot = ls2.reduce((a, x) => a + x.valor_centavos, 0)
+  const pc = {}; for (const x of ls2) pc[x.categoria] = (pc[x.categoria] || 0) + x.valor_centavos
+  const cats = Object.entries(pc).sort((a, b) => b[1] - a[1])
+  const cor = (k) => COR_CAT[Math.max(0, cats.findIndex((c) => c[0] === k)) % COR_CAT.length]
+  const lim = dIsoL(somaDias(h, 7)), contas = d.contas.filter((c) => noLoja(c) && c.vencimento <= lim)
+  const br = (t) => t.split('-').reverse().slice(0, 2).join('/')
+  const nomePer = { semana: 'nos últimos 7 dias', mes: 'no mês', ano: 'no ano' }[per]
+  return `<div class="seg2" style="margin:0 0 12px">${[['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']].map(([k, n]) => `<button class="${per === k ? 'on' : ''}" data-pd="${k}">${n}</button>`).join('')}</div>
+  <div class="cart dtot"><small>Gasto ${nomePer}</small><b>${R(tot)}</b>
+  ${tot ? `<div class="dbar">${cats.map(([k, v]) => `<i style="width:${(v / tot) * 100}%;background:${cor(k)}"></i>`).join('')}</div><div class="dleg">${cats.map(([k, v]) => `<span><i style="background:${cor(k)}"></i>${esc(k)} ${Math.round((v / tot) * 100)}%</span>`).join('')}</div>` : ''}</div>
+  ${contas.length ? `<div class="pend"><b>${contas.length} conta(s) a pagar ${contas.some((c) => c.vencimento < dIsoL()) ? 'vencida(s) ou ' : ''}vencendo</b><br>${contas.slice(0, 4).map((c) => `${esc(c.descricao)} (${br(c.vencimento)}) ${R(c.valor_centavos)}`).join(' · ')}</div>` : ''}
+  ${ls2.length ? ls2.slice(0, 80).map((x) => `<button class="dpi" data-desp="${x.id}"><span class="dic" style="background:${cor(x.categoria)}1a;color:${cor(x.categoria)}">${esc(x.categoria.slice(0, 3).toUpperCase())}</span><div class="tx"><b>${esc(x.descricao || x.categoria)}</b><span>${esc(x.categoria)} · ${x.data === dIsoL() ? 'hoje' : br(x.data)}${d.lojas.filter((l) => l.ativa).length > 1 ? ' · ' + esc(nomeL(x.loja_id)) : ''}</span></div><b>${R(x.valor_centavos)}</b></button>`).join('') : `<div class="cart vazio">Nenhuma despesa ${nomePer}.</div>`}
+  <button class="fab" id="novaD">+ Nova despesa</button>`
+}
+function sheetDespesa(id) {
+  const d = E.dados, x = id ? d.lancs.find((l) => l.id === id) : null, lojas = d.lojas.filter((l) => l.ativa)
+  if (x) return `<div class="ov" data-fecha="1"></div><div class="sheet"><div class="gr"></div><h3>${esc(x.descricao || x.categoria)}</h3><p class="peq">${esc(x.categoria)} · ${x.data.split('-').reverse().join('/')} · ${esc(nomeL(x.loja_id))}</p><p class="vbig">${R(x.valor_centavos)}</p>
+    ${E.shErro ? `<div class="erro">${esc(E.shErro)}</div>` : ''}<button class="btn s" id="excD" style="color:#C8202F">Excluir esta despesa</button></div>`
+  const lj = E.loja !== 'todas' ? E.loja : lojas[0]?.id
+  return `<div class="ov" data-fecha="1"></div><div class="sheet"><div class="gr"></div><h3>Nova despesa</h3>
+  <label class="fl">Valor<input id="dv" inputmode="decimal" placeholder="0,00" autofocus></label>
+  <label class="fl">Tipo<select id="dc">${CATS_DESP.map((c) => `<option>${c}</option>`).join('')}</select></label>
+  <label class="fl">Descrição<input id="dd" maxlength="80" placeholder="Ex.: Conta de luz de dezembro"></label>
+  <div class="g2"><label class="fl">Data<input id="dt" type="date" value="${dIsoL()}"></label>${lojas.length > 1 ? `<label class="fl">Loja<select id="dl">${lojas.map((l) => `<option value="${l.id}" ${l.id === lj ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></label>` : ''}</div>
+  ${E.shErro ? `<div class="erro">${esc(E.shErro)}</div>` : ''}
+  <button class="btn ent" id="salvaD">Lançar despesa</button><p class="peq" style="text-align:center;margin-top:8px">Aparece também no Fluxo de caixa do computador da loja.</p></div>`
+}
+
+// ---------- Mais ----------
+function viewMais() {
+  const it = (k, i, t, s2) => `<button class="mai" data-a="${k}"><span class="ki az">${ic(i)}</span><div class="tx"><b>${t}</b><span>${s2}</span></div><span class="chev">›</span></button>`
+  return `<div class="cart" style="padding:4px 12px">${it('equipe', 'users', 'Equipe', 'Vendas por funcionária')}${it('lojas', 'store', 'Lojas', 'Metas e resultado de cada loja')}${it('ajustes', 'cog', 'Ajustes', 'Avisos, seu nome e sair')}</div>
+  <div class="sec"><h2>Donos do app</h2></div>
+  <div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:10px">Conectado como <b>${esc(meuNome() || sess?.email || '')}</b>.</p><button class="btn s" id="conv">Convidar outro dono(a)</button></div>`
+}
+function sheetConvite() {
+  if (E.convite) return `<div class="ov" data-fecha="1"></div><div class="sheet"><div class="gr"></div><h3>Convite pronto</h3>
+    <p class="peq">Passe este código para <b>${esc(E.convite.nome)}</b>. Vale por 48 horas e só pode ser usado uma vez.</p>
+    <div class="cod">${E.convite.codigo.replace(/(\d{3})(\d{3})/, '$1 $2')}</div>
+    <p class="peq">Ela abre o app, toca em <b>“Tenho um convite”</b>, digita o e-mail <b>${esc(E.convite.email)}</b>, este código e cria a senha.</p>
+    <button class="btn ent" id="copia">Copiar mensagem para enviar</button></div>`
+  return `<div class="ov" data-fecha="1"></div><div class="sheet"><div class="gr"></div><h3>Convidar dono(a)</h3><p class="peq">A pessoa terá acesso a tudo do app, igual a você.</p>
+  <label class="fl">Nome<input id="cn" maxlength="60" placeholder="Ex.: Lúcia" autofocus></label>
+  <label class="fl">E-mail dela<input id="ce" type="email" placeholder="email@exemplo.com"></label>
+  ${E.shErro ? `<div class="erro">${esc(E.shErro)}</div>` : ''}<button class="btn ent" id="gerar">Gerar código do convite</button></div>`
+}
+function viewConviteLogin(msg = '') {
+  return `<div class="login"><div class="lgc"><img src="icones/logo.png" alt="Saint Luiger"></div><h1 class="slogan">CRIAR MEU ACESSO</h1>
+  <p class="peq" style="color:#cfd6ff;margin:10px 0 18px">Digite o e-mail convidado, o código de 6 números que o dono te passou e crie a sua senha.</p>
+  ${msg ? `<div class="erro">${esc(msg)}</div>` : ''}
+  <label class="cp">✉<input id="ae" type="email" placeholder="Seu e-mail" autocomplete="username"></label>
+  <label class="cp">#<input id="ac" inputmode="numeric" maxlength="7" placeholder="Código do convite"></label>
+  <label class="cp">🔒<input id="as" type="password" placeholder="Crie uma senha (mín. 8)" autocomplete="new-password"></label>
+  <label class="cp">🔒<input id="as2" type="password" placeholder="Repita a senha" autocomplete="new-password"></label>
+  <button class="btn ent" id="aceitar">Criar acesso e entrar</button>
+  <button class="lk2" id="voltaL">‹ Já tenho acesso</button></div>`
 }
 function viewLogin(msg = '') {
   return `<div class="login"><div class="lgc"><img src="icones/logo.png" alt="Saint Luiger"></div><h1 class="slogan">SABOR E QUALIDADE<br>EM CADA MOMENTO!</h1>
@@ -253,6 +376,7 @@ function viewLogin(msg = '') {
   <label class="cp">✉<input id="em" type="email" placeholder="E-mail do administrador" autocomplete="username" value="${esc(sess?.email || ls.get('email', ''))}"></label>
   <label class="cp">🔒<input id="se" type="password" placeholder="Senha" autocomplete="current-password"></label>
   <button class="btn ent" id="ent">Entrar</button>
+  <button class="lk2" id="temConv">Tenho um convite</button>
   <p class="por"><img src="icones/lencode.png" alt=""> Desenvolvido por <b>LenCode</b></p></div>`
 }
 function eventos() {
@@ -321,14 +445,20 @@ let ultimaAba = ''
 function desenhar() {
   if (Date.now() < SPLASH_ATE || (sess && !E.dados && !E.erro)) { $('#app').innerHTML = viewSplash(); if (Date.now() < SPLASH_ATE) setTimeout(desenhar, SPLASH_ATE - Date.now() + 20); return }
   const app = $('#app')
-  if (!sess) { app.innerHTML = viewLogin(E.msg || ''); $('#ent').onclick = entrar; $('#se').onkeydown = (e) => e.key === 'Enter' && entrar(); return }
-  const tit = { vivo: 'Ao vivo', inicio: 'Início', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes' }[E.aba]
+  if (!sess && E.telaConv) {
+    app.innerHTML = viewConviteLogin(E.msg || '')
+    $('#voltaL').onclick = () => { E.telaConv = false; E.msg = ''; desenhar() }
+    $('#aceitar').onclick = aceitarConvite
+    return
+  }
+  if (!sess) { app.innerHTML = viewLogin(E.msg || ''); $('#ent').onclick = entrar; $('#se').onkeydown = (e) => e.key === 'Enter' && entrar(); $('#temConv').onclick = () => { E.telaConv = true; E.msg = ''; desenhar() }; return }
+  const tit = { vivo: 'Ao vivo', inicio: 'Início', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes', margem: 'Custos e margem', despesas: 'Despesas', mais: 'Mais' }[E.aba]
   const nAl = E.dados ? alertas().filter((x) => new Date(x.t).getTime() > ls.get('visto', 0)).length : 0
   let corpo = ''
   if (E.erro === 'sessao') { sess = null; ls.set('sess', null); E.msg = 'Sua sessão expirou. Entre de novo.'; return desenhar() }
   if (E.erro) corpo = `<div class="cart"><div class="erro">${esc(E.erro)}</div><button class="btn" id="re">Tentar de novo</button></div>`
   else if (!E.dados) corpo = '<div class="cart vazio">Carregando…</div>'
-  else corpo = { vivo: viewVivo, inicio: viewInicio, equipe: viewEquipe, lojas: viewLojas, ajustes: viewAjustes }[E.aba]()
+  else corpo = ({ equipe: 1, lojas: 1, ajustes: 1 }[E.aba] ? '<button class="lk volta" data-a="mais">‹ Mais</button>' : '') + { vivo: viewVivo, inicio: viewInicio, equipe: viewEquipe, lojas: viewLojas, ajustes: viewAjustes, margem: viewMargem, despesas: viewDespesas, mais: viewMais }[E.aba]()
   const lojas = E.dados?.lojas.filter((l) => l.ativa) || []
   let tot = ''
   if (E.dados) { const r = resumo(vendasPeriodo('hoje')); tot = `<div class="tots"><div><small>VENDAS HOJE</small><b>${R(r.total)}</b></div><div><small>PEDIDOS</small><b>${r.n}</b></div><div><small>TICKET</small><b>${R(r.ticket)}</b></div></div>` }
@@ -342,14 +472,15 @@ function desenhar() {
     : esc(lojaTxt)
   void tot
   const hr = new Date().getHours(), saud = hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite'
-  const titulo = E.aba === 'inicio' ? `${saud}${dono ? ', ' + esc(dono) : ''}` : tit
-  const sub2 = E.aba === 'inicio' ? `${hoje[0].toUpperCase() + hoje.slice(1)} · ${esc(lojaTxt)}` : E.aba === 'vivo' ? (E.carregando ? 'Atualizando…' : E.dados ? 'Atualizado às ' + E.dados.em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') : esc(lojaTxt)
+  const nm = meuNome() || dono
+  const titulo = E.aba === 'inicio' ? `${saud}${nm ? ', ' + esc(nm.split(' ')[0]) : ''}` : tit
+  const sub2 = E.aba === 'inicio' ? `${hoje[0].toUpperCase() + hoje.slice(1)} · ${esc(lojaTxt)}` : E.aba === 'vivo' ? (E.carregando ? 'Atualizando…' : E.dados ? 'Atualizado às ' + E.dados.em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') : E.aba === 'margem' ? '🔒 Só os donos veem esta tela' : E.aba === 'despesas' ? `${new Date().toLocaleDateString('pt-BR', { month: 'long' }).replace(/^./, (c) => c.toUpperCase())} · ${esc(lojaTxt)}` : esc(lojaTxt)
   void sub
   app.innerHTML = `<header class="hd2"><img class="lg" src="icones/logo.png" alt="Saint Luiger"><div class="t"><b>${titulo}</b><small id="rec" role="button">${sub2}</small></div><button class="ib2" data-a="vivo" data-alerta="1" aria-label="Alertas">${ic('bell')}${nAl ? '<i></i>' : ''}</button><button class="ib2" data-a="ajustes" aria-label="Ajustes">${ic('cog')}</button></header>
   ${lojas.length > 1 && E.aba !== 'ajustes' && E.aba !== 'lojas' ? `<div class="chips"><button class="chip ${E.loja === 'todas' ? 'on' : ''}" data-l="todas">Todas as lojas</button>${lojas.map((l) => `<button class="chip ${E.loja === l.id ? 'on' : ''}" data-l="${l.id}">${esc(l.nome)}</button>`).join('')}</div>` : ''}
   ${chipsP ? `<div class="seg2">${[['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(([k, n]) => `<button class="${E.periodo === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>` : ''}
-  <div class="corpo">${corpo}</div>
-  <nav class="nav"><div>${[['inicio', ic('home'), 'Início'], ['vivo', ic('live'), 'Ao vivo'], ['equipe', ic('users'), 'Equipe'], ['lojas', ic('store'), 'Lojas']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('')}</div></nav>`
+  <div class="corpo">${corpo}</div>${E.sheet && E.dados ? `<div class="shw">${{ custo: () => sheetCusto(E.sheet.id), despesa: () => sheetDespesa(E.sheet.id), convite: sheetConvite }[E.sheet.tipo]()}</div>` : ''}
+  <nav class="nav"><div>${[['inicio', ic('home'), 'Início'], ['vivo', ic('live'), 'Ao vivo'], ['margem', ic('tag'), 'Margem'], ['despesas', ic('cash'), 'Despesas'], ['mais', ic('menu'), 'Mais']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k || (k === 'mais' && { equipe: 1, lojas: 1, ajustes: 1 }[E.aba]) ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('')}</div></nav>`
   app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; if (b.dataset.alerta) E.filtro = 'alertas'; if (E.aba === 'vivo') { ls.set('vistoAntes', ls.get('visto', 0)); ls.set('visto', Date.now()) } desenhar(); scrollTo(0, 0) }))
   app.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { E.filtro = b.dataset.f; desenhar() }))
   app.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { E.periodo = b.dataset.p; desenhar() }))
@@ -361,6 +492,90 @@ function desenhar() {
   app.querySelectorAll('[data-lim]').forEach((i) => (i.onchange = () => { cfg.lim[i.dataset.lim] = Math.max(0, Number(i.value) || 0); ls.set('cfg', cfg); salvarCfgNuvem() }))
   const s = $('#sair'); if (s) s.onclick = () => { sess = null; ls.set('sess', null); E.dados = null; E.msg = ''; desenhar() }
   const n = $('#notif'); if (n) n.onclick = ativarAvisos
+  ligarNovos(app)
+}
+function abrirSheet(tipo, id) { E.sheet = { tipo, id }; E.shErro = ''; E.convite = null; desenhar() }
+function fecharSheet() { E.sheet = null; E.shErro = ''; E.convite = null; desenhar() }
+function ligarNovos(app) {
+  app.querySelectorAll('[data-custo]').forEach((b) => (b.onclick = () => abrirSheet('custo', b.dataset.custo)))
+  app.querySelectorAll('[data-desp]').forEach((b) => (b.onclick = () => abrirSheet('despesa', b.dataset.desp)))
+  app.querySelectorAll('[data-pd]').forEach((b) => (b.onclick = () => { E.perD = b.dataset.pd; desenhar() }))
+  app.querySelectorAll('[data-fecha]').forEach((b) => (b.onclick = fecharSheet))
+  const nd = $('#novaD'); if (nd) nd.onclick = () => abrirSheet('despesa', null)
+  const cv0 = $('#conv'); if (cv0) cv0.onclick = () => abrirSheet('convite', null)
+  const sem = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const bu = $('#busca')
+  if (bu) bu.oninput = () => { E.busca = bu.value; const q = sem(bu.value); app.querySelectorAll('.mgi').forEach((el) => { el.style.display = !q || sem(el.querySelector('b').textContent).includes(q) ? '' : 'none' }) }
+  // custo
+  const cv = $('#cv'), res = $('#res')
+  if (cv && res) {
+    const p = E.dados.prods.find((x) => x.id === E.sheet.id)
+    const calc = () => { const c = lerR(cv.value), pr = p.preco_centavos || 0; res.innerHTML = c && pr ? `<div><small>Ganho por ${p.unidade === 'KG' ? 'quilo' : 'unidade'}</small><b>${R(pr - c)}</b></div><div style="text-align:right"><small>Margem</small><b>${Math.round(((pr - c) / pr) * 100)}%</b></div>` : '<div><small>Digite quanto vocês pagam para ver a margem.</small></div>'; res.className = 'res' + (c && pr && pr - c < 0 ? ' neg' : '') }
+    cv.oninput = calc; calc(); setTimeout(() => cv.focus(), 50)
+    $('#salvaC').onclick = async () => {
+      const c = lerR(cv.value); if (c === null) { E.shErro = 'Valor inválido. Ex.: 13,90'; return desenhar() }
+      const b = $('#salvaC'); b.disabled = true; b.textContent = 'Salvando…'
+      try { const v = (p.versao || 1) + 1, t = new Date().toISOString(); await alterar(`produtos?id=eq.${p.id}`, { custo_centavos: c, versao: v, atualizado_em: t }); p.custo_centavos = c; p.versao = v; fecharSheet() }
+      catch (e) { E.shErro = e.message; desenhar() }
+    }
+  }
+  // despesa nova
+  const sd = $('#salvaD')
+  if (sd) sd.onclick = async () => {
+    const v = lerR($('#dv').value), cat = $('#dc').value, desc = $('#dd').value.trim().slice(0, 80), data = $('#dt').value
+    const lj = $('#dl')?.value || (E.loja !== 'todas' ? E.loja : E.dados.lojas.find((l) => l.ativa)?.id)
+    if (!v) { E.shErro = 'Digite o valor.'; return desenhar() }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) { E.shErro = 'Data inválida.'; return desenhar() }
+    const adm = E.dados.usuarios.find((u) => u.perfil_id === 'admin' && u.ativo) || E.dados.usuarios.find((u) => u.perfil_id === 'admin')
+    if (!adm || !lj) { E.shErro = 'Cadastre a loja e o administrador no programa da loja primeiro.'; return desenhar() }
+    const t = new Date().toISOString(), quem = meuNome()
+    const l = { id: crypto.randomUUID(), loja_id: lj, tipo: 'despesa', categoria: cat, descricao: `${desc || cat} · pelo app${quem ? ` (${quem})` : ""}`.slice(0, 120), valor_centavos: v, data, usuario_id: adm.id, criado_em: t, atualizado_em: t, versao: 1 }
+    sd.disabled = true; sd.textContent = 'Lançando…'
+    try { await alterar('lancamentos', l, 'POST'); E.dados.lancs.unshift(l); E.dados.lancs.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0)); fecharSheet() }
+    catch (e) { E.shErro = e.message; desenhar() }
+  }
+  const ex = $('#excD')
+  if (ex) ex.onclick = async () => {
+    const x = E.dados.lancs.find((l) => l.id === E.sheet.id); if (!x || !confirm('Excluir esta despesa? Ela sai também do computador da loja.')) return
+    try { const t = new Date().toISOString(); await alterar(`lancamentos?id=eq.${x.id}`, { excluido_em: t, atualizado_em: t, versao: (x.versao || 1) + 1 }); E.dados.lancs = E.dados.lancs.filter((l) => l.id !== x.id); fecharSheet() }
+    catch (e) { E.shErro = e.message; desenhar() }
+  }
+  // convite
+  const g = $('#gerar')
+  if (g) g.onclick = async () => {
+    const nome = $('#cn').value.trim(), email = $('#ce').value.trim().toLowerCase()
+    if (!nome || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { E.shErro = 'Informe o nome e um e-mail válido.'; return desenhar() }
+    g.disabled = true; g.textContent = 'Gerando…'
+    try { const r = await funcao('convites', { acao: 'criar', nome, email }, true); E.convite = { codigo: r.codigo, nome, email }; E.shErro = ''; desenhar() }
+    catch (e) { E.shErro = e.message; desenhar() }
+  }
+  const cp = $('#copia')
+  if (cp) cp.onclick = async () => {
+    const c = E.convite, link = location.origin + location.pathname
+    const msg = `Olá ${c.nome}! Seu acesso ao app de donos da Saint Luiger:\n1) Abra ${link}\n2) Toque em "Tenho um convite"\n3) E-mail: ${c.email}\n4) Código: ${c.codigo}\nO código vale por 48 horas.`
+    try { if (navigator.share) await navigator.share({ text: msg }); else { await navigator.clipboard.writeText(msg); cp.textContent = 'Copiado! Cole no WhatsApp' } } catch {}
+  }
+  // seu nome
+  const sn = $('#salvaN')
+  if (sn) sn.onclick = async () => {
+    const nome = $('#mn').value.trim().slice(0, 40); if (!nome) return
+    sn.disabled = true; sn.textContent = '…'
+    try {
+      const f = () => fetch(`${URL_BASE}/auth/v1/user`, { method: 'PUT', headers: { apikey: CHAVE, Authorization: `Bearer ${sess.access}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { nome } }) })
+      let r = await f(); if (r.status === 401) { await renovar(); r = await f() }
+      if (!r.ok) throw new Error()
+      await renovar(); sn.textContent = 'Salvo ✓'; setTimeout(desenhar, 700)
+    } catch { sn.disabled = false; sn.textContent = 'Tentar de novo' }
+  }
+}
+async function aceitarConvite() {
+  const email = $('#ae').value.trim().toLowerCase(), codigo = $('#ac').value.replace(/\D/g, ''), senha = $('#as').value, s2 = $('#as2').value
+  if (!email || codigo.length !== 6) { E.msg = 'Digite o e-mail e o código de 6 números.'; return desenhar() }
+  if (senha.length < 8) { E.msg = 'A senha precisa ter pelo menos 8 letras ou números.'; return desenhar() }
+  if (senha !== s2) { E.msg = 'As duas senhas não são iguais.'; return desenhar() }
+  const b = $('#aceitar'); b.disabled = true; b.textContent = 'Criando…'
+  try { await funcao('convites', { acao: 'aceitar', email, codigo, senha }, false); await auth({ email, password: senha }, 'password'); ls.set('email', email); E.telaConv = false; E.msg = ''; desenhar(); carregar() }
+  catch (e) { E.msg = e.message; desenhar() }
 }
 async function entrar() {
   const email = $('#em').value.trim(), senha = $('#se').value
@@ -373,7 +588,7 @@ function avisarNovos() {
   if (ls.get('pushAtivo', false)) return // os avisos já chegam pelo servidor
   if (!E.dados || !('Notification' in window) || Notification.permission !== 'granted') return
   const visto = ls.get('avisado', 0), novos = alertas().filter((x) => new Date(x.t).getTime() > visto && x.ti !== 'Loja sem enviar dados' && !x.ti.startsWith('Meta') && !x.ti.startsWith('Estoque'))
-  if (visto && novos.length) novos.slice(0, 3).forEach((x) => new Notification(x.ti, { body: x.tx.replace(/&[a-z#0-9]+;/g, ''), icon: 'icones/i192.png' }))
+  if (visto && novos.length) novos.slice(0, 3).forEach((x) => new Notification(x.ti, { body: x.tx.replace(/&[a-z#0-9]+;/g, ''), icon: 'icones/notif.png', badge: 'icones/badge.png' }))
   ls.set('avisado', Date.now())
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})

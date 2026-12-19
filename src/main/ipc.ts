@@ -75,7 +75,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const lojas = criarLojas(db, auth, agora)
   const semNuvem: OpcoesNuvem = { http: async () => { throw new Error('offline') }, cofre: { disponivel: () => false, cifrar: (t) => t, decifrar: (t) => t }, url: '', chavePublica: '' }
   const nuvem = criarNuvem(db, auth, agora, opcoes.nuvem ?? semNuvem)
-  const sync = criarSincronizacao(db, nuvem.acessoAtual, agora, opcoes.nuvem ?? semNuvem)
+  const sync = criarSincronizacao(db, nuvem.acessoAtual, agora, opcoes.nuvem ?? semNuvem, versao)
   if (opcoes.nuvem) {
     // Envio automático: a cada 20 segundos, se este computador estiver conectado. Falha nunca derruba o caixa.
     const tick = (): void => { void sync.ciclo().then(async (r) => { if (r.enviados > 0) opcoes.log?.(`sync: ${r.enviados} enviado(s), ${r.pendentes} pendente(s)`); const p = await sync.puxar(); if (p.recebidos > 0) opcoes.log?.(`sync: ${p.recebidos} recebido(s) da nuvem`) }).catch((e) => opcoes.log?.(`sync: ${String(e)}`)) }

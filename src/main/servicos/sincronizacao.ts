@@ -29,8 +29,25 @@ class ErroEnvio extends Error {
  * Falha de internet ou do servidor: para e tenta de novo no próximo ciclo (a ordem importa por causa das referências).
  * Falha definitiva (a nuvem recusou o dado): conta a tentativa; ao chegar a 5, o item fica "com problema" e a fila segue.
  */
-export function criarSincronizacao(db: Banco, acesso: () => Promise<string | null>, agora: Relogio, op: { http: Http; url: string; chavePublica: string }) {
+export function criarSincronizacao(db: Banco, acesso: () => Promise<string | null>, agora: Relogio, op: { http: Http; url: string; chavePublica: string }, versaoApp = '') {
   let rodando = false
+  let ultimoStatus = 0
+
+  /** "Sinal de vida" para o painel técnico da LenCode: versão, fila, erros e hora da última venda. Nenhum valor de venda. */
+  async function enviarStatus(token: string, erro: string): Promise<void> {
+    if (Date.now() - ultimoStatus < 120_000) return
+    const terminalId = lerConfig(db, 'terminal_id'), lojaId = lerConfig(db, 'terminal_loja_id')
+    if (!terminalId || !lojaId) return
+    ultimoStatus = Date.now()
+    const c = contagens()
+    const hoje = new Date(agora().getFullYear(), agora().getMonth(), agora().getDate()).toISOString()
+    const v = db.prepare("SELECT MAX(criada_em) AS u, COALESCE(SUM(criada_em >= ?), 0) AS h FROM vendas WHERE status = 'concluida'").get(hoje) as { u: string | null; h: number }
+    const prob = c.comProblema ? (db.prepare('SELECT erro FROM sync_outbox WHERE enviado_em IS NULL AND erro IS NOT NULL ORDER BY id DESC LIMIT 1').get() as { erro: string } | undefined)?.erro ?? '' : ''
+    const corpo = { terminal_id: terminalId, loja_id: lojaId, versao: versaoApp, ultimo_contato: agora().toISOString(), pendentes: c.pendentes, com_problema: c.comProblema, ultimo_erro: (erro || prob).slice(0, 300) || null, ultima_venda: v.u, vendas_hoje: v.h, sistema: `${process.platform} ${process.arch}` }
+    try {
+      await op.http(`${op.url}/rest/v1/terminal_status?on_conflict=terminal_id`, { method: 'POST', headers: { apikey: op.chavePublica, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(corpo) })
+    } catch { /* sem internet: tenta no próximo ciclo */ ultimoStatus = 0 }
+  }
 
   const spec = new Map<string, TabelaSync>(TABELAS_SYNC.map((t) => [t.nome, t]))
 
@@ -115,6 +132,7 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
         }
       }
       if (enviados > 0) gravarConfig(db, 'sync_ultimo_envio', agora().toISOString(), agora)
+      if (!erro) await enviarStatus(token, '')
     } finally {
       rodando = false
     }

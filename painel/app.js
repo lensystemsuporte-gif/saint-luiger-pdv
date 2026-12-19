@@ -345,7 +345,9 @@ function viewMais() {
   const it = (k, i, t, s2) => `<button class="mai" data-a="${k}"><span class="ki az">${ic(i)}</span><div class="tx"><b>${t}</b><span>${s2}</span></div><span class="chev">›</span></button>`
   return `<div class="cart" style="padding:4px 12px">${it('equipe', 'users', 'Equipe', 'Vendas por funcionária')}${it('lojas', 'store', 'Lojas', 'Metas e resultado de cada loja')}${it('ajustes', 'cog', 'Ajustes', 'Avisos, seu nome e sair')}</div>
   <div class="sec"><h2>Donos do app</h2></div>
-  <div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:10px">Conectado como <b>${esc(meuNome() || sess?.email || '')}</b>.</p><button class="btn s" id="conv">Convidar outro dono(a)</button></div>`
+  <div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:10px">Conectado como <b>${esc(meuNome() || sess?.email || '')}</b>.</p><button class="btn s" id="conv">Convidar outro dono(a)</button></div>
+  <div class="sec"><h2>Suporte técnico</h2></div>
+  <div class="cart" style="padding:14px;display:flex;gap:12px;align-items:center"><img src="icones/lencode.png" alt="" style="width:40px;height:40px;border-radius:10px"><div><b style="font-size:14px">Suporte LenCode</b><p class="peq" style="margin-top:2px">A LenCode, que desenvolveu o sistema, acompanha se os computadores das lojas estão funcionando e enviando dados (versão, conexão e erros). Ela <b>não vê valores de venda</b> por esse acesso.</p></div></div>`
 }
 function sheetConvite() {
   if (E.convite) return `<div class="ov" data-fecha="1"></div><div class="sheet"><div class="gr"></div><h3>Convite pronto</h3>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>LenCode · Painel técnico Saint Luiger</title>
+<style>
+@font-face{font-family:Inter;font-weight:500;src:url(fonts/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(fonts/inter-latin-700-normal.woff2)}
+@font-face{font-family:Inter;font-weight:800;src:url(fonts/inter-latin-800-normal.woff2)}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:#0f1424;color:#e8ebf5;min-height:100vh;-webkit-font-smoothing:antialiased;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header img{width:40px;height:40px;border-radius:10px}
+header b{font-size:18px;font-weight:800;display:block}header small{font-size:12.5px;color:#8f97b8}
+header .sp{flex:1}
+button{font:700 13px Inter,sans-serif;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:#232b45;color:#e8ebf5}
+button.pri{background:#1FA2D6;color:#04202c}
+.resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.resumo div{background:#171e33;border-radius:14px;padding:14px}.resumo small{font-size:12px;color:#8f97b8}.resumo b{display:block;font-size:24px;font-weight:800;margin-top:4px}
+.ok{color:#3ee08b}.at{color:#f4c44f}.er{color:#ff6b78}
+.loja{margin:18px 0 8px;font-size:15px;font-weight:800;color:#c9cfe6}
+.t{background:#171e33;border-radius:16px;padding:14px;margin-bottom:10px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border-left:5px solid #3ee08b}
+.t.at{border-left-color:#f4c44f}.t.er{border-left-color:#ff6b78}
+.t.ok,.t.at,.t.er{color:#e8ebf5}.dot{width:12px;height:12px;border-radius:50%}.dot.ok{background:#3ee08b;box-shadow:0 0 0 4px rgba(62,224,139,.18)}.dot.at{background:#f4c44f}.dot.er{background:#ff6b78}
+.t b{font-size:14.5px}.t span{display:block;font-size:12.5px;color:#a3abc9;margin-top:3px}
+.v{text-align:right;font-size:12.5px;color:#a3abc9}.v b{display:block;font-size:15px;color:#e8ebf5}
+.erro{grid-column:1/-1;background:#2a1720;color:#ffb3bb;border-radius:10px;padding:8px 10px;font-size:12px;word-break:break-word}
+.vazio{background:#171e33;border-radius:14px;padding:22px;text-align:center;color:#8f97b8;font-size:14px}
+.login{max-width:360px;margin:12vh auto 0;text-align:center}
+.login img{width:64px;border-radius:16px;margin-bottom:14px}
+.login h1{font-size:20px;font-weight:800;margin-bottom:6px}.login p{font-size:13px;color:#8f97b8;margin-bottom:18px}
+input{width:100%;font:500 15px Inter,sans-serif;background:#171e33;border:1px solid #2b3455;color:#e8ebf5;border-radius:12px;padding:13px 14px;margin-bottom:10px}
+.msg{background:#2a1720;color:#ffb3bb;border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px}
+.leg{font-size:12px;color:#8f97b8;margin-top:18px;line-height:1.6}
+@media (max-width:560px){.resumo b{font-size:19px}.t{grid-template-columns:auto 1fr}.v{grid-column:2;text-align:left}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+// Painel técnico da LenCode. Usa só a URL e a chave PÚBLICA; quem decide o que pode ser lido são as regras (RLS) do banco.
+const URL_BASE = 'https://edmtrzyjveslhaqbwsor.supabase.co'
+const CHAVE = 'sb_publishable_fQpXxdDzWyQXpsbuP3elnA_VAcQf9zv'
+const $ = (s) => document.querySelector(s)
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const jwt = (t) => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) } catch { return {} } }
+let sess = null
+try { sess = JSON.parse(localStorage.getItem('sessDev') || 'null') } catch {}
+const guardar = () => { try { localStorage.setItem('sessDev', JSON.stringify(sess)) } catch {} }
+
+async function auth(corpo, tipo) {
+  const r = await fetch(`${URL_BASE}/auth/v1/token?grant_type=${tipo}`, { method: 'POST', headers: { apikey: CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(r.status === 400 ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar agora.')
+  if (jwt(j.access_token)?.app_metadata?.papel !== 'dev') throw new Error('Esta conta não é de desenvolvedor (papel "dev").')
+  sess = { access: j.access_token, refresh: j.refresh_token, email: corpo.email || sess?.email }; guardar()
+}
+async function get(c) {
+  const f = () => fetch(`${URL_BASE}/rest/v1/${c}`, { headers: { apikey: CHAVE, Authorization: `Bearer ${sess.access}` } })
+  let r = await f()
+  if (r.status === 401) { await auth({ refresh_token: sess.refresh }, 'refresh_token'); r = await f() }
+  if (!r.ok) throw new Error(`Falha ao ler ${c.split('?')[0]} (${r.status}). Rodou o passo 15 no Supabase?`)
+  return r.json()
+}
+const ha = (t) => { if (!t) return 'nunca'; const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} dia(s)` }
+const hora = (t) => (t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—')
+
+function telaLogin(msg = '') {
+  $('#app').innerHTML = `<div class="login"><img src="icones/lencode.png" alt="LenCode"><h1>Painel técnico</h1><p>Acesso da LenCode à saúde dos computadores da Saint Luiger.</p>
+  ${msg ? `<div class="msg">${esc(msg)}</div>` : ''}
+  <input id="em" type="email" placeholder="Seu e-mail" autocomplete="username" value="${esc(sess?.email || '')}"><input id="se" type="password" placeholder="Senha" autocomplete="current-password">
+  <button class="pri" id="ent" style="width:100%;padding:14px">Entrar</button></div>`
+  const ir = async () => { const b = $('#ent'); b.disabled = true; b.textContent = 'Entrando…'; try { await auth({ email: $('#em').value.trim(), password: $('#se').value }, 'password'); carregar() } catch (e) { telaLogin(e.message) } }
+  $('#ent').onclick = ir; $('#se').onkeydown = (e) => e.key === 'Enter' && ir()
+}
+
+async function carregar() {
+  try {
+    const [lojas, terms, st] = await Promise.all([get('lojas?select=id,codigo,nome,ativa&order=codigo'), get('terminais?select=id,loja_id,numero,nome,ativo'), get('terminal_status?select=*')])
+    desenhar(lojas, terms, st)
+  } catch (e) {
+    if (/refresh|incorretos|dev/.test(e.message)) { sess = null; guardar(); return telaLogin('Entre de novo.') }
+    $('#app').innerHTML = `<div class="msg">${esc(e.message)}</div><button id="tn">Tentar de novo</button>`; $('#tn').onclick = carregar
+  }
+}
+
+function desenhar(lojas, terms, st) {
+  const porT = new Map(st.map((s) => [s.terminal_id, s]))
+  const versoes = st.map((s) => s.versao).filter(Boolean).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+  const ultimaV = versoes[0] || ''
+  const estado = (s) => { if (!s) return 'er'; const m = (Date.now() - new Date(s.ultimo_contato).getTime()) / 60000; if (m > 60 || s.com_problema > 0) return 'er'; if (m > 10 || s.pendentes > 20 || (ultimaV && s.versao !== ultimaV)) return 'at'; return 'ok' }
+  const lista = terms.filter((t) => t.ativo)
+  const n = { ok: 0, at: 0, er: 0 }; for (const t of lista) n[estado(porT.get(t.id))]++
+  const card = (t) => {
+    const s = porT.get(t.id), e = estado(s)
+    const txt = !s ? 'Nunca mandou sinal (programa antigo, sem internet ou nuvem desconectada)' : `Último contato ${ha(s.ultimo_contato)} · fila ${s.pendentes}${s.com_problema ? ` · <b class="er">${s.com_problema} com problema</b>` : ''}`
+    return `<div class="t ${e}"><span class="dot ${e}"></span><div><b>Caixa ${t.numero}${t.nome ? ' · ' + esc(t.nome) : ''}</b><span>${txt}</span><span>Última venda: ${hora(s?.ultima_venda)} · vendas hoje: ${s?.vendas_hoje ?? 0}</span></div>
+    <div class="v"><b class="${s && ultimaV && s.versao !== ultimaV ? 'at' : ''}">v${esc(s?.versao || '?')}</b>${esc(s?.sistema || '')}</div>${s?.ultimo_erro ? `<div class="erro">${esc(s.ultimo_erro)}</div>` : ''}</div>`
+  }
+  $('#app').innerHTML = `<header><img src="icones/lencode.png" alt=""><div><b>Painel técnico</b><small>Saint Luiger · atualizado ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></div><div class="sp"></div><button id="at">Atualizar</button><button id="sair">Sair</button></header>
+  <div class="resumo"><div><small>Funcionando</small><b class="ok">${n.ok}</b></div><div><small>Atenção</small><b class="at">${n.at}</b></div><div><small>Com problema</small><b class="er">${n.er}</b></div></div>
+  ${lojas.length ? lojas.map((l) => `<div class="loja">Loja ${esc(l.codigo)} · ${esc(l.nome)}${l.ativa ? '' : ' (inativa)'}</div>${lista.filter((t) => t.loja_id === l.id).map(card).join('') || '<div class="vazio">Nenhum computador registrado nesta loja.</div>'}`).join('') : '<div class="vazio">Nenhuma loja registrada na nuvem ainda.</div>'}
+  <p class="leg">Verde: mandou sinal nos últimos 10 min e está em dia. Amarelo: sem sinal há mais de 10 min, fila grande ou versão antiga (a mais nova vista é v${esc(ultimaV || '?')}). Vermelho: sem sinal há mais de 1 hora ou itens que não sobem para a nuvem.<br>Este painel não mostra valores de venda. Os donos sabem deste acesso (aparece no app deles em “Mais”).</p>`
+  $('#at').onclick = carregar
+  $('#sair').onclick = () => { sess = null; guardar(); telaLogin() }
+}
+
+if (sess) carregar(); else telaLogin()
+setInterval(() => { if (sess && !document.hidden) carregar() }, 30000)
+</script>
+</body>
+</html>

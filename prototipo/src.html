@@ -1,0 +1,786 @@
+<title>Saint Luiger PDV</title>
+<meta name="claude:search" content="Protótipo navegável do sistema de frente de caixa e gestão da sorveteria Sorvetes Saint Luiger. O operador entra com PIN, abre o caixa, vende picolés por código de barras ou toque, recebe em dinheiro, PIX ou cartão com troco e imprime cupom térmico. O gerente vê painel de vendas, estoque multiloja com alertas e auditoria. Visual da loja: fundo de listras turquesa e branco, produtos como plaquinhas de preço azul-marinho com faixa vermelha, pedido em cartão creme.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Nunito:wght@400;600;700;800&family=Oswald:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a parede da loja como fundo (listras turquesa e branco); produtos como as plaquinhas de preço azul-marinho com faixa vermelha; pedido num cartão creme com borda dupla, como o selo do logo. */
+:root{
+  --marinho:#1E2A6E; --marinho-2:#28378A; --marinho-esc:#151E52; --vermelho:#C8202F; --vermelho-2:#A81A27;
+  --turquesa:#22A8DC; --turquesa-cl:#DFF2FB; --creme:#FBF4E4; --creme-2:#F3E7CB; --papel:#FFFFFF;
+  --tinta:#1A2045; --suave:#5D6589; --linha:#DCE2F1; --fundo:#EEF6FB;
+  --ok:#1E8A5A; --ok-bg:#E1F4EA; --aviso:#B86E00; --aviso-bg:#FFF1D6; --erro:#C8202F; --erro-bg:#FCE6E8;
+  --f-marca:"Abril Fatface",Georgia,serif; --f-rotulo:"Oswald","Arial Narrow",Impact,sans-serif; --f-ui:"Nunito","Segoe UI",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:16px; --r-s:10px;
+  --parede:repeating-linear-gradient(90deg,var(--turquesa) 0 64px,#fff 64px 104px);
+  --parede-suave:repeating-linear-gradient(90deg,#E3F3FB 0 64px,#F8FCFE 64px 104px);
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--fundo);color:var(--tinta);font-family:var(--f-ui);font-size:15px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--vermelho);outline-offset:2px}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--tinta)}
+.num{font-variant-numeric:tabular-nums}
+#app{height:100%}
+.fita{align-self:flex-start;display:inline-block;background:var(--vermelho);color:#fff;font-family:var(--f-rotulo);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:14px;padding:6px 22px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%,10px 50%)}
+
+/* ---------- LOGIN ---------- */
+.login{min-height:100%;display:grid;grid-template-columns:1fr 1fr;align-items:center;background:var(--parede);padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));gap:24px}
+.login .vitrine{display:flex;flex-direction:column;align-items:center;gap:18px}
+.selo{background:var(--creme);border-radius:50% / 42%;padding:34px 46px;border:4px solid var(--marinho);box-shadow:inset 0 0 0 6px var(--creme),inset 0 0 0 8px var(--vermelho),0 24px 50px rgba(20,30,80,.28)}
+.selo img{width:min(300px,60vw);display:block;margin:0 auto;mix-blend-mode:multiply}
+.selo p{display:none}
+.login .rodape{background:var(--marinho);color:#fff;font-size:13px;font-weight:700;padding:8px 16px;border-radius:999px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.login .form>div{width:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:16px;background:var(--creme);border:3px solid var(--marinho);box-shadow:inset 0 0 0 5px var(--creme),inset 0 0 0 7px rgba(30,42,110,.25),0 24px 50px rgba(20,30,80,.25);border-radius:28px;padding:28px 26px}
+.login h1{font-family:var(--f-marca);font-weight:400;font-size:36px;line-height:1.05;margin:0;color:var(--vermelho);text-wrap:balance}
+.login .sub{color:var(--suave);margin:-8px 0 0;font-weight:600}
+.usuarios{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.usuario{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;background:#fff;border:2px solid var(--linha);border-radius:14px;transition:all .15s}
+.usuario .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--f-rotulo);font-weight:600;font-size:20px;border:2px solid #fff;box-shadow:0 0 0 2px currentColor}
+.usuario b{font-size:15px;font-weight:800}.usuario small{color:var(--suave);font-size:11.5px;text-align:center;font-weight:600}
+.usuario[aria-pressed="true"]{border-color:var(--marinho);background:var(--marinho);color:#fff}
+.usuario[aria-pressed="true"] small{color:#C9D7FF}
+.pinbox{display:flex;gap:10px;justify-content:center}
+.pinbox span{width:50px;height:56px;border-radius:12px;background:#fff;border:2px solid var(--linha);display:grid;place-items:center;font-size:30px;color:var(--vermelho)}
+.pinbox span.on{border-color:var(--vermelho)}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.teclado button{height:56px;border-radius:12px;background:#fff;border:2px solid var(--linha);font-family:var(--f-rotulo);font-size:26px;font-weight:500;color:var(--marinho)}
+.teclado button:hover{border-color:var(--marinho)}
+.teclado button:active{background:var(--turquesa-cl)}
+.teclado button[data-k="ok"]{background:var(--vermelho)!important;border-color:var(--vermelho);color:#fff!important;font-size:19px!important;text-transform:uppercase;letter-spacing:.06em}
+.teclado button[data-k="limpa"]{font-size:16px!important;text-transform:uppercase;letter-spacing:.06em;color:var(--suave)}
+.dica{font-size:12.5px;color:var(--suave);background:#fff;border:1.5px dashed var(--creme-2);border-radius:var(--r-s);padding:10px 12px;line-height:1.5}
+.erro-msg{color:var(--erro);font-weight:800;min-height:20px;text-align:center;margin:0}
+
+/* ---------- BOTÕES ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border-radius:12px;font-family:var(--f-rotulo);font-weight:600;font-size:16px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.btn-pri{background:var(--marinho);color:#fff}.btn-pri:hover{background:var(--marinho-2)}
+.btn-ver{background:var(--vermelho);color:#fff}.btn-ver:hover{background:var(--vermelho-2)}
+.btn-sec{background:#fff;color:var(--marinho);border:2px solid var(--marinho)}.btn-sec:hover{background:var(--turquesa-cl)}
+.btn-gh{color:var(--suave);height:40px;padding:0 12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn-g{height:66px;font-size:24px;border-radius:16px;width:100%}
+kbd{font-family:var(--f-mono);font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);text-transform:none;letter-spacing:0}
+.btn-sec kbd,.btn-gh kbd{background:var(--fundo);border-color:var(--linha);color:var(--suave)}
+
+/* ---------- PDV ---------- */
+.pdv{height:100%;display:grid;grid-template-rows:auto 1fr auto}
+.topo{background:var(--creme);color:var(--marinho);display:flex;align-items:center;gap:18px;border-bottom:4px solid var(--marinho);box-shadow:0 3px 0 var(--vermelho);position:relative;z-index:2;padding-block:4px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));flex-wrap:wrap}
+.topo .marca img{height:72px;width:auto;display:block;mix-blend-mode:multiply;margin:-4px 0}
+.topo .info{display:flex;gap:8px;font-size:13px;flex-wrap:wrap}
+.topo .info span{background:#fff;border:1.5px solid var(--creme-2);border-radius:999px;padding:5px 12px;font-weight:600;color:var(--suave)}
+.topo .info span b{color:var(--marinho);font-weight:800}
+.topo .dir{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.topo .btn{height:42px;font-size:14px;background:#fff;color:var(--marinho);border:2px solid var(--marinho)}
+.topo .btn:hover{background:var(--marinho);color:#fff}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.aviso{background:var(--aviso-bg);color:var(--aviso)}.pill.erro{background:var(--erro-bg);color:var(--erro)}.pill.neutro{background:var(--fundo);color:var(--suave)}
+.relogio{font-family:var(--f-rotulo);font-variant-numeric:tabular-nums;font-weight:600;font-size:26px;color:var(--vermelho);padding-left:6px}
+
+.corpo{display:grid;grid-template-columns:minmax(0,1fr) 440px;min-height:0;background:var(--parede)}
+.esq{display:flex;flex-direction:column;min-height:0;padding:16px 16px 0;gap:12px}
+.leitor{display:flex;align-items:center;gap:0;background:#fff;border:3px solid var(--marinho);border-radius:18px;overflow:hidden;box-shadow:0 8px 20px rgba(20,30,80,.18)}
+.leitor svg{flex:none;color:#fff;background:var(--vermelho);height:62px;width:68px;padding:16px 18px;box-sizing:border-box}
+.leitor input{flex:1;min-width:0;border:0;outline:0;height:62px;padding:0 16px;font-size:21px;font-weight:700;background:transparent}
+.leitor input::placeholder{color:#8A92B4;font-weight:600}
+.leitor .mult{flex:none;background:var(--marinho);color:#fff;font-family:var(--f-rotulo);font-weight:600;border-radius:10px;padding:8px 14px;font-size:20px;margin-right:8px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
+.cat{flex:none;height:44px;padding:0 24px;background:var(--creme);font-family:var(--f-rotulo);font-weight:600;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--marinho);clip-path:polygon(0 0,100% 0,calc(100% - 11px) 50%,100% 100%,0 100%,11px 50%);transition:background .15s}
+.cat:hover{background:#fff}
+.cat[aria-pressed="true"]{background:var(--vermelho);color:#fff}
+.grade{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px;align-content:start;padding:4px 4px 16px}
+.prod{position:relative;background:var(--marinho);border-radius:14px;padding:10px 10px 10px;text-align:center;display:flex;flex-direction:column;gap:8px;color:#fff;box-shadow:0 6px 14px rgba(15,20,60,.28);border:2px solid #fff;transition:transform .1s,box-shadow .15s}
+.prod:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,20,60,.35)}
+.prod:active{transform:scale(.96)}
+.prod .preco{font-family:var(--f-rotulo);font-weight:600;font-size:34px;line-height:1;letter-spacing:-.01em;display:flex;align-items:flex-start;justify-content:center;gap:3px}
+.prod .preco small{font-size:13px;margin-top:3px;color:#FFD6DA}
+.prod .faixa{background:var(--vermelho);margin:0 -10px;padding:5px 8px;font-family:var(--f-rotulo);font-weight:500;font-size:13.5px;letter-spacing:.05em;text-transform:uppercase;line-height:1.2;min-height:38px;display:flex;align-items:center;justify-content:center;border-block:2px solid #fff}
+.prod .ilu{position:relative;height:78px;border-radius:10px;display:grid;place-items:center}
+.prod .est{position:absolute;bottom:5px;right:5px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.92);color:var(--suave)}
+.prod .est.baixo{background:var(--aviso-bg);color:var(--aviso)}.prod .est.zero{background:var(--vermelho);color:#fff}
+.prod.flash{box-shadow:0 0 0 5px #7FE0AE}
+
+.dirc{background:var(--creme);margin:16px 16px 16px 0;border-radius:26px;border:3px solid var(--marinho);box-shadow:inset 0 0 0 5px var(--creme),inset 0 0 0 7px rgba(30,42,110,.22),0 16px 36px rgba(20,30,80,.3);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.dirc .cab{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 8px}
+.dirc .cab h2{margin:0}
+.dirc .cab h2 span{display:inline-block;background:var(--vermelho);color:#fff;font-family:var(--f-rotulo);font-weight:600;font-size:17px;text-transform:uppercase;letter-spacing:.1em;padding:6px 26px;clip-path:polygon(0 0,100% 0,calc(100% - 11px) 50%,100% 100%,0 100%,11px 50%)}
+.dirc .cab small{color:var(--marinho);font-weight:800;font-size:14px}
+.itens{flex:1;min-height:0;overflow:auto;padding:4px 14px}
+.vazio{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--suave);text-align:center;padding:24px}
+.vazio svg{color:var(--creme-2)}
+.vazio b{font-family:var(--f-marca);font-weight:400;font-size:22px;color:var(--marinho)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:11px 6px;border-bottom:2px dotted var(--creme-2)}
+.item.novo{animation:novo .7s}
+@keyframes novo{from{background:#FFE7B8}to{background:transparent}}
+.item .nm{font-weight:800;font-size:15px;overflow-wrap:anywhere;color:var(--marinho)}
+.item .un{font-size:12.5px;color:var(--suave);font-weight:600}
+.qtd{display:flex;align-items:center;gap:4px}
+.qtd button{width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid var(--marinho);font-weight:800;font-size:18px;color:var(--marinho);line-height:1}
+.qtd button:hover{background:var(--marinho);color:#fff}
+.qtd span{min-width:26px;text-align:center;font-family:var(--f-rotulo);font-weight:600;font-size:19px}
+.item .tt{font-family:var(--f-rotulo);font-weight:600;font-size:18px;min-width:78px;text-align:right;color:var(--marinho)}
+.item .rm{width:30px;height:30px;border-radius:8px;color:var(--suave)}
+.item .rm:hover{background:var(--erro-bg);color:var(--erro)}
+.totais{margin:8px 14px 0;padding:12px 18px 14px;border-radius:18px;background:var(--marinho);color:#fff;display:flex;flex-direction:column;gap:2px;position:relative}
+.totais .l{display:flex;justify-content:space-between;color:#C9D7FF;font-size:14px;font-weight:700}
+.totais .l.desc{color:#FFB3BA}
+.totais .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px}
+.totais .total span{font-family:var(--f-rotulo);font-weight:600;font-size:18px;text-transform:uppercase;letter-spacing:.12em;color:#FFD6DA}
+.totais .total b{font-family:var(--f-rotulo);font-size:52px;font-weight:600;line-height:1.05;letter-spacing:-.01em}
+.acoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:12px 14px 16px}
+.acoes .btn{height:46px;font-size:14px}
+.acoes .btn-g{grid-column:1/-1;height:68px;font-size:26px;letter-spacing:.1em;box-shadow:0 6px 0 var(--vermelho-2)}
+.acoes .btn-g:active{transform:translateY(3px);box-shadow:0 3px 0 var(--vermelho-2)}
+.rodape-pdv{display:flex;gap:4px;flex-wrap:wrap;background:var(--marinho);border-top:3px solid var(--vermelho);padding-block:7px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.tecla{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#DCE4FF;padding:5px 9px;border-radius:8px}
+.tecla:hover{background:rgba(255,255,255,.1);color:#fff}
+.tecla kbd{background:var(--creme);color:var(--marinho);border-color:var(--creme)}
+
+/* ---------- MODAIS ---------- */
+.veu{position:fixed;inset:0;background:rgba(18,24,60,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.modal{background:var(--creme);border-radius:24px;border:3px solid var(--marinho);width:100%;max-width:520px;max-height:100%;overflow:auto;box-shadow:inset 0 0 0 5px var(--creme),inset 0 0 0 7px rgba(30,42,110,.2),0 30px 80px rgba(10,15,50,.4);animation:sobe .18s}
+.modal.lg{max-width:880px}
+@keyframes sobe{from{transform:translateY(12px);opacity:0}}
+.modal header{display:flex;justify-content:space-between;align-items:center;padding:18px 22px 8px}
+.modal header h3{margin:0;font-family:var(--f-rotulo);font-weight:600;font-size:22px;text-transform:uppercase;letter-spacing:.06em;color:var(--marinho)}
+.modal .cont{padding:12px 22px 18px;display:flex;flex-direction:column;gap:14px}
+.modal footer{display:flex;gap:10px;justify-content:flex-end;padding:6px 22px 22px;flex-wrap:wrap}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label{font-size:13px;font-weight:800;color:var(--suave);text-transform:uppercase;letter-spacing:.05em}
+.campo input,.campo select,.campo textarea{height:50px;border:2px solid var(--linha);border-radius:12px;padding:0 14px;background:#fff;font-size:17px;font-weight:600}
+.campo textarea{height:80px;padding:10px 14px;font-size:15px;resize:vertical}
+.campo input.grande{height:68px;font-family:var(--f-rotulo);font-size:36px;font-weight:600;color:var(--marinho);border-color:var(--marinho)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.seg button{height:70px;border-radius:14px;background:#fff;border:2px solid var(--linha);font-family:var(--f-rotulo);font-weight:600;font-size:17px;text-transform:uppercase;letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--marinho)}
+.seg button[aria-pressed="true"]{border-color:var(--marinho);background:var(--marinho);color:#fff}
+.seg button small{font-family:var(--f-ui);text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--suave);font-weight:700}
+.seg button[aria-pressed="true"] small{color:#C9D7FF}
+.pag-grid{display:grid;grid-template-columns:1fr 310px;gap:0}
+.pag-grid>div{padding:12px 22px 22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.pag-resumo{background:#fff;border-radius:18px;margin:8px 18px 18px 0;border:2px solid var(--creme-2)}
+.linha-v{display:flex;justify-content:space-between;font-size:15px;font-weight:600}
+.linha-v.forte{font-family:var(--f-rotulo);font-size:22px;font-weight:600;color:var(--marinho);text-transform:uppercase}
+.pags{display:flex;flex-direction:column;gap:6px}
+.pags div{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700}
+.troco{border-radius:16px;padding:14px;text-align:center;background:var(--ok-bg);color:var(--ok)}
+.troco span{display:block;font-family:var(--f-rotulo);font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.12em}
+.troco b{font-family:var(--f-rotulo);font-size:50px;font-weight:600;line-height:1.1}
+.troco.falta{background:var(--aviso-bg);color:var(--aviso)}
+.atalhos-rapidos{display:flex;gap:6px;flex-wrap:wrap}
+.atalhos-rapidos button{height:40px;padding:0 12px;border-radius:999px;background:#fff;border:2px solid var(--creme-2);font-weight:800;color:var(--marinho);font-size:14px}
+.atalhos-rapidos button:hover{border-color:var(--marinho)}
+.papel-wrap{background:var(--parede-suave);border-radius:14px;padding:20px;display:flex;justify-content:center;overflow:auto}
+.cupom{background:#fff;font-family:var(--f-mono);font-size:11.5px;line-height:1.45;color:#111;padding:14px 10px;white-space:pre;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+.cupom.mm80{width:48ch}.cupom.mm58{width:32ch}
+
+/* ---------- GESTÃO ---------- */
+.gestao{height:100%;display:grid;grid-template-columns:256px minmax(0,1fr)}
+.menu{background:var(--marinho);color:#fff;display:flex;flex-direction:column;padding:16px 12px;gap:3px;overflow:auto;border-right:4px solid var(--vermelho)}
+.menu .logo{display:block;padding:0 0 10px}
+.menu .logo img{width:100%;height:auto;background:var(--creme);border-radius:18px;padding:6px 10px;box-sizing:border-box;display:block}
+.menu .logo b{display:none}
+.menu .grupo{font-family:var(--f-rotulo);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8FD3F0;padding:14px 10px 6px}
+.menu button{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:10px;font-weight:700;font-size:15px;color:rgba(255,255,255,.85);text-align:left}
+.menu button:hover{background:rgba(255,255,255,.08);color:#fff}
+.menu button[aria-current="page"]{background:var(--creme);color:var(--marinho)}
+.menu button .badge{margin-left:auto;background:var(--vermelho);color:#fff;font-size:12px;border-radius:999px;padding:1px 8px}
+.menu .pe{margin-top:auto;padding:12px 10px 0;border-top:1px solid rgba(255,255,255,.15);font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:8px}
+.menu .pe .btn{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.4);height:42px}
+.area{overflow:auto;background:var(--parede-suave);padding-block:26px;padding-left:max(16px,min(32px,4vw));padding-right:max(16px,min(32px,4vw))}
+.area-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.area-cab h1{margin:0;font-family:var(--f-marca);font-weight:400;font-size:38px;color:var(--vermelho);line-height:1.1}
+.area-cab p{margin:6px 0 0;color:var(--suave);font-weight:600}
+.filtros{display:flex;gap:8px;flex-wrap:wrap}
+.filtros select{height:44px;border-radius:12px;border:2px solid var(--marinho);padding:0 12px;background:#fff;font-size:14px;font-weight:800;color:var(--marinho)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:var(--r);padding:16px 18px;border:2px solid var(--linha)}
+.kpi span{font-family:var(--f-rotulo);font-size:14px;color:var(--suave);font-weight:500;text-transform:uppercase;letter-spacing:.08em}
+.kpi b{display:block;font-family:var(--f-rotulo);font-size:36px;font-weight:600;color:var(--marinho);margin-top:4px;line-height:1.1}
+.kpi small{color:var(--suave);font-size:12.5px;font-weight:600}
+.kpi.destaque{background:var(--marinho);border-color:var(--marinho);box-shadow:inset 0 -6px 0 var(--vermelho)}
+.kpi.destaque span{color:#FFD6DA}.kpi.destaque small{color:#C9D7FF}.kpi.destaque b{color:#fff}
+.dupla{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.painel{background:#fff;border-radius:var(--r);border:2px solid var(--linha);padding:18px;min-width:0}
+.painel h2{margin:0 0 2px;font-family:var(--f-rotulo);font-weight:600;font-size:19px;text-transform:uppercase;letter-spacing:.05em;color:var(--marinho)}
+.painel .sub{margin:0 0 14px;color:var(--suave);font-size:13px;font-weight:600}
+.tabela-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-family:var(--f-rotulo);font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#fff;background:var(--marinho);font-weight:500;padding:10px;white-space:nowrap}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:11px 10px;border-bottom:1.5px dotted var(--linha);white-space:nowrap;font-weight:600}
+td.r,th.r{text-align:right}
+tr:hover td{background:var(--turquesa-cl)}
+.alerta{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--creme);margin-bottom:8px;border-left:6px solid var(--aviso)}
+.alerta.erro{border-left-color:var(--vermelho)}
+.alerta .ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-rotulo);font-weight:600;font-size:18px}
+.alerta.erro .ic{background:var(--vermelho);color:#fff}.alerta.aviso .ic{background:var(--aviso);color:#fff}
+.alerta b{display:block;font-family:var(--f-rotulo);font-weight:600;font-size:15px;letter-spacing:.06em}
+.alerta.erro b{color:var(--erro)}.alerta.aviso b{color:var(--aviso)}
+.alerta p{margin:2px 0 0;font-size:13.5px;color:var(--tinta);font-weight:600}
+.barras text{font-family:var(--f-ui);font-size:11px;font-weight:700;fill:var(--suave)}
+.rank{display:flex;flex-direction:column;gap:12px}
+.rank div{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;font-weight:700}
+.rank i{font-style:normal;font-family:var(--f-rotulo);font-weight:600;font-size:17px;color:var(--vermelho)}
+.rank .bar{grid-column:2/4;height:8px;border-radius:4px;background:var(--turquesa-cl);overflow:hidden;margin-top:-8px}
+.rank .bar span{display:block;height:100%;background:var(--turquesa);border-radius:4px}
+.exemplo{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--aviso-bg);color:var(--aviso);padding:3px 8px;border-radius:6px;vertical-align:middle}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--marinho);color:#fff;padding:12px 20px;border-radius:999px;font-weight:800;z-index:80;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:sobe .2s;max-width:calc(100% - 32px);border:2px solid #fff}
+.toast.ok{background:var(--ok)}.toast.erro{background:var(--vermelho)}
+
+@media (max-width:1150px){.corpo{grid-template-columns:minmax(0,1fr) 380px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dupla{grid-template-columns:minmax(0,1fr)}.topo .info{display:none}}
+@media (max-width:860px){
+  .login{grid-template-columns:1fr}
+  .corpo{grid-template-columns:minmax(0,1fr);overflow:auto}.esq{min-height:auto}.grade{overflow:visible}
+  .dirc{margin:0 16px 16px}
+  .pdv{height:auto;min-height:100%}
+  .gestao{grid-template-columns:minmax(0,1fr);height:auto}
+  .menu{flex-direction:row;flex-wrap:wrap;padding:10px 12px;border-right:0;border-bottom:4px solid var(--vermelho)}.menu .logo,.menu .grupo{display:none}.menu .pe{margin:0;border:0;padding:0;flex-direction:row;align-items:center}
+  .pag-grid{grid-template-columns:minmax(0,1fr)}.pag-resumo{margin:0 18px 18px}
+  .seg{grid-template-columns:repeat(2,1fr)}
+  .rodape-pdv{display:none}
+}
+@media (max-width:480px){.kpis{grid-template-columns:minmax(0,1fr)}.totais .total b{font-size:40px}.grade{grid-template-columns:repeat(2,minmax(0,1fr))}.topo .marca img{height:56px}.relogio{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="app"></div>
+<div id="modais"></div>
+
+<script>
+"use strict";
+const LOGO="data:image/png;base64,__LOGO__";
+const EMP={razao:"OLIMPIO E PONTE DISTRIBUIDORA LTDA",end:"RUA ERNESTO JOSE GUERRA 3440",cid:"11.722-010 PRAIA GRANDE",cnpj:"57.833.869/0001-34"};
+const LOJAS=[{id:"L01",nome:"Loja 01 · Praia Grande"},{id:"L02",nome:"Loja 02 · Exemplo"}];
+const USERS=[
+  {id:4,nome:"Yasmin",perfil:"Operadora de caixa",pin:"1234",nivel:"operador",cor:"#1BA3D6"},
+  {id:2,nome:"Carlos",perfil:"Gerente",pin:"9999",nivel:"gerente",cor:"#C8202F"},
+  {id:1,nome:"Admin",perfil:"Administrador",pin:"0000",nivel:"admin",cor:"#1E2A6E"}];
+const CATS=[
+  {id:"fruta",nome:"Picolés de Fruta"},{id:"leite",nome:"Picolés ao Leite"},{id:"extr",nome:"Extrusados"},
+  {id:"giga",nome:"Gigaton"},{id:"pote",nome:"Potes e Açaí"},{id:"beb",nome:"Bebidas"}];
+// [código interno, nome, categoria, preço em centavos, cor do picolé, cor da cobertura]
+const PRODS=[
+  ["101","Picolé Limão","fruta",199,"#B8E06A"],["102","Picolé Morango","fruta",199,"#F27A8A"],["103","Picolé Uva","fruta",199,"#8C5BB8"],
+  ["104","Picolé Abacaxi","fruta",199,"#F5D04C"],["105","Picolé Coco","fruta",199,"#F4F1E6"],["106","Picolé Maracujá","fruta",199,"#F2B23A"],
+  ["201","Picolé Chocolate","leite",349,"#7A4A2E"],["202","Picolé Flocos","leite",349,"#F3EBDD"],["203","Picolé Milho Verde","leite",349,"#F1D36A"],
+  ["204","Picolé Leite Condensado","leite",349,"#FAF3E3"],["205","Picolé Napolitano","leite",349,"#F2A3B0"],
+  ["301","Extrusado Trufado","extr",950,"#5B341F"],["302","Extrusado Morango c/ Choc.","extr",950,"#E86A80"],["303","Extrusado Brigadeiro","extr",950,"#4A2A18"],
+  ["401","Gigaton Limão","giga",1000,"#FFF6C9"],["402","Gigaton Chocolate","giga",1000,"#FFF6C9"],["403","Gigaton Coco","giga",1000,"#FFF6C9"],
+  ["501","Pote 2L Flocos","pote",3490,"#F3EBDD"],["502","Pote 2L Napolitano","pote",3490,"#F2A3B0"],["503","Açaí 300 ml","pote",1400,"#5A2A5E"],["504","Açaí 500 ml","pote",2000,"#5A2A5E"],
+  ["601","Água Mineral 500 ml","beb",300,"#BFE6F5"],["602","Refrigerante Lata","beb",600,"#C8202F"]
+].map(([cod,nome,cat,preco,cor])=>({cod,nome,cat,preco,cor,barras:"789"+String(1995000000+ +cod).padStart(10,"0")}));
+const pById=c=>PRODS.find(p=>p.cod===c);
+const KEY="saint-luiger-prototipo-v1";
+
+/* ---------- utilitários ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl=c=>"R$ "+(c/100).toFixed(2).replace(".",",").replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const num=c=>(c/100).toFixed(2).replace(".",",");
+const parseBRL=s=>{s=String(s).replace(/[^\d,.-]/g,"");if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const v=Math.round(parseFloat(s)*100);return isNaN(v)?0:v};
+const agora=()=>new Date();
+const dataHora=d=>{d=new Date(d);const p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const hora=d=>dataHora(d).slice(11);
+const diaKey=d=>dataHora(d).slice(0,10);
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
+
+/* ---------- dados (salvos neste navegador) ---------- */
+function dadosIniciais(){
+  const r=rng(1995),estoque={},minimo={};
+  for(const l of LOJAS){estoque[l.id]={};minimo[l.id]={};
+    for(const p of PRODS){const min=p.preco<500?40:p.preco<1500?15:6;minimo[l.id][p.cod]=min;estoque[l.id][p.cod]=Math.round(min*(0.6+r()*2.4))}}
+  estoque.L01["103"]=5;minimo.L01["103"]=20;estoque.L01["302"]=0;estoque.L02["401"]=3;estoque.L01["504"]=4;
+  // histórico de exemplo: 6 dias anteriores, duas lojas
+  const vendas=[];const hoje=new Date();hoje.setHours(0,0,0,0);
+  for(let d=6;d>=1;d--)for(const l of LOJAS){const n=Math.round((l.id==="L01"?34:22)+r()*18);
+    for(let i=0;i<n;i++){const dt=new Date(hoje.getTime()-d*864e5+(11+r()*10)*36e5);const itens=[];const k=1+Math.floor(r()*3);
+      for(let j=0;j<k;j++){const p=PRODS[Math.floor(Math.pow(r(),1.6)*PRODS.length)];itens.push({cod:p.cod,nome:p.nome,preco:p.preco,qtd:1+Math.floor(r()*3)})}
+      const total=itens.reduce((s,i)=>s+i.preco*i.qtd,0);const f=r();
+      vendas.push({id:uid(),num:0,loja:l.id,op:f<.5?4:2,data:dt.toISOString(),itens,sub:total,desc:0,total,troco:0,pags:[{forma:f<.35?"dinheiro":f<.75?"pix":"credito",valor:total}],exemplo:true})}}
+  return{estoque,minimo,vendas,movs:[],caixa:null,seqCaixa:10000000,seqVenda:0,guardados:[],auditoria:[],fechamentos:[]};
+}
+let DB;
+try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!DB||!DB.estoque)DB=dadosIniciais();
+function salvar(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function auditar(acao,det,autorizadoPor){DB.auditoria.unshift({data:agora().toISOString(),user:S.user?S.user.nome:"-",acao,det,aut:autorizadoPor||""});DB.auditoria=DB.auditoria.slice(0,300);salvar()}
+
+/* ---------- estado de tela ---------- */
+const S={tela:"login",user:null,pinUser:4,pin:"",erro:"",cat:"todos",busca:"",cart:[],desc:0,mult:1,admin:"painel",loja:"todas",ultimoId:null};
+const lojaAtual="L01", terminal={num:1,nome:"Caixa - Terminal 1"};
+
+/* ---------- ícones ---------- */
+const I={
+  barras:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14"/></svg>',
+  cesta:'<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14l-1.5 9h-11z"/><path d="M9 10l3-6 3 6"/></svg>',
+  x:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  painel:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  caixa:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="10" width="18" height="10" rx="2"/><path d="M7 10V5h10v5M7 15h2M11 15h2M15 15h2"/></svg>',
+  estoque:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>',
+  vendas:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+  audit:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  pdv:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+};
+function picole(p,h=64){
+  const c=p.cor;
+  if(p.cat==="pote")return `<svg width="${h}" height="${h}" viewBox="0 0 64 64"><path d="M14 22h36l-4 32H18z" fill="${c}" stroke="#1E2A6E" stroke-width="2"/><ellipse cx="32" cy="22" rx="18" ry="6" fill="#fff" stroke="#1E2A6E" stroke-width="2"/></svg>`;
+  if(p.cat==="beb")return `<svg width="${h}" height="${h}" viewBox="0 0 64 64"><rect x="22" y="10" width="20" height="44" rx="6" fill="${c}" stroke="#1E2A6E" stroke-width="2"/><rect x="26" y="6" width="12" height="6" rx="2" fill="#1E2A6E"/></svg>`;
+  const cob=p.cat==="extr"?c:p.cat==="giga"?"#F5E6A8":null;
+  return `<svg width="${h}" height="${h}" viewBox="0 0 64 64"><rect x="29" y="40" width="6" height="20" rx="3" fill="#D9B98A"/><rect x="18" y="4" width="28" height="42" rx="13" fill="${cob||c}" stroke="#1E2A6E" stroke-width="2"/>${p.cat==="giga"?'<path d="M24 14c4-3 12-3 16 0" stroke="#C9A33A" stroke-width="3" fill="none" stroke-linecap="round"/>':""}${p.cat==="extr"?'<path d="M22 26c6-4 14-4 20 0" stroke="rgba(255,255,255,.35)" stroke-width="3" fill="none"/>':""}</svg>`;
+}
+function fundoIlu(p){return p.cat==="fruta"?"#FDF1F2":p.cat==="leite"?"#EEF7FC":p.cat==="extr"?"#F6EEE8":p.cat==="giga"?"#FFF8E0":p.cat==="pote"?"#F3EEF8":"#EEF8F3"}
+
+/* ---------- toasts e modais ---------- */
+function toast(msg,tipo=""){const t=document.createElement("div");t.className="toast "+tipo;t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+let pilha=[];
+function abrirModal(html,{lg=false,onClose}={}){
+  const v=document.createElement("div");v.className="veu";v.innerHTML=`<div class="modal ${lg?"lg":""}" role="dialog" aria-modal="true">${html}</div>`;
+  v.addEventListener("mousedown",e=>{if(e.target===v)fecharModal()});
+  $("#modais").appendChild(v);pilha.push({v,onClose});
+  setTimeout(()=>{const f=v.querySelector("[autofocus]")||v.querySelector("input,button");f&&f.focus()},30);return v;
+}
+function fecharModal(){const m=pilha.pop();if(!m)return;m.v.remove();m.onClose&&m.onClose();if(!pilha.length&&S.tela==="pdv")focarLeitor()}
+const cab=t=>`<header><h3>${t}</h3><button class="btn-gh btn" data-fechar aria-label="Fechar">${I.x}</button></header>`;
+document.addEventListener("click",e=>{if(e.target.closest("[data-fechar]"))fecharModal()});
+
+/* autorização de gerente */
+function autorizar(motivo,cb){
+  if(S.user.nivel!=="operador"){auditar(motivo,"executado pelo próprio "+S.user.perfil.toLowerCase(),S.user.nome);cb(S.user);return}
+  const v=abrirModal(cab("Autorização necessária")+`<div class="cont">
+    <p style="margin:0">A operação <b>${esc(motivo)}</b> precisa de um gerente ou administrador.</p>
+    <div class="campo"><label for="aut-u">Responsável</label><select id="aut-u">${USERS.filter(u=>u.nivel!=="operador").map(u=>`<option value="${u.id}">${u.nome} · ${u.perfil}</option>`).join("")}</select></div>
+    <div class="campo"><label for="aut-p">PIN do responsável</label><input id="aut-p" type="password" inputmode="numeric" maxlength="6" autofocus autocomplete="off"></div>
+    <p class="erro-msg" id="aut-e"></p><p class="dica" style="margin:0">Protótipo: PIN do gerente Carlos é 9999.</p></div>
+    <footer><button class="btn btn-sec" data-fechar>Cancelar</button><button class="btn btn-pri" id="aut-ok">Autorizar</button></footer>`);
+  const ok=()=>{const u=USERS.find(x=>x.id==v.querySelector("#aut-u").value);
+    if(u.pin!==v.querySelector("#aut-p").value){v.querySelector("#aut-e").textContent="PIN incorreto.";auditar("Autorização negada",motivo,u.nome);return}
+    fecharModal();auditar(motivo,"autorizado",u.nome);cb(u)};
+  v.querySelector("#aut-ok").onclick=ok;v.querySelector("#aut-p").onkeydown=e=>{if(e.key==="Enter")ok()};
+}
+
+/* ---------- LOGIN ---------- */
+function telaLogin(){
+  const u=USERS.find(x=>x.id===S.pinUser);
+  $("#app").innerHTML=`<div class="login">
+   <div class="vitrine listras"><div class="selo"><img src="${LOGO}" alt="Sorvetes Saint Luiger, desde 1995"><p>Sistema de gestão e PDV</p></div>
+     <div class="rodape"><span>${LOJAS[0].nome} · ${terminal.nome}</span><span>v0.2 · protótipo</span></div></div>
+   <div class="form"><div>
+     <span class="fita">Entrar no caixa</span><h1>Bom dia de vendas!</h1><p class="sub">Escolha seu usuário e digite o PIN.</p>
+     <div class="usuarios">${USERS.map(x=>`<button class="usuario" data-u="${x.id}" aria-pressed="${x.id===S.pinUser}"><span class="av" style="background:${x.cor}">${x.nome[0]}</span><b>${x.nome}</b><small>${x.perfil}</small></button>`).join("")}</div>
+     <div class="pinbox" aria-label="PIN">${[0,1,2,3].map(i=>`<span class="${i<S.pin.length?"on":""}">${i<S.pin.length?"•":""}</span>`).join("")}</div>
+     <p class="erro-msg">${esc(S.erro)}</p>
+     <div class="teclado">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join("")}<button data-k="limpa" style="font-size:15px">Limpar</button><button data-k="0">0</button><button data-k="ok" style="background:var(--marinho);color:#fff;font-size:16px">Entrar</button></div>
+     <p class="dica">Protótipo com dados de exemplo. PINs: Yasmin <b>1234</b> (operadora, vai direto ao caixa) · Carlos <b>9999</b> (gerente) · Admin <b>0000</b>. Também dá para digitar o PIN pelo teclado.</p>
+   </div></div></div>`;
+  document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{S.pinUser=+b.dataset.u;S.pin="";S.erro="";telaLogin()});
+  document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>teclaPin(b.dataset.k));
+}
+function teclaPin(k){
+  if(k==="limpa"){S.pin="";S.erro=""}
+  else if(k==="ok"){return entrar()}
+  else if(S.pin.length<4){S.pin+=k;S.erro=""}
+  telaLogin();if(S.pin.length===4)setTimeout(entrar,120);
+}
+function entrar(){
+  const u=USERS.find(x=>x.id===S.pinUser);
+  if(u.pin!==S.pin){S.erro="PIN incorreto. Tente de novo.";S.pin="";auditar("Login recusado",u.nome);return telaLogin()}
+  S.user=u;S.pin="";S.erro="";auditar("Login",u.perfil);
+  if(u.nivel==="operador")abrirPDV();else{S.tela="admin";render()}
+}
+
+/* ---------- PDV ---------- */
+function abrirPDV(){S.tela="pdv";render();if(!DB.caixa)abrirCaixaModal()}
+function subtotal(){return S.cart.reduce((s,i)=>s+i.preco*i.qtd,0)}
+function total(){return Math.max(0,subtotal()-S.desc)}
+function telaPDV(){
+  $("#app").innerHTML=`<div class="pdv">
+   <div class="topo"><div class="marca"><img src="${LOGO}" alt="Sorvetes Saint Luiger"></div>
+     <div class="info"><span>${LOJAS[0].nome}</span><span>Terminal <b>${terminal.num}</b></span><span>Operador <b>${S.user.id} · ${S.user.nome}</b></span></div>
+     <div class="dir"><span id="st-caixa"></span>
+       ${S.user.nivel!=="operador"?`<button class="btn" id="ir-gestao">${I.painel} Gestão</button>`:""}
+       <button class="btn" id="b-fechar">Fechar caixa</button><button class="btn" id="b-sair">Sair</button><span class="relogio" id="relogio"></span></div></div>
+   <div class="corpo">
+     <section class="esq">
+       <label class="leitor" for="leitor">${I.barras}<input id="leitor" placeholder="Bipe o código de barras ou digite o nome" autocomplete="off"><span class="mult" id="mult" hidden></span></label>
+       <div class="cats" role="toolbar" aria-label="Categorias">${[{id:"todos",nome:"Todos"},...CATS].map(c=>`<button class="cat" data-cat="${c.id}" aria-pressed="${S.cat===c.id}">${c.nome}</button>`).join("")}</div>
+       <div class="grade" id="grade"></div>
+     </section>
+     <aside class="dirc">
+       <div class="cab"><h2><span>Pedido</span></h2><small id="n-itens"></small></div>
+       <div class="itens" id="itens"></div>
+       <div class="totais" id="totais"></div>
+       <div class="acoes">
+         <button class="btn btn-sec" id="b-desc">Desconto</button><button class="btn btn-sec" id="b-guardar">Guardar <kbd>F7</kbd></button><button class="btn btn-sec" id="b-guardados">Guardados</button>
+         <button class="btn btn-ver btn-g" id="b-pagar">Pagar <kbd>F3</kbd></button></div>
+     </aside></div>
+   <div class="rodape-pdv">${[["F1","Limpar pedido"],["F2","Quantidade"],["F3","Pagar"],["F4","Mov. caixa"],["F7","Guardar pedido"],["End","Busca por nome"],["Insert","Segunda via"],["Esc","Fechar janela"]].map(([k,t])=>`<button class="tecla" data-tecla="${k}"><kbd>${k}</kbd>${t}</button>`).join("")}</div>
+  </div>`;
+  const L=$("#leitor");
+  L.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lerCodigo(L.value.trim())}});
+  L.addEventListener("input",()=>{const v=L.value.trim();S.busca=/^\d*\*?\d*$/.test(v)?"":v;renderGrade()});
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;document.querySelectorAll("[data-cat]").forEach(x=>x.setAttribute("aria-pressed",x===b));renderGrade();focarLeitor()});
+  document.querySelectorAll("[data-tecla]").forEach(b=>b.onclick=()=>atalho(b.dataset.tecla));
+  $("#b-pagar").onclick=pagar;$("#b-desc").onclick=desconto;$("#b-guardar").onclick=guardar;$("#b-guardados").onclick=listaGuardados;
+  $("#b-fechar").onclick=fecharCaixaModal;$("#b-sair").onclick=sair;
+  if($("#ir-gestao"))$("#ir-gestao").onclick=()=>{S.tela="admin";render()};
+  renderGrade();renderCart();statusCaixa();tick();focarLeitor();
+}
+function focarLeitor(){const L=$("#leitor");if(L&&!pilha.length)L.focus()}
+function statusCaixa(){const el=$("#st-caixa");if(!el)return;el.innerHTML=DB.caixa?`<span class="pill ok">Caixa aberto</span>`:`<span class="pill erro">Caixa fechado</span>`}
+function tick(){const r=$("#relogio");if(r)r.textContent=hora(agora())}
+setInterval(tick,15000);
+function renderGrade(){
+  const g=$("#grade");if(!g)return;const q=S.busca.toLowerCase();
+  const lista=PRODS.filter(p=>(S.cat==="todos"||p.cat===S.cat)&&(!q||p.nome.toLowerCase().includes(q)||p.cod.startsWith(q)));
+  g.innerHTML=lista.length?lista.map(p=>{const e=DB.estoque[lojaAtual][p.cod],m=DB.minimo[lojaAtual][p.cod];
+    return `<button class="prod" data-p="${p.cod}"><span class="preco num"><small>R$</small>${num(p.preco)}</span><b class="faixa">${p.nome}</b><span class="ilu" style="background:${fundoIlu(p)}">${picole(p,58)}<span class="est ${e<=0?"zero":e<m?"baixo":""}">${e<=0?"Esgotado":e+" un"}</span></span></button>`}).join("")
+    :`<div class="vazio" style="grid-column:1/-1">Nenhum produto encontrado para “${esc(S.busca)}”.</div>`;
+  g.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{adicionar(pById(b.dataset.p));b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),300)});
+}
+function lerCodigo(v){
+  const L=$("#leitor");if(!v){if(S.cart.length)pagar();return}
+  let qtd=S.mult,cod=v;const m=v.match(/^(\d+)\*(\d+)$/);if(m){qtd=+m[1];cod=m[2]}
+  const p=PRODS.find(x=>x.barras===cod||x.cod===cod);
+  if(p){adicionar(p,qtd);L.value="";S.busca="";renderGrade();return}
+  const porNome=PRODS.filter(x=>x.nome.toLowerCase().includes(v.toLowerCase()));
+  if(porNome.length===1){adicionar(porNome[0],qtd);L.value="";S.busca="";renderGrade();return}
+  toast(porNome.length?"Vários produtos encontrados. Toque no produto desejado.":"Código não encontrado: "+v,porNome.length?"":"erro");
+}
+function adicionar(p,qtd){
+  if(!DB.caixa){toast("Abra o caixa antes de vender.","erro");abrirCaixaModal();return}
+  qtd=qtd||S.mult||1;const ex=S.cart.find(i=>i.cod===p.cod);
+  if(ex){ex.qtd+=qtd;S.ultimoId=ex.cod}else{S.cart.push({cod:p.cod,nome:p.nome,preco:p.preco,qtd});S.ultimoId=p.cod}
+  if(DB.estoque[lojaAtual][p.cod]-cartQtd(p.cod)<0)toast(`Atenção: estoque de ${p.nome} insuficiente no sistema.`);
+  S.mult=1;renderCart();focarLeitor();
+}
+const cartQtd=c=>S.cart.filter(i=>i.cod===c).reduce((s,i)=>s+i.qtd,0);
+function renderCart(){
+  const box=$("#itens");if(!box)return;const mu=$("#mult");mu.hidden=S.mult===1;mu.textContent=S.mult+"×";
+  $("#n-itens").textContent=S.cart.length?S.cart.reduce((s,i)=>s+i.qtd,0)+" itens":"";
+  box.innerHTML=S.cart.length?S.cart.map(i=>`<div class="item ${i.cod===S.ultimoId?"novo":""}">
+     <div><div class="nm">${i.nome}</div><div class="un num">${brl(i.preco)} / un</div></div>
+     <div class="qtd"><button data-menos="${i.cod}" aria-label="Diminuir">−</button><span class="num">${i.qtd}</span><button data-mais="${i.cod}" aria-label="Aumentar">+</button></div>
+     <div style="display:flex;align-items:center;gap:4px"><span class="tt num">${brl(i.preco*i.qtd)}</span><button class="rm" data-rm="${i.cod}" aria-label="Remover ${i.nome}">${I.x}</button></div></div>`).join("")
+    :`<div class="vazio">${I.cesta}<b>Nenhum item ainda</b><span>Bipe um produto ou toque na vitrine ao lado.</span></div>`;
+  S.ultimoId=null;
+  box.querySelectorAll("[data-mais]").forEach(b=>b.onclick=()=>{S.cart.find(i=>i.cod===b.dataset.mais).qtd++;renderCart();focarLeitor()});
+  box.querySelectorAll("[data-menos]").forEach(b=>b.onclick=()=>{const i=S.cart.find(i=>i.cod===b.dataset.menos);if(i.qtd>1){i.qtd--;renderCart()}else remover(i.cod);focarLeitor()});
+  box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>remover(b.dataset.rm));
+  if(S.desc>subtotal())S.desc=0;
+  $("#totais").innerHTML=`<div class="l"><span>Subtotal</span><span class="num">${brl(subtotal())}</span></div>
+    ${S.desc?`<div class="l desc"><span>Desconto</span><span class="num">− ${brl(S.desc)}</span></div>`:""}
+    <div class="total"><span>Total</span><b class="num">${brl(total())}</b></div>`;
+  $("#b-pagar").disabled=!S.cart.length;
+}
+function remover(cod){const i=S.cart.find(x=>x.cod===cod);S.cart=S.cart.filter(x=>x.cod!==cod);auditar("Item removido do pedido",`${i.qtd}× ${i.nome}`);renderCart();focarLeitor()}
+function limparPedido(){if(!S.cart.length)return;auditar("Pedido limpo",S.cart.length+" itens");S.cart=[];S.desc=0;S.mult=1;renderCart();toast("Pedido limpo.")}
+function quantidade(){
+  const v=abrirModal(cab("Quantidade")+`<div class="cont"><p style="margin:0">Quantos itens do próximo produto?</p><div class="campo"><input id="q" class="grande num" inputmode="numeric" value="2" autofocus></div></div><footer><button class="btn btn-pri" id="q-ok">Confirmar</button></footer>`);
+  const ok=()=>{const n=parseInt(v.querySelector("#q").value);if(n>0&&n<1000){S.mult=n;fecharModal();renderCart()}};
+  v.querySelector("#q").select();v.querySelector("#q-ok").onclick=ok;v.querySelector("#q").onkeydown=e=>{if(e.key==="Enter")ok()};
+}
+function desconto(){
+  if(!S.cart.length)return toast("Adicione itens antes de dar desconto.");
+  autorizar("Desconto no pedido",resp=>{
+    let modo="pct";const v=abrirModal(cab("Desconto")+`<div class="cont">
+      <div class="seg" style="grid-template-columns:1fr 1fr"><button data-m="pct" aria-pressed="true">Percentual<small>%</small></button><button data-m="val" aria-pressed="false">Valor<small>R$</small></button></div>
+      <div class="campo"><label for="d-v">Desconto</label><input id="d-v" class="grande num" inputmode="decimal" placeholder="0" autofocus></div>
+      <p class="dica" style="margin:0" id="d-prev">Autorizado por ${resp.nome}. Subtotal ${brl(subtotal())}.</p></div>
+      <footer><button class="btn btn-sec" data-fechar>Cancelar</button><button class="btn btn-pri" id="d-ok">Aplicar</button></footer>`);
+    const calc=()=>{const x=v.querySelector("#d-v").value;return modo==="pct"?Math.round(subtotal()*Math.min(100,parseFloat(x.replace(",","."))||0)/100):Math.min(subtotal(),parseBRL(x))};
+    v.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{modo=b.dataset.m;v.querySelectorAll("[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b));v.querySelector("#d-v").focus()});
+    v.querySelector("#d-v").oninput=()=>v.querySelector("#d-prev").textContent=`Autorizado por ${resp.nome}. Desconto de ${brl(calc())}, total fica ${brl(subtotal()-calc())}.`;
+    const ok=()=>{S.desc=calc();S.descAut=resp.nome;auditar("Desconto aplicado",brl(S.desc),resp.nome);fecharModal();renderCart()};
+    v.querySelector("#d-ok").onclick=ok;v.querySelector("#d-v").onkeydown=e=>{if(e.key==="Enter")ok()};
+  });
+}
+function guardar(){if(!S.cart.length)return;DB.guardados.push({id:uid(),data:agora().toISOString(),cart:S.cart,desc:S.desc,op:S.user.nome});S.cart=[];S.desc=0;salvar();renderCart();toast("Pedido guardado. Recupere em Guardados.","ok")}
+function listaGuardados(){
+  const v=abrirModal(cab("Pedidos guardados")+`<div class="cont">${DB.guardados.length?DB.guardados.map(g=>`<div class="linha-v" style="align-items:center;gap:10px"><span><b>${hora(g.data)}</b> · ${g.cart.reduce((s,i)=>s+i.qtd,0)} itens · ${esc(g.op)}</span><span style="display:flex;gap:8px;align-items:center"><b class="num">${brl(g.cart.reduce((s,i)=>s+i.preco*i.qtd,0)-g.desc)}</b><button class="btn btn-sec" style="height:40px" data-g="${g.id}">Retomar</button></span></div>`).join(""):'<p style="margin:0;color:var(--suave)">Nenhum pedido guardado.</p>'}</div>`);
+  v.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{if(S.cart.length){toast("Finalize ou guarde o pedido atual primeiro.","erro");return}
+    const g=DB.guardados.find(x=>x.id===b.dataset.g);DB.guardados=DB.guardados.filter(x=>x!==g);S.cart=g.cart;S.desc=g.desc;salvar();fecharModal();renderCart()});
+}
+
+/* pagamento */
+const FORMAS=[["dinheiro","Dinheiro","D"],["pix","PIX","P"],["debito","Débito","B"],["credito","Crédito","C"]];
+function pagar(){
+  if(!S.cart.length)return;if(!DB.caixa)return abrirCaixaModal();
+  const T=total();let pags=[],forma="dinheiro";
+  const v=abrirModal(`${cab("Pagamento")}<div class="pag-grid"><div>
+     <div class="seg">${FORMAS.map(([id,n,k])=>`<button data-f="${id}" aria-pressed="${id===forma}">${n}<small>tecla ${k}</small></button>`).join("")}</div>
+     <div class="campo"><label for="p-v" id="p-lbl">Valor recebido</label><input id="p-v" class="grande num" inputmode="decimal" autofocus autocomplete="off"></div>
+     <div class="atalhos-rapidos" id="p-rap"></div>
+     <button class="btn btn-sec" id="p-add">Adicionar outra forma (dividir)</button>
+     <div class="pags" id="p-lista"></div></div>
+   <div class="pag-resumo"><div class="linha-v"><span>Itens</span><span class="num">${S.cart.reduce((s,i)=>s+i.qtd,0)}</span></div>
+     <div class="linha-v"><span>Subtotal</span><span class="num">${brl(subtotal())}</span></div>
+     ${S.desc?`<div class="linha-v" style="color:var(--vermelho)"><span>Desconto</span><span class="num">− ${brl(S.desc)}</span></div>`:""}
+     <div class="linha-v forte"><span>Total</span><span class="num">${brl(T)}</span></div>
+     <div class="troco" id="p-troco"></div>
+     <button class="btn btn-ver btn-g" id="p-fim">Finalizar venda <kbd>Enter</kbd></button></div></div>`,{lg:true});
+  const inp=v.querySelector("#p-v");
+  const pago=()=>pags.reduce((s,p)=>s+p.valor,0);
+  const falta=()=>Math.max(0,T-pago());
+  const valorDigitado=()=>inp.value.trim()===""?falta():parseBRL(inp.value);
+  function upd(){
+    v.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===forma));
+    inp.placeholder=num(falta());
+    v.querySelector("#p-lbl").textContent=forma==="dinheiro"?"Valor recebido em dinheiro":"Valor no "+FORMAS.find(f=>f[0]===forma)[1];
+    const notas=[...new Set([falta(),Math.ceil(falta()/500)*500,Math.ceil(falta()/1000)*1000,Math.ceil(falta()/2000)*2000,5000,10000])].filter(x=>x>=falta()&&x>0).slice(0,5);
+    v.querySelector("#p-rap").innerHTML=forma==="dinheiro"&&falta()>0?notas.map(n=>`<button data-n="${n}" class="num">${n===falta()?"Exato ":""}${brl(n)}</button>`).join(""):"";
+    v.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{inp.value=num(+b.dataset.n);upd();inp.focus()});
+    v.querySelector("#p-lista").innerHTML=pags.map((p,i)=>`<div><span>${FORMAS.find(f=>f[0]===p.forma)[1]}</span><span style="display:flex;gap:8px;align-items:center"><b class="num">${brl(p.valor)}</b><button class="btn-gh btn" style="height:28px;padding:0 6px" data-rp="${i}" aria-label="Remover pagamento">${I.x}</button></span></div>`).join("");
+    v.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{pags.splice(+b.dataset.rp,1);upd()});
+    const recebido=pago()+(falta()>0?valorDigitado():0);
+    const din=pags.filter(p=>p.forma==="dinheiro").reduce((s,p)=>s+p.valor,0)+(forma==="dinheiro"&&falta()>0?valorDigitado():0);
+    const tr=v.querySelector("#p-troco");
+    if(recebido>=T){const troco=Math.min(recebido-T,din);tr.className="troco";tr.innerHTML=`<span>Troco</span><b class="num">${brl(troco)}</b>`}
+    else{tr.className="troco falta";tr.innerHTML=`<span>Falta receber</span><b class="num">${brl(T-recebido)}</b>`}
+    const excessoCartao=forma!=="dinheiro"&&valorDigitado()>falta();
+    v.querySelector("#p-fim").disabled=recebido<T||excessoCartao;
+  }
+  function addPag(){const val=valorDigitado();if(val<=0||falta()<=0)return false;
+    if(forma!=="dinheiro"&&val>falta()){toast("No cartão ou PIX o valor não pode passar do que falta.","erro");return false}
+    pags.push({forma,valor:val});inp.value="";forma=falta()>0?forma:forma;upd();return true}
+  v.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{forma=b.dataset.f;upd();inp.focus()});
+  inp.oninput=upd;
+  inp.onkeydown=e=>{const k=e.key.toUpperCase();const f=FORMAS.find(x=>x[2]===k);if(f){e.preventDefault();forma=f[0];upd();return}
+    if(e.key==="Enter"){e.preventDefault();if(!v.querySelector("#p-fim").disabled)finalizar();else addPag()}};
+  v.querySelector("#p-add").onclick=()=>{addPag();inp.focus()};
+  v.querySelector("#p-fim").onclick=finalizar;
+  function finalizar(){
+    if(falta()>0){const val=valorDigitado();if(val>0)pags.push({forma,valor:val})}
+    if(pago()<T)return;
+    const din=pags.filter(p=>p.forma==="dinheiro").reduce((s,p)=>s+p.valor,0);const troco=Math.min(pago()-T,din);
+    DB.seqVenda++;
+    const venda={id:uid(),num:DB.seqVenda,loja:lojaAtual,op:S.user.id,opNome:S.user.nome,data:agora().toISOString(),itens:S.cart.map(i=>({...i})),sub:subtotal(),desc:S.desc,descAut:S.descAut||"",total:T,troco,pags:pags.slice(),caixa:DB.caixa.seq};
+    if(DB.vendas.some(x=>x.id===venda.id))return;// idempotência
+    DB.vendas.push(venda);
+    for(const i of venda.itens){DB.estoque[lojaAtual][i.cod]-=i.qtd}
+    salvar();auditar("Venda finalizada",`Nº ${venda.num} · ${brl(T)}`);
+    S.cart=[];S.desc=0;S.descAut="";fecharModal();renderCart();renderGrade();
+    mostrarCupom(cupomVenda(venda),troco?`Venda Nº ${venda.num} concluída · Troco ${brl(troco)}`:`Venda Nº ${venda.num} concluída`);
+  }
+  upd();
+}
+
+/* cupom térmico */
+function cupomVenda(v,via){
+  return w=>{const L=[];const c=s=>{s=String(s);const p=Math.max(0,Math.floor((w-s.length)/2));return" ".repeat(p)+s};const lr=(a,b)=>{a=String(a);b=String(b);return a.slice(0,w-b.length-1).padEnd(w-b.length)+b};const hr=ch=>ch.repeat(w);
+    L.push(c("SORVETES SAINT LUIGER"),c(EMP.razao.slice(0,w)),c(EMP.end.slice(0,w)),c(EMP.cid),c("CNPJ: "+EMP.cnpj),hr("="));
+    if(via)L.push(c("*** SEGUNDA VIA ***"));
+    L.push(c("COMPROVANTE DE VENDA"),c("SEM VALOR FISCAL"),hr("-"),lr("Venda Nº "+v.num,dataHora(v.data)),lr("Terminal: "+terminal.num,"Operador: "+v.op+" - "+(v.opNome||USERS.find(u=>u.id===v.op).nome)),hr("-"));
+    v.itens.forEach(i=>{L.push(i.nome.toUpperCase().slice(0,w));L.push(lr(`  ${i.qtd} x ${num(i.preco)}`,num(i.preco*i.qtd)))});
+    L.push(hr("-"),lr("SUBTOTAL",num(v.sub)));if(v.desc)L.push(lr("DESCONTO",'-'+num(v.desc)));
+    L.push(lr("TOTAL R$",num(v.total)),hr("-"));
+    v.pags.forEach(p=>L.push(lr(FORMAS.find(f=>f[0]===p.forma)[1].toUpperCase(),num(p.valor))));
+    if(v.troco)L.push(lr("TROCO",num(v.troco)));
+    L.push(hr("="),c("Obrigado e volte sempre!"),c("Desde 1995"));return L.join("\n")};
+}
+function mostrarCupom(gerador,titulo,extra){
+  let w=48;const v=abrirModal(cab(titulo)+`<div class="cont"><div class="seg" style="grid-template-columns:1fr 1fr"><button data-w="48" aria-pressed="true">Bobina 80 mm</button><button data-w="32" aria-pressed="false">Bobina 58 mm</button></div>
+     <div class="papel-wrap"><div class="cupom mm80" id="cp"></div></div>${extra||""}</div>
+     <footer><button class="btn btn-pri" data-fechar autofocus>Imprimir e continuar <kbd>Enter</kbd></button></footer>`);
+  const draw=()=>{const el=v.querySelector("#cp");el.textContent=gerador(w);el.className="cupom "+(w===48?"mm80":"mm58")};
+  v.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{w=+b.dataset.w;v.querySelectorAll("[data-w]").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()});draw();
+}
+function segundaVia(){
+  const ult=[...DB.vendas].reverse().find(x=>!x.exemplo);if(!ult)return toast("Nenhuma venda neste caixa ainda.");
+  autorizar("Segunda via de comprovante",()=>mostrarCupom(cupomVenda(ult,true),"Segunda via · Venda Nº "+ult.num));
+}
+
+/* caixa */
+function abrirCaixaModal(){
+  const v=abrirModal(cab("Abertura de caixa")+`<div class="cont">
+     <div class="linha-v"><span>Terminal</span><b>${terminal.num} · ${terminal.nome}</b></div>
+     <div class="linha-v"><span>Operador</span><b>${S.user.id} · ${S.user.nome}</b></div>
+     <div class="linha-v"><span>Data e hora</span><b class="num">${dataHora(agora())}</b></div>
+     <div class="campo"><label for="ab-v">Valor inicial em dinheiro (fundo de troco)</label><input id="ab-v" class="grande num" inputmode="decimal" placeholder="0,00" autofocus></div></div>
+     <footer><button class="btn btn-sec" data-fechar>Agora não</button><button class="btn btn-pri" id="ab-ok">Abrir caixa</button></footer>`);
+  const ok=()=>{const val=parseBRL(v.querySelector("#ab-v").value);DB.seqCaixa++;
+    DB.caixa={seq:DB.seqCaixa,aberto:agora().toISOString(),op:S.user.id,opNome:S.user.nome,inicial:val};DB.movs=[];salvar();auditar("Abertura de caixa",brl(val));
+    fecharModal();statusCaixa();
+    mostrarCupom(w=>{const c=s=>{const p=Math.max(0,Math.floor((w-s.length)/2));return" ".repeat(p)+s};return[c(EMP.razao.slice(0,w)),c(EMP.end.slice(0,w)),c(EMP.cid),c("CNPJ/CPF: "+EMP.cnpj),"","Abertura de caixa: "+terminal.nome,"",c("Data: "+dataHora(DB.caixa.aberto)),"=".repeat(w),c(`Terminal: ${terminal.num} Operador: ${S.user.id} - ${S.user.nome}`.slice(0,w)),c("Valor adicionado no caixa: "+num(val)),"=".repeat(w),("Observações: Abertura de Caixa - "+DB.caixa.seq).slice(0,w),"=".repeat(w)].join("\n")},"Caixa aberto · Comprovante");};
+  v.querySelector("#ab-ok").onclick=ok;v.querySelector("#ab-v").onkeydown=e=>{if(e.key==="Enter")ok()};
+}
+function resumoCaixa(){
+  const c=DB.caixa;const vs=DB.vendas.filter(v=>!v.exemplo&&v.caixa===c.seq);
+  const por=f=>vs.reduce((s,v)=>s+v.pags.filter(p=>p.forma===f).reduce((a,p)=>a+p.valor,0),0);
+  const troco=vs.reduce((s,v)=>s+v.troco,0);
+  const sang=DB.movs.filter(m=>m.tipo==="sangria").reduce((s,m)=>s+m.valor,0),supr=DB.movs.filter(m=>m.tipo==="suprimento").reduce((s,m)=>s+m.valor,0),desp=DB.movs.filter(m=>m.tipo==="despesa").reduce((s,m)=>s+m.valor,0);
+  const din=por("dinheiro")-troco;
+  return{vs,total:vs.reduce((s,v)=>s+v.total,0),din,pix:por("pix"),deb:por("debito"),cred:por("credito"),desc:vs.reduce((s,v)=>s+v.desc,0),sang,supr,desp,esperado:c.inicial+din+supr-sang-desp};
+}
+function movCaixa(){
+  if(!DB.caixa)return abrirCaixaModal();
+  let tipo="sangria";const R=resumoCaixa();
+  const v=abrirModal(cab("Movimento de caixa")+`<div class="cont">
+    <div class="seg" style="grid-template-columns:repeat(3,1fr)"><button data-t="sangria" aria-pressed="true">Sangria<small>retirada</small></button><button data-t="suprimento" aria-pressed="false">Suprimento<small>reforço</small></button><button data-t="despesa" aria-pressed="false">Despesa<small>pagamento</small></button></div>
+    <div class="linha-v"><span>Dinheiro esperado na gaveta agora</span><b class="num">${brl(R.esperado)}</b></div>
+    <div class="campo"><label for="m-v">Valor</label><input id="m-v" class="grande num" inputmode="decimal" placeholder="0,00" autofocus></div>
+    <div class="campo"><label for="m-j">Justificativa (obrigatória)</label><textarea id="m-j" placeholder="Ex.: recolhimento para o cofre"></textarea></div><p class="erro-msg" id="m-e"></p></div>
+    <footer><button class="btn btn-sec" data-fechar>Cancelar</button><button class="btn btn-pri" id="m-ok">Registrar</button></footer>`);
+  v.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tipo=b.dataset.t;v.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+  v.querySelector("#m-ok").onclick=()=>{const val=parseBRL(v.querySelector("#m-v").value),j=v.querySelector("#m-j").value.trim();
+    if(val<=0)return v.querySelector("#m-e").textContent="Informe um valor maior que zero.";
+    if(j.length<4)return v.querySelector("#m-e").textContent="Escreva a justificativa da movimentação.";
+    if(tipo!=="suprimento"&&val>R.esperado)return v.querySelector("#m-e").textContent="Valor maior que o dinheiro da gaveta.";
+    const exec=aut=>{DB.movs.push({tipo,valor:val,just:j,data:agora().toISOString(),op:S.user.nome,aut:aut?aut.nome:""});salvar();auditar(tipo[0].toUpperCase()+tipo.slice(1),`${brl(val)} · ${j}`,aut&&aut.nome);toast(`${tipo[0].toUpperCase()+tipo.slice(1)} de ${brl(val)} registrada.`,"ok")};
+    fecharModal();if(tipo==="suprimento")exec();else autorizar(tipo==="sangria"?"Sangria de caixa":"Despesa paga pelo caixa",exec)};
+}
+function fecharCaixaModal(){
+  if(!DB.caixa)return toast("O caixa já está fechado.");
+  if(S.cart.length)return toast("Finalize ou guarde o pedido antes de fechar o caixa.","erro");
+  const R=resumoCaixa();
+  const v=abrirModal(cab("Fechamento de caixa")+`<div class="cont">
+    <div class="linha-v"><span>Vendas</span><b class="num">${R.vs.length}</b></div>
+    <div class="linha-v"><span>Total vendido</span><b class="num">${brl(R.total)}</b></div>
+    <div class="linha-v"><span>Dinheiro (líquido de troco)</span><span class="num">${brl(R.din)}</span></div>
+    <div class="linha-v"><span>PIX</span><span class="num">${brl(R.pix)}</span></div>
+    <div class="linha-v"><span>Cartão (débito + crédito)</span><span class="num">${brl(R.deb+R.cred)}</span></div>
+    <div class="linha-v"><span>Descontos concedidos</span><span class="num">${brl(R.desc)}</span></div>
+    <div class="linha-v"><span>Fundo inicial · Suprimentos</span><span class="num">${brl(DB.caixa.inicial)} · ${brl(R.supr)}</span></div>
+    <div class="linha-v"><span>Sangrias · Despesas</span><span class="num">${brl(R.sang)} · ${brl(R.desp)}</span></div>
+    <div class="linha-v forte"><span>Esperado na gaveta</span><span class="num">${brl(R.esperado)}</span></div>
+    <div class="campo"><label for="f-v">Dinheiro contado na gaveta</label><input id="f-v" class="grande num" inputmode="decimal" placeholder="0,00" autofocus></div>
+    <div class="troco falta" id="f-dif"><span>Diferença</span><b class="num">—</b></div></div>
+    <footer><button class="btn btn-sec" data-fechar>Voltar</button><button class="btn btn-ver" id="f-ok">Fechar caixa e imprimir</button></footer>`);
+  const inp=v.querySelector("#f-v");
+  inp.oninput=()=>{const d=parseBRL(inp.value)-R.esperado;const el=v.querySelector("#f-dif");el.className="troco "+(d===0?"":"falta");el.style.background=d<0?"var(--erro-bg)":"";el.style.color=d<0?"var(--erro)":"";el.innerHTML=`<span>${d===0?"Caixa confere":d>0?"Sobra":"Falta"}</span><b class="num">${brl(Math.abs(d))}</b>`};
+  v.querySelector("#f-ok").onclick=()=>{if(inp.value.trim()===""){inp.focus();return toast("Informe o dinheiro contado.","erro")}
+    const contado=parseBRL(inp.value),c=DB.caixa;const fech={...R,vs:undefined,qtd:R.vs.length,seq:c.seq,aberto:c.aberto,fechado:agora().toISOString(),op:S.user.nome,inicial:c.inicial,contado,dif:contado-R.esperado};
+    DB.fechamentos.unshift(fech);DB.caixa=null;DB.movs=[];salvar();auditar("Fechamento de caixa",`Contado ${brl(contado)} · diferença ${brl(fech.dif)}`);fecharModal();statusCaixa();
+    mostrarCupom(w=>{const lr=(a,b)=>String(a).padEnd(w-String(b).length)+b;const c2=s=>" ".repeat(Math.max(0,Math.floor((w-s.length)/2)))+s;
+      return[c2("FECHAMENTO DE CAIXA"),c2(terminal.nome),c2("Abertura "+fech.seq),"=".repeat(w),lr("Aberto",dataHora(fech.aberto)),lr("Fechado",dataHora(fech.fechado)),lr("Responsável",fech.op),"-".repeat(w),lr("Vendas",fech.qtd),lr("Total vendido",num(fech.total)),lr("Dinheiro",num(fech.din)),lr("PIX",num(fech.pix)),lr("Débito",num(fech.deb)),lr("Crédito",num(fech.cred)),lr("Descontos",num(fech.desc)),"-".repeat(w),lr("Fundo inicial",num(fech.inicial)),lr("Suprimentos",num(fech.supr)),lr("Sangrias",num(fech.sang)),lr("Despesas",num(fech.desp)),lr("Esperado",num(fech.esperado)),lr("Contado",num(fech.contado)),lr("Diferença",num(fech.dif)),"=".repeat(w),"","Assinatura: ______________________"].join("\n")},"Caixa fechado · Relatório");
+  };
+}
+function sair(){if(S.cart.length)return toast("Finalize ou guarde o pedido antes de sair.","erro");auditar("Logout","");S.user=null;S.tela="login";S.pinUser=4;render()}
+
+/* atalhos */
+function atalho(k){
+  if(S.tela!=="pdv")return;
+  ({F1:limparPedido,F2:quantidade,F3:pagar,F4:movCaixa,F7:guardar,End:()=>{const L=$("#leitor");L.value="";L.placeholder="Digite o nome do produto…";L.focus()},Insert:segundaVia,Esc:fecharModal}[k]||(()=>{}))();
+}
+document.addEventListener("keydown",e=>{
+  if(S.tela==="login"&&!pilha.length){if(/^\d$/.test(e.key))teclaPin(e.key);else if(e.key==="Backspace"){S.pin=S.pin.slice(0,-1);telaLogin()}else if(e.key==="Enter")entrar();return}
+  if(e.key==="Escape"&&pilha.length){e.preventDefault();fecharModal();return}
+  if(e.key==="Enter"&&pilha.length){const p=pilha[pilha.length-1].v;if(document.activeElement&&document.activeElement.matches("[data-fechar]")){e.preventDefault();fecharModal()}return}
+  if(S.tela!=="pdv"||pilha.length)return;
+  if(["F1","F2","F3","F4","F7","End","Insert"].includes(e.key)){e.preventDefault();atalho(e.key)}
+});
+
+/* ---------- GESTÃO ---------- */
+function vendasFiltradas(){return DB.vendas.filter(v=>S.loja==="todas"||v.loja===S.loja)}
+function alertas(){
+  const out=[];for(const l of LOJAS)for(const p of PRODS){const e=DB.estoque[l.id][p.cod],m=DB.minimo[l.id][p.cod];
+    if(S.loja!=="todas"&&S.loja!==l.id)continue;
+    if(e<=0)out.push({tipo:"erro",titulo:"PRODUTO ESGOTADO — "+l.nome.split(" · ")[0].toUpperCase(),txt:`${p.nome}: 0 un (mínimo ${m}).`,l,p});
+    else if(e<m)out.push({tipo:"aviso",titulo:"ESTOQUE BAIXO — "+l.nome.split(" · ")[0].toUpperCase(),txt:`${p.nome}: ${e} un (mínimo ${m}). Repor ${m*2-e} un.`,l,p})}
+  return out.sort((a,b)=>a.tipo===b.tipo?0:a.tipo==="erro"?-1:1);
+}
+function telaAdmin(){
+  const n=alertas().length;
+  const item=(id,ic,t,b)=>`<button data-v="${id}" ${S.admin===id?'aria-current="page"':""}>${ic}${t}${b?`<span class="badge">${b}</span>`:""}</button>`;
+  $("#app").innerHTML=`<div class="gestao"><nav class="menu" aria-label="Menu principal">
+     <div class="logo"><img src="${LOGO}" alt=""><b>Saint Luiger<small>Gestão</small></b></div>
+     <div class="grupo">Visão geral</div>${item("painel",I.painel,"Painel")}${item("alertas",I.audit.replace('M9 12l2 2 4-4',"M12 8v5M12 16v.5"),"Central de alertas",n)}
+     <div class="grupo">Operação</div>${item("pdv",I.pdv,"Abrir PDV")}${item("vendas",I.vendas,"Vendas")}${item("caixas",I.caixa,"Fechamentos")}${item("estoque",I.estoque,"Estoque")}
+     <div class="grupo">Controle</div>${item("auditoria",I.audit,"Auditoria")}
+     <div class="pe"><span>${S.user.nome} · ${S.user.perfil}</span><button class="btn" id="sair">Sair</button></div></nav>
+   <main class="area" id="area"></main></div>`;
+  document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{if(b.dataset.v==="pdv")return abrirPDV();S.admin=b.dataset.v;telaAdmin()});
+  $("#sair").onclick=sair;
+  ({painel,alertas:viewAlertas,vendas:viewVendas,caixas:viewCaixas,estoque:viewEstoque,auditoria:viewAuditoria})[S.admin]();
+}
+const filtroLoja=()=>`<div class="filtros"><select id="f-loja" aria-label="Loja"><option value="todas">Todas as lojas</option>${LOJAS.map(l=>`<option value="${l.id}" ${S.loja===l.id?"selected":""}>${l.nome}</option>`).join("")}</select></div>`;
+function ligaFiltro(){const s=$("#f-loja");if(s){s.value=S.loja;s.onchange=()=>{S.loja=s.value;telaAdmin()}}}
+function painel(){
+  const vs=vendasFiltradas(),hoje=diaKey(agora());const vh=vs.filter(v=>diaKey(v.data)===hoje);
+  const fat=vh.reduce((s,v)=>s+v.total,0),qtd=vh.reduce((s,v)=>s+v.itens.reduce((a,i)=>a+i.qtd,0),0);
+  const dias=[];for(let d=6;d>=0;d--){const k=diaKey(new Date(Date.now()-d*864e5));dias.push({k,v:vs.filter(v=>diaKey(v.data)===k).reduce((s,v)=>s+v.total,0)})}
+  const max=Math.max(...dias.map(d=>d.v),1000);const W=640,H=220,pl=56,pb=28,bw=(W-pl-10)/7;
+  const ticks=[0,.25,.5,.75,1].map(t=>Math.round(max*t/100)*100);
+  const nomeDia=k=>{const d=new Date(k+"T12:00");return k===hoje?"Hoje":["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][d.getDay()]+" "+k.slice(8)};
+  const svg=`<svg class="barras" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Faturamento dos últimos 7 dias">
+    ${ticks.map(t=>{const y=H-pb-(t/max)*(H-pb-14);return `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#E2E5EF"/><text x="${pl-8}" y="${y+4}" text-anchor="end">${(t/100).toLocaleString("pt-BR")}</text>`}).join("")}
+    ${dias.map((d,i)=>{const h=(d.v/max)*(H-pb-14),x=pl+i*bw+bw*.2,y=H-pb-h;return `<rect x="${x}" y="${y}" width="${bw*.6}" height="${Math.max(h,1)}" rx="5" fill="${d.k===hoje?"#C8202F":"#1BA3D6"}"/><text x="${x+bw*.3}" y="${H-8}" text-anchor="middle" ${d.k===hoje?'style="font-weight:700;fill:#1E2A6E"':""}>${nomeDia(d.k)}</text>`}).join("")}</svg>`;
+  const rk={};vs.filter(v=>(Date.now()-new Date(v.data))<7*864e5).forEach(v=>v.itens.forEach(i=>rk[i.nome]=(rk[i.nome]||0)+i.qtd));
+  const top=Object.entries(rk).sort((a,b)=>b[1]-a[1]).slice(0,6),tmax=top[0]?top[0][1]:1;
+  const porLoja=LOJAS.map(l=>({l,v:DB.vendas.filter(v=>v.loja===l.id&&(Date.now()-new Date(v.data))<7*864e5).reduce((s,v)=>s+v.total,0)}));
+  const al=alertas();
+  $("#area").innerHTML=`<div class="area-cab"><div><h1>Painel</h1><p>${new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})} · <span class="exemplo">dias anteriores com vendas de exemplo</span></p></div>${filtroLoja()}</div>
+   <div class="kpis"><div class="kpi destaque"><span>Faturamento hoje</span><b class="num">${brl(fat)}</b><small>${vh.length?"vendas reais deste protótipo":"faça uma venda no PDV"}</small></div>
+     <div class="kpi"><span>Vendas hoje</span><b class="num">${vh.length}</b><small>${qtd} itens vendidos</small></div>
+     <div class="kpi"><span>Ticket médio</span><b class="num">${brl(vh.length?Math.round(fat/vh.length):0)}</b><small>hoje</small></div>
+     <div class="kpi"><span>Alertas de estoque</span><b class="num" style="color:${al.length?"var(--vermelho)":"var(--ok)"}">${al.length}</b><small>${DB.caixa?"1 caixa aberto":"nenhum caixa aberto"}</small></div></div>
+   <div class="dupla"><div class="painel"><h2>Faturamento dos últimos 7 dias</h2><p class="sub">Em reais, ${S.loja==="todas"?"todas as lojas":LOJAS.find(l=>l.id===S.loja).nome}</p>${svg}</div>
+     <div class="painel"><h2>Mais vendidos</h2><p class="sub">Unidades nos últimos 7 dias</p><div class="rank">${top.map(([n,q],i)=>`<div><i>${i+1}</i><span>${n}</span><b class="num">${q}</b><span class="bar"><span style="width:${q/tmax*100}%"></span></span></div>`).join("")}</div></div></div>
+   <div class="dupla"><div class="painel"><h2>Comparativo entre lojas</h2><p class="sub">Faturamento dos últimos 7 dias</p><div class="rank">${porLoja.map(({l,v},i)=>`<div><i>${i+1}</i><span>${l.nome}</span><b class="num">${brl(v)}</b><span class="bar"><span style="width:${v/Math.max(...porLoja.map(x=>x.v),1)*100}%;background:${i?"#1E2A6E":"#1BA3D6"}"></span></span></div>`).join("")}</div></div>
+     <div class="painel"><h2>Alertas recentes</h2><p class="sub">${al.length} produto(s) precisam de atenção</p>${al.slice(0,3).map(a=>`<div class="alerta ${a.tipo}"><span class="ic">!</span><div><b>${a.titulo}</b><p>${a.txt}</p></div></div>`).join("")||"<p>Tudo em ordem.</p>"}</div></div>`;
+  ligaFiltro();
+}
+function viewAlertas(){
+  const al=alertas();
+  $("#area").innerHTML=`<div class="area-cab"><div><h1>Central de alertas</h1><p>Gerados automaticamente a partir do estoque mínimo de cada loja.</p></div>${filtroLoja()}</div>
+   <div class="painel">${al.map((a,i)=>`<div class="alerta ${a.tipo}"><span class="ic">!</span><div style="flex:1"><b>${a.titulo}</b><p>${a.txt}</p></div><button class="btn btn-sec" style="height:40px" data-repor="${i}">Dar entrada</button></div>`).join("")||"<p>Nenhum alerta. Todas as lojas estão abastecidas.</p>"}</div>`;
+  ligaFiltro();
+  document.querySelectorAll("[data-repor]").forEach(b=>b.onclick=()=>{const a=al[+b.dataset.repor];movEstoque(a.l.id,a.p.cod,"entrada")});
+}
+function viewEstoque(){
+  const lojas=S.loja==="todas"?LOJAS:LOJAS.filter(l=>l.id===S.loja);
+  $("#area").innerHTML=`<div class="area-cab"><div><h1>Estoque</h1><p>${S.loja==="todas"?"Consolidado por loja. Vendas no PDV baixam o estoque da Loja 01 automaticamente.":"Estoque da loja selecionada."}</p></div>${filtroLoja()}</div>
+   <div class="painel"><div class="tabela-wrap"><table><thead><tr><th>Cód.</th><th>Produto</th><th>Categoria</th>${lojas.map(l=>`<th class="r">${l.nome.split(" · ")[0]}</th>`).join("")}${S.loja==="todas"?'<th class="r">Total</th>':""}<th>Situação</th><th></th></tr></thead><tbody>
+   ${PRODS.map(p=>{const es=lojas.map(l=>DB.estoque[l.id][p.cod]);const pior=lojas.reduce((w,l)=>{const e=DB.estoque[l.id][p.cod],m=DB.minimo[l.id][p.cod];return e<=0?2:Math.max(w,e<m?1:0)},0);
+     return `<tr><td class="num">${p.cod}</td><td><b>${p.nome}</b><br><small style="color:var(--suave)" class="num">${p.barras}</small></td><td>${CATS.find(c=>c.id===p.cat).nome}</td>${lojas.map(l=>{const e=DB.estoque[l.id][p.cod],m=DB.minimo[l.id][p.cod];return `<td class="r num" style="${e<=0?"color:var(--erro);font-weight:700":e<m?"color:var(--aviso);font-weight:700":""}">${e}<small style="color:var(--suave);font-weight:400"> / mín ${m}</small></td>`}).join("")}${S.loja==="todas"?`<td class="r num"><b>${es.reduce((a,b)=>a+b,0)}</b></td>`:""}
+     <td>${pior===2?'<span class="pill erro">Esgotado</span>':pior===1?'<span class="pill aviso">Baixo</span>':'<span class="pill ok">Normal</span>'}</td>
+     <td><button class="btn btn-sec" style="height:36px;font-size:13px" data-mov="${p.cod}">Movimentar</button></td></tr>`}).join("")}</tbody></table></div></div>`;
+  ligaFiltro();
+  document.querySelectorAll("[data-mov]").forEach(b=>b.onclick=()=>movEstoque(S.loja==="todas"?"L01":S.loja,b.dataset.mov,"entrada"));
+}
+function movEstoque(loja,cod,tipo){
+  const p=pById(cod);
+  const v=abrirModal(cab("Movimentar estoque · "+p.nome)+`<div class="cont">
+    <div class="campo"><label for="e-l">Loja</label><select id="e-l">${LOJAS.map(l=>`<option value="${l.id}" ${l.id===loja?"selected":""}>${l.nome} (atual ${DB.estoque[l.id][cod]} un)</option>`).join("")}</select></div>
+    <div class="seg">${[["entrada","Entrada"],["perda","Perda/avaria"],["ajuste","Inventário"],["transf","Transferir"]].map(([id,n])=>`<button data-t="${id}" aria-pressed="${id===tipo}">${n}</button>`).join("")}</div>
+    <div class="campo"><label for="e-q" id="e-ql">Quantidade</label><input id="e-q" class="grande num" inputmode="numeric" autofocus></div>
+    <div class="campo" id="e-dest" hidden><label for="e-d">Loja de destino</label><select id="e-d">${LOJAS.map(l=>`<option value="${l.id}">${l.nome}</option>`).join("")}</select></div>
+    <div class="campo"><label for="e-o">Observação</label><input id="e-o" placeholder="Ex.: NF 1234 do fornecedor"></div><p class="erro-msg" id="e-e"></p></div>
+    <footer><button class="btn btn-sec" data-fechar>Cancelar</button><button class="btn btn-pri" id="e-ok">Registrar</button></footer>`);
+  const upd=()=>{v.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===tipo));v.querySelector("#e-dest").hidden=tipo!=="transf";v.querySelector("#e-ql").textContent=tipo==="ajuste"?"Quantidade contada (física)":"Quantidade"};
+  v.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tipo=b.dataset.t;upd()});upd();
+  v.querySelector("#e-ok").onclick=()=>{const l=v.querySelector("#e-l").value,q=parseInt(v.querySelector("#e-q").value),o=v.querySelector("#e-o").value.trim(),E=DB.estoque;
+    if(isNaN(q)||q<0||(q===0&&tipo!=="ajuste"))return v.querySelector("#e-e").textContent="Informe uma quantidade válida.";
+    if((tipo==="perda"||tipo==="transf")&&q>E[l][cod])return v.querySelector("#e-e").textContent="Quantidade maior que o estoque da loja.";
+    let det;if(tipo==="entrada"){E[l][cod]+=q;det=`+${q}`}else if(tipo==="perda"){E[l][cod]-=q;det=`-${q} (perda)`}
+    else if(tipo==="ajuste"){det=`${E[l][cod]} → ${q} (diferença ${q-E[l][cod]})`;E[l][cod]=q}
+    else{const d=v.querySelector("#e-d").value;if(d===l)return v.querySelector("#e-e").textContent="Escolha uma loja de destino diferente.";E[l][cod]-=q;E[d][cod]+=q;det=`${q} un para ${d}`}
+    salvar();auditar("Estoque: "+tipo,`${p.nome} · ${l} · ${det}${o?" · "+o:""}`);fecharModal();toast("Movimentação registrada.","ok");telaAdmin()};
+}
+function viewVendas(){
+  const vs=vendasFiltradas().slice().reverse().slice(0,120);
+  $("#area").innerHTML=`<div class="area-cab"><div><h1>Vendas</h1><p>Mais recentes primeiro. As vendas marcadas como exemplo foram geradas para demonstração.</p></div>${filtroLoja()}</div>
+   <div class="painel"><div class="tabela-wrap"><table><thead><tr><th>Data</th><th>Nº</th><th>Loja</th><th>Operador</th><th class="r">Itens</th><th>Pagamento</th><th class="r">Desconto</th><th class="r">Total</th><th></th></tr></thead><tbody>
+   ${vs.map(v=>`<tr><td class="num">${dataHora(v.data)}</td><td class="num">${v.exemplo?'<span class="exemplo">exemplo</span>':v.num}</td><td>${v.loja}</td><td>${v.opNome||USERS.find(u=>u.id===v.op).nome}</td><td class="r num">${v.itens.reduce((s,i)=>s+i.qtd,0)}</td><td>${v.pags.map(p=>FORMAS.find(f=>f[0]===p.forma)[1]).join(" + ")}</td><td class="r num">${v.desc?brl(v.desc):"—"}</td><td class="r num"><b>${brl(v.total)}</b></td><td>${v.exemplo?"":`<button class="btn btn-sec" style="height:34px;font-size:13px" data-cv="${v.id}">Comprovante</button>`}</td></tr>`).join("")}</tbody></table></div></div>`;
+  ligaFiltro();
+  document.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{const v=DB.vendas.find(x=>x.id===b.dataset.cv);mostrarCupom(cupomVenda(v,true),"Venda Nº "+v.num)});
+}
+function viewCaixas(){
+  $("#area").innerHTML=`<div class="area-cab"><div><h1>Fechamentos de caixa</h1><p>${DB.caixa?`Caixa ${DB.caixa.seq} aberto desde ${hora(DB.caixa.aberto)} por ${DB.caixa.opNome}.`:"Nenhum caixa aberto no momento."}</p></div></div>
+   <div class="painel">${DB.fechamentos.length?`<div class="tabela-wrap"><table><thead><tr><th>Abertura</th><th>Fechado em</th><th>Responsável</th><th class="r">Vendas</th><th class="r">Total</th><th class="r">Esperado</th><th class="r">Contado</th><th class="r">Diferença</th></tr></thead><tbody>
+   ${DB.fechamentos.map(f=>`<tr><td class="num">${f.seq}</td><td class="num">${dataHora(f.fechado)}</td><td>${esc(f.op)}</td><td class="r num">${f.qtd}</td><td class="r num">${brl(f.total)}</td><td class="r num">${brl(f.esperado)}</td><td class="r num">${brl(f.contado)}</td><td class="r num"><span class="pill ${f.dif===0?"ok":f.dif>0?"aviso":"erro"}">${f.dif>0?"+":f.dif<0?"−":""}${brl(Math.abs(f.dif))}</span></td></tr>`).join("")}</tbody></table></div>`:"<p style='margin:0;color:var(--suave)'>Nenhum fechamento ainda. Abra o PDV, venda e use “Fechar caixa”.</p>"}</div>`;
+}
+function viewAuditoria(){
+  $("#area").innerHTML=`<div class="area-cab"><div><h1>Auditoria</h1><p>Toda operação importante fica registrada com usuário, data e quem autorizou.</p></div><button class="btn btn-sec" id="reset">Restaurar dados de exemplo</button></div>
+   <div class="painel">${DB.auditoria.length?`<div class="tabela-wrap"><table><thead><tr><th>Data</th><th>Usuário</th><th>Ação</th><th>Detalhes</th><th>Autorizado por</th></tr></thead><tbody>${DB.auditoria.map(a=>`<tr><td class="num">${dataHora(a.data)}</td><td>${esc(a.user)}</td><td><b>${esc(a.acao)}</b></td><td style="white-space:normal;min-width:220px">${esc(a.det)}</td><td>${esc(a.aut)||"—"}</td></tr>`).join("")}</tbody></table></div>`:"<p style='margin:0'>Sem registros.</p>"}</div>`;
+  $("#reset").onclick=()=>{const v=abrirModal(cab("Restaurar dados de exemplo")+`<div class="cont"><p style="margin:0">Isso apaga as vendas, caixas e movimentações feitas neste protótipo e volta ao estado inicial.</p></div><footer><button class="btn btn-sec" data-fechar>Cancelar</button><button class="btn btn-ver" id="r-ok">Restaurar</button></footer>`);
+    v.querySelector("#r-ok").onclick=()=>{DB=dadosIniciais();salvar();fecharModal();toast("Dados restaurados.","ok");telaAdmin()}};
+}
+
+function render(){({login:telaLogin,pdv:telaPDV,admin:telaAdmin})[S.tela]()}
+render();
+</script>

@@ -1,0 +1,50 @@
+# Publica uma nova versão do Saint Luiger PDV.
+# Como usar: aumente "version" no package.json, faça commit e crie a etiqueta, por exemplo:
+#   git tag v0.3.1 && git push origin v0.3.1
+# O GitHub monta o instalador no Windows e cria o Release; os caixas se atualizam sozinhos.
+name: Publicar versão
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Confere que a etiqueta bate com a versão do package.json
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "Etiqueta ${GITHUB_REF_NAME} diferente da versão v$V"; exit 1; }
+      - name: Monta o instalador (sem publicar ainda)
+        run: npm run dist
+      - name: Confere que os 3 arquivos existem
+        shell: bash
+        run: |
+          ls -la dist
+          for f in dist/Saint-Luiger-PDV-Setup-*.exe dist/Saint-Luiger-PDV-Setup-*.exe.blockmap dist/latest.yml; do
+            [ -f "$f" ] || { echo "FALTOU: $f"; exit 1; }
+          done
+      - name: Cria o Release e envia os arquivos, um por um
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Quando houver certificado de assinatura (recomendado), cadastre estes dois segredos no GitHub:
+          # CSC_LINK: ${{ secrets.CSC_LINK }}
+          # CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/Saint-Luiger-PDV-Setup-*.exe dist/Saint-Luiger-PDV-Setup-*.exe.blockmap dist/latest.yml --clobber
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name'

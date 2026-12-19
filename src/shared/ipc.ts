@@ -456,6 +456,7 @@ export interface Canais {
   'balcao:garantir': { args: [token: string]; ret: Record<string, string> }
   'balanca:ler': { args: [token: string]; ret: { digitos: 4 | 5; modo: 'preco' | 'peso' } }
   'balanca:salvar': { args: [token: string, cfg: { digitos: 4 | 5; modo: 'preco' | 'peso' }]; ret: void }
+  'sistema:zerar': { args: [token: string, confirmacao: string]; ret: Promise<{ apagados: number }> }
   'chat:listar': { args: [token: string]; ret: ChatMensagem[] }
   'chat:enviar': { args: [token: string, texto: string]; ret: void }
   'contas:listar': { args: [token: string]; ret: ContaPagarLinha[] }
@@ -541,6 +542,7 @@ export const CANAIS: readonly Canal[] = [
   'balcao:garantir',
   'balanca:ler',
   'balanca:salvar',
+  'sistema:zerar',
   'chat:listar',
   'chat:enviar',
   'contas:listar',

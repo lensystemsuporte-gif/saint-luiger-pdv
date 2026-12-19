@@ -14,6 +14,7 @@ import { criarGestao } from './servicos/gestao'
 import { criarClientes } from './servicos/clientes'
 import { criarPromocoes } from './servicos/promocoes'
 import { criarChat } from './servicos/chat'
+import { criarZerar } from './servicos/zerar'
 import { criarBalcao } from './servicos/balcao'
 import { criarContasPagar } from './servicos/contas-pagar'
 import { criarLojas } from './servicos/lojas'
@@ -56,6 +57,21 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
   const contas = criarContasPagar(db, auth, agora)
   const balcao = criarBalcao(db, auth, agora)
   const chat = criarChat(db, auth, agora)
+  const zerarSis = criarZerar(db, auth, agora, async () => {
+    // Sem nuvem configurada (só este computador): não há o que conferir.
+    if (!opcoes.nuvem || !lerConfig(db, 'nuvem_email')) return 0
+    const tk = await nuvem.acessoAtual()
+    if (!tk) return null
+    let total = 0
+    for (const t of ['vendas', 'caixa_sessoes']) {
+      try {
+        const r = await opcoes.nuvem.http(`${opcoes.nuvem.url}/rest/v1/${t}?select=id&limit=1`, { method: 'GET', headers: { apikey: opcoes.nuvem.chavePublica, Authorization: `Bearer ${tk}` } })
+        if (r.status < 200 || r.status >= 300) return null
+        total += ((await r.json()) as unknown[]).length
+      } catch { return null }
+    }
+    return total
+  }, () => { criarBackup(db, pastaDados(), agora, 'manual') })
   const lojas = criarLojas(db, auth, agora)
   const semNuvem: OpcoesNuvem = { http: async () => { throw new Error('offline') }, cofre: { disponivel: () => false, cifrar: (t) => t, decifrar: (t) => t }, url: '', chavePublica: '' }
   const nuvem = criarNuvem(db, auth, agora, opcoes.nuvem ?? semNuvem)
@@ -113,6 +129,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'balcao:garantir': (token) => balcao.garantir(texto(token, 'token')),
     'balanca:ler': (token) => { auth.exigirPermissao(texto(token, 'token'), 'pdv.vender'); const d = Number(lerConfig(db, 'balanca_digitos')) === 5 ? 5 : 4; return { digitos: d as 4 | 5, modo: lerConfig(db, 'balanca_modo') === 'peso' ? 'peso' as const : 'preco' as const } },
     'balanca:salvar': (token, c) => { auth.exigirPermissao(texto(token, 'token'), 'produtos.editar'); gravarConfig(db, 'balanca_digitos', c?.digitos === 5 ? '5' : '4', agora); gravarConfig(db, 'balanca_modo', c?.modo === 'peso' ? 'peso' : 'preco', agora) },
+    'sistema:zerar': (token, c) => zerarSis.zerar(texto(token, 'token'), texto(c, 'confirmacao')),
     'chat:listar': (token) => chat.listar(texto(token, 'token')),
     'chat:enviar': (token, t) => chat.enviar(texto(token, 'token'), texto(t, 'texto')),
     'contas:listar': (token) => contas.listar(texto(token, 'token')),

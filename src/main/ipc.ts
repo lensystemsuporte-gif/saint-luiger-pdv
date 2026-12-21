@@ -175,6 +175,8 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'fechamentos:relatorio': (token, tipo, ref) => fechamentos.relatorio(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'impressao:impressoras': (token) => fechamentos.impressoras(texto(token, 'token')),
     'impressao:definir': (token, nome) => fechamentos.definir(texto(token, 'token'), nome === null ? null : texto(nome, 'nome')),
+    'impressao:produtos': (token, sim) => fechamentos.definirProdutos(texto(token, 'token'), sim === true),
+    'impressao:bobina': (token, mm) => fechamentos.definirBobina(texto(token, 'token'), Number(mm)),
     'impressao:fechamento': (token, tipo, ref) => fechamentos.imprimirFechamento(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'impressao:caixa': (token, n) => fechamentos.imprimirCaixa(texto(token, 'token'), Number(n)),
     'backup:listar': (token) => {
@@ -209,6 +211,9 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'vendas:caixa': (token) => caixa.vendasDoCaixa(texto(token, 'token')),
     'vendas:cancelar': (token, d) => caixa.cancelarVenda(texto(token, 'token'), d),
     'caixa:movimento': (token, d) => caixa.movimento(texto(token, 'token'), d),
+    'caixa:reabrir': (token, n, m, pin) => caixa.reabrir(texto(token, 'token'), Number(n), String(m ?? ''), typeof pin === 'string' ? pin : undefined),
+    'caixa:conferir': (token, v) => caixa.conferir(texto(token, 'token'), Number(v)),
+    'impressao:movimento': (token, id) => fechamentos.imprimirMovimento(texto(token, 'token'), texto(id, 'id')),
     'autorizacao:necessaria': (token, p) => caixa.precisaAutorizacao(texto(token, 'token'), texto(p, 'permissao')),
     'atualizacao:estado': () => atualizacao.estado(),
     // Reiniciar o programa só com alguém logado: evita que qualquer coisa derrube o caixa.

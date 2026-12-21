@@ -16,6 +16,7 @@ export const PERMISSOES: readonly Permissao[] = [
   ['Caixa', 'caixa.sangria', 'Sangria e despesa pelo caixa', true],
   ['Caixa', 'caixa.fechar', 'Fechar caixa'],
   ['Caixa', 'caixa.ver', 'Ver fechamentos de caixa'],
+  ['Caixa', 'caixa.reabrir', 'Desfazer fechamento de caixa (fechou errado)', true],
   ['Produtos', 'produtos.ver', 'Consultar produtos'],
   ['Produtos', 'produtos.editar', 'Cadastrar produtos e criar categorias'],
   ['Produtos', 'produtos.custo', 'Ver e mudar o custo (quanto a loja paga) — só donos'],

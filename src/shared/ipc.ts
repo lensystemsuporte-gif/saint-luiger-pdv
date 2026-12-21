@@ -418,6 +418,10 @@ export interface RelatorioPeriodo {
 export interface PainelImpressoras {
   nomes: string[]
   atual: string | null
+  /** Largura da bobina em mm (80 ou 58). */
+  bobina: 58 | 80
+  /** Fechamento impresso com a lista de todos os produtos vendidos (gasta mais papel). */
+  produtos: boolean
 }
 
 /** canal → { args, ret } */
@@ -431,6 +435,8 @@ export interface Canais {
   'fechamentos:relatorio': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: RelatorioPeriodo }
   'impressao:impressoras': { args: [token: string]; ret: Promise<PainelImpressoras> }
   'impressao:definir': { args: [token: string, nome: string | null]; ret: void }
+  'impressao:bobina': { args: [token: string, mm: number]; ret: void }
+  'impressao:produtos': { args: [token: string, sim: boolean]; ret: void }
   'impressao:fechamento': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: Promise<void> }
   'impressao:caixa': { args: [token: string, numeroCaixa: number]; ret: Promise<void> }
   'backup:listar': { args: [token: string]; ret: PainelBackup }
@@ -503,7 +509,10 @@ export interface Canais {
   'estoque:historico': { args: [token: string, produtoId: string]; ret: MovimentoEstoque[] }
   'vendas:caixa': { args: [token: string]; ret: VendaLinha[] }
   'vendas:cancelar': { args: [token: string, dados: { vendaId: string; motivo: string; pinGerente?: string }]; ret: void }
-  'caixa:movimento': { args: [token: string, dados: MovimentoCaixaEntrada]; ret: void }
+  'caixa:movimento': { args: [token: string, dados: MovimentoCaixaEntrada]; ret: string }
+  'caixa:reabrir': { args: [token: string, numero: number, motivo: string, pinGerente?: string]; ret: void }
+  'caixa:conferir': { args: [token: string, contadoCentavos: number]; ret: { bateu: boolean } }
+  'impressao:movimento': { args: [token: string, movimentoId: string]; ret: Promise<void> }
   'autorizacao:necessaria': { args: [token: string, permissao: string]; ret: boolean }
   'atualizacao:estado': { args: []; ret: EstadoAtualizacao }
   'atualizacao:instalar': { args: [token: string]; ret: boolean }
@@ -518,6 +527,8 @@ export const CANAIS: readonly Canal[] = [
   'fechamentos:relatorio',
   'impressao:impressoras',
   'impressao:definir',
+  'impressao:bobina',
+  'impressao:produtos',
   'impressao:fechamento',
   'impressao:caixa',
   'backup:listar',
@@ -593,6 +604,9 @@ export const CANAIS: readonly Canal[] = [
   'vendas:caixa',
   'vendas:cancelar',
   'caixa:movimento',
+  'caixa:conferir',
+  'caixa:reabrir',
+  'impressao:movimento',
   'autorizacao:necessaria',
   'atualizacao:estado',
   'atualizacao:instalar',

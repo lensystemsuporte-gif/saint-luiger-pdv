@@ -5,7 +5,7 @@ import { criarEstoque } from '../src/main/servicos/estoque'
 import { criarFechamentos, intervalo, relatorioPeriodo, ymd, type Impressora } from '../src/main/servicos/fechamentos'
 import { criarProdutos } from '../src/main/servicos/produtos'
 import { hashPin } from '../src/core/pin'
-import { COLUNAS, htmlCupom, linha, linhasCaixa, linhasRelatorio } from '../src/core/comprovante'
+import { COLUNAS, COLUNAS_58, htmlCupom, linha, linhasCaixa, linhasRelatorio } from '../src/core/comprovante'
 import { novoId } from '../src/main/servicos/base'
 import { bancoConfigurado, lojaPadrao } from './ajuda'
 
@@ -17,8 +17,8 @@ function ambiente() {
   const prod = criarProdutos(db, auth, relogio.agora)
   const caixa = criarCaixa(db, auth, relogio.agora)
   const est = criarEstoque(db, auth, relogio.agora)
-  const impressoes: { html: string; nome: string | null }[] = []
-  const impressora: Impressora = { listar: async () => ['EPSON TM-T20'], imprimir: async (html, nome) => { impressoes.push({ html, nome }) } }
+  const impressoes: { html: string; nome: string | null; mm?: number }[] = []
+  const impressora: Impressora = { listar: async () => ['EPSON TM-T20'], imprimir: async (html, nome, mm) => { impressoes.push({ html, nome, mm }) } }
   const fech = criarFechamentos(db, auth, relogio.agora, impressora)
   const admin = db.prepare('SELECT id FROM usuarios WHERE codigo = 1').get() as { id: string }
   const login = (id: string, pin: string): string => { const l = auth.entrar(id, pin); if (!l.ok) throw new Error('login'); return l.sessao.token }
@@ -122,6 +122,31 @@ describe('impressão', () => {
     expect(a.impressoes[0].html).toContain('R$ 20,00')
     expect((await a.fech.impressoras(a.adm)).atual).toBe('EPSON TM-T20')
     expect((a.db.prepare("SELECT COUNT(*) AS n FROM auditoria WHERE acao = 'IMPRESSAO_FECHAMENTO'").get() as { n: number }).n).toBe(1)
+    expect(a.impressoes[0].mm).toBe(80)
+    // Resumo vem antes; lista de produtos só quando pedir
+    const h = a.impressoes[0].html
+    expect(h.indexOf('TOTAL NA GAVETA')).toBeLessThan(h.indexOf('POR FUNCIONÁRIO'))
+    expect(h).not.toContain('PRODUTOS VENDIDOS')
+    a.fech.definirProdutos(a.adm, true)
+    expect((await a.fech.impressoras(a.adm)).produtos).toBe(true)
+    await a.fech.imprimirFechamento(a.adm, 'dia', ymd(a.relogio.agora()))
+    expect(a.impressoes[1].html).toContain('PRODUTOS VENDIDOS')
+  })
+
+  it('bobina de 58 mm: texto mais estreito, página de 58 mm, e volta ao normal depois', async () => {
+    const a = ambiente()
+    const ana = a.operador(10, 'Ana')
+    a.caixa.abrir(ana, 0); a.vender(ana, 2)
+    expect((await a.fech.impressoras(a.adm)).bobina).toBe(80)
+    a.fech.definirBobina(a.adm, 58)
+    expect((await a.fech.impressoras(a.adm)).bobina).toBe(58)
+    await a.fech.imprimirFechamento(a.adm, 'dia', ymd(a.relogio.agora()))
+    const pre = a.impressoes[0].html.split('<pre>')[1].split('</pre>')[0]
+    for (const l of pre.split('\n')) expect(l.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').length).toBeLessThanOrEqual(COLUNAS_58)
+    expect(a.impressoes[0].html).toContain('width: 48mm')
+    expect(a.impressoes[0].mm).toBe(58)
+    expect(linha('A', 'B')).toHaveLength(COLUNAS)
+    expect(() => a.fech.definirBobina(a.adm, 70)).toThrow()
   })
 
   it('imprime o comprovante do caixa (abertura e, se fechado, fechamento)', async () => {
@@ -159,5 +184,57 @@ describe('layout do cupom', () => {
     expect(htmlCupom(['<script>alert(1)</script> & "x"'])).not.toContain('<script>')
     expect(linha('A', 'B')).toHaveLength(COLUNAS)
     expect(linha('x'.repeat(60), 'R$ 1,00')).toHaveLength(COLUNAS)
+  })
+})
+
+describe('conferência, abertura e sangria', () => {
+  it('conferir diz só se bateu, registra cada contagem e não fecha o caixa', () => {
+    const a = ambiente()
+    const ana = a.operador(10, 'Ana', 'gerente')
+    a.caixa.abrir(ana, 5000); a.vender(ana, 2) // gaveta esperada: 50 + 20 = R$ 70,00
+    expect(a.caixa.conferir(ana, 6500)).toEqual({ bateu: false })
+    expect(a.caixa.atual(ana)).not.toBeNull()
+    expect(a.caixa.conferir(ana, 7000)).toEqual({ bateu: true })
+    const n = (a.db.prepare("SELECT COUNT(*) AS n FROM auditoria WHERE acao = 'CAIXA_CONTAGEM'").get() as { n: number }).n
+    expect(n).toBe(2)
+    expect(a.caixa.fechar(ana, 6500).diferencaCentavos).toBe(-500) // fechar mesmo assim continua possível
+  })
+
+  it('sangria devolve o id e imprime comprovante com valor, motivo e assinatura', async () => {
+    const a = ambiente()
+    const ana = a.operador(10, 'Ana', 'gerente')
+    a.caixa.abrir(ana, 5000); a.vender(ana, 5)
+    const id = a.caixa.movimento(ana, { tipo: 'sangria', valorCentavos: 4000, motivo: 'Levar ao cofre' })
+    expect(typeof id).toBe('string')
+    await a.fech.imprimirMovimento(ana, id)
+    const h = a.impressoes[0].html
+    expect(h).toContain('SANGRIA'); expect(h).toContain('R$ 40,00'); expect(h).toContain('Levar ao cofre'); expect(h).toContain('Assinatura')
+    await expect(a.fech.imprimirMovimento(ana, 'nao-existe')).rejects.toThrow()
+  })
+})
+
+describe('desfazer fechamento', () => {
+  it('reabre o último caixa com motivo, guarda o fechamento errado na auditoria e permite fechar de novo', () => {
+    const a = ambiente()
+    const ana = a.operador(10, 'Ana', 'gerente')
+    a.caixa.abrir(ana, 5000); a.vender(ana, 2)
+    const n = a.caixa.fechar(ana, 100).numero // digitou errado
+    expect(() => a.caixa.reabrir(a.adm, n, '')).toThrow(/motivo/)
+    a.caixa.reabrir(a.adm, n, 'digitei o valor errado')
+    expect(a.caixa.atual(ana)?.numero).toBe(n)
+    expect((a.db.prepare("SELECT COUNT(*) AS n FROM vendas").get() as { n: number }).n).toBe(1)
+    const aud = a.db.prepare("SELECT detalhe FROM auditoria WHERE acao = 'CAIXA_REABERTO'").get() as { detalhe: string }
+    expect(aud.detalhe).toContain('contado 100')
+    expect(() => a.caixa.reabrir(a.adm, n, 'de novo')).toThrow(/aberto/)
+    expect(a.caixa.fechar(ana, 7000).diferencaCentavos).toBe(0)
+  })
+
+  it('operador sem permissão precisa do PIN do gerente; caixa antigo não reabre', () => {
+    const a = ambiente()
+    const bia = a.operador(11, 'Bia')
+    a.caixa.abrir(a.adm, 0); const n1 = a.caixa.fechar(a.adm, 0).numero
+    a.caixa.abrir(a.adm, 0); a.caixa.fechar(a.adm, 0)
+    expect(() => a.caixa.reabrir(a.adm, n1, 'antigo')).toThrow(/último/)
+    expect(() => a.caixa.reabrir(bia, n1 + 1, 'errei')).toThrow()
   })
 })

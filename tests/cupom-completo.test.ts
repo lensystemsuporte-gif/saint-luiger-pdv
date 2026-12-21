@@ -13,7 +13,7 @@ const r: RelatorioPeriodo = {
 }
 describe('cupom do fechamento completo', () => {
   it('traz gaveta, categorias e produtos vendidos, sem passar de 40 colunas', () => {
-    const L = linhasRelatorio(r, { fantasia: 'Sorvetes Saint Luiger', razao: '', cnpj: '57.833.869/0001-34' })
+    const L = linhasRelatorio(r, { fantasia: 'Sorvetes Saint Luiger', razao: '', cnpj: '57.833.869/0001-34' }, { produtos: true })
     const t = L.join('\n')
     expect(t).toContain('PRODUTOS VENDIDOS'); expect(t).toContain('POTE DELIKAT'); expect(t).toContain('TOTAL POR CATEGORIA'); expect(t).toContain('TOTAL NA GAVETA')
     expect(t).toContain('R$ 113,35')

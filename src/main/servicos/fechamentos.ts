@@ -1,6 +1,6 @@
 import type { Banco } from '../db/banco'
 import type { PainelImpressoras, RelatorioPeriodo, TipoPeriodo } from '../../shared/ipc'
-import { htmlCupom, linhasCaixa, linhasRelatorio, type DadosCaixa, type DadosEmpresa } from '../../core/comprovante'
+import { htmlCupom, linhasCaixa, linhasMovimento, linhasRelatorio, usarBobina, type DadosCaixa, type DadosEmpresa } from '../../core/comprovante'
 import type { Auth } from './auth'
 import { auditar, ErroNegocio, gravarConfig, lerConfig, type Relogio } from './base'
 
@@ -112,7 +112,7 @@ export function relatorioPeriodo(db: Banco, lojaId: string, tipo: TipoPeriodo, r
 export interface Impressora {
   listar(): Promise<string[]>
   /** Imprime o HTML. Sem nome de impressora, o programa abre a janela de impressão do Windows. */
-  imprimir(html: string, nome: string | null): Promise<void>
+  imprimir(html: string, nome: string | null, larguraMm?: number): Promise<void>
 }
 
 export function criarFechamentos(db: Banco, auth: Auth, agora: Relogio, impressora: Impressora) {
@@ -130,7 +130,25 @@ export function criarFechamentos(db: Banco, auth: Auth, agora: Relogio, impresso
 
   async function impressoras(token: string): Promise<PainelImpressoras> {
     auth.exigirPermissao(token, 'caixa.ver')
-    return { nomes: await impressora.listar(), atual: lerConfig(db, 'impressora_nome') || null }
+    return { nomes: await impressora.listar(), atual: lerConfig(db, 'impressora_nome') || null, bobina: bobina(), produtos: lerConfig(db, 'impressao_produtos') === '1' }
+  }
+
+  const bobina = (): 58 | 80 => (lerConfig(db, 'impressora_bobina') === '58' ? 58 : 80)
+  function definirBobina(token: string, mm: number): void {
+    const s = auth.exigirPermissao(token, 'caixa.ver')
+    if (mm !== 58 && mm !== 80) throw new ErroNegocio('Bobina inválida.')
+    gravarConfig(db, 'impressora_bobina', String(mm), agora)
+    auditar(db, agora, { usuarioId: s.usuario.id, lojaId: loja(), acao: 'BOBINA_DEFINIDA', detalhe: `${mm} mm` })
+  }
+  function definirProdutos(token: string, sim: boolean): void {
+    auth.exigirPermissao(token, 'caixa.ver')
+    gravarConfig(db, 'impressao_produtos', sim ? '1' : '0', agora)
+  }
+  /** Monta o texto na largura da bobina escolhida e manda para a impressora. */
+  const mandar = (montar: () => string[]) => {
+    const mm = bobina()
+    usarBobina(mm)
+    try { return htmlCupom(montar(), mm) } finally { usarBobina(80) }
   }
 
   function definir(token: string, nome: string | null): void {
@@ -142,7 +160,7 @@ export function criarFechamentos(db: Banco, auth: Auth, agora: Relogio, impresso
   async function imprimirFechamento(token: string, tipo: TipoPeriodo, referencia: string): Promise<void> {
     const s = auth.exigirPermissao(token, 'caixa.ver')
     const r = relatorioPeriodo(db, loja(), tipo, String(referencia), agora)
-    await tentar(() => impressora.imprimir(htmlCupom(linhasRelatorio(r, empresa())), lerConfig(db, 'impressora_nome') || null))
+    await tentar(() => impressora.imprimir(mandar(() => linhasRelatorio(r, empresa(), { produtos: lerConfig(db, 'impressao_produtos') === '1' })), lerConfig(db, 'impressora_nome') || null, bobina()))
     auditar(db, agora, { usuarioId: s.usuario.id, lojaId: loja(), acao: 'IMPRESSAO_FECHAMENTO', detalhe: `${tipo} ${r.de}${r.de === r.ate ? '' : ` a ${r.ate}`}` })
   }
 
@@ -165,11 +183,27 @@ export function criarFechamentos(db: Banco, auth: Auth, agora: Relogio, impresso
       for (const r of db.prepare('SELECT tipo, SUM(valor_centavos) AS v FROM caixa_movimentos WHERE caixa_sessao_id = ? GROUP BY tipo').all(c.id) as { tipo: keyof typeof mov; v: number }[]) mov[r.tipo] = r.v
       dados.fechada = { em: c.fechada_em, vendas: v.n, totalCentavos: v.t, porForma, suprimentoCentavos: mov.suprimento, sangriaCentavos: mov.sangria, despesaCentavos: mov.despesa, esperadoCentavos: c.esperado_centavos ?? 0, contadoCentavos: c.contado_centavos ?? 0, diferencaCentavos: c.diferenca_centavos ?? 0 }
     }
-    await tentar(() => impressora.imprimir(htmlCupom(linhasCaixa(dados, empresa())), lerConfig(db, 'impressora_nome') || null))
+    await tentar(() => impressora.imprimir(mandar(() => linhasCaixa(dados, empresa())), lerConfig(db, 'impressora_nome') || null, bobina()))
     auditar(db, agora, { usuarioId: s.usuario.id, lojaId: loja(), acao: 'IMPRESSAO_CAIXA', detalhe: `Caixa ${c.numero}` })
   }
 
-  return { relatorio, impressoras, definir, imprimirFechamento, imprimirCaixa }
+  /** Comprovante de sangria/suprimento/despesa. Só movimentos desta loja. */
+  async function imprimirMovimento(token: string, id: string): Promise<void> {
+    const s = auth.exigirPermissao(token, 'pdv.vender')
+    const m = db
+      .prepare(
+        `SELECT m.tipo, m.valor_centavos, m.motivo, m.criado_em, c.numero, u.nome AS operador, a.nome AS autorizou
+         FROM caixa_movimentos m JOIN caixa_sessoes c ON c.id = m.caixa_sessao_id JOIN usuarios u ON u.id = m.usuario_id LEFT JOIN usuarios a ON a.id = m.autorizado_por
+         WHERE m.id = ? AND m.loja_id = ?`,
+      )
+      .get(String(id), loja()) as { tipo: 'sangria' | 'suprimento' | 'despesa'; valor_centavos: number; motivo: string; criado_em: string; numero: number; operador: string; autorizou: string | null } | undefined
+    if (!m) throw new ErroNegocio('Movimento não encontrado.')
+    const d = { tipo: m.tipo, caixaNumero: m.numero, operador: m.operador, autorizadoPor: m.autorizou, em: m.criado_em, valorCentavos: m.valor_centavos, motivo: m.motivo }
+    await tentar(() => impressora.imprimir(mandar(() => linhasMovimento(d, empresa())), lerConfig(db, 'impressora_nome') || null, bobina()))
+    auditar(db, agora, { usuarioId: s.usuario.id, lojaId: loja(), acao: 'IMPRESSAO_MOVIMENTO', detalhe: `${m.tipo} caixa ${m.numero}` })
+  }
+
+  return { relatorio, impressoras, definir, definirBobina, definirProdutos, imprimirMovimento, imprimirFechamento, imprimirCaixa }
 }
 
 /** Impressora desligada, sem papel ou fora da rede não pode virar erro misterioso na tela. */

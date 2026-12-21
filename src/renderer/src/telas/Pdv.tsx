@@ -400,7 +400,12 @@ function AbrirCaixa({ sessao, aoAbrir }: { sessao: SessaoInfo; aoAbrir: (c: Caix
   const valor = v.trim() === '' ? 0 : lerReais(v)
   const abrir = async () => {
     if (valor === null) { setErro('Valor inválido.'); return }
-    try { aoAbrir(await window.api.invoke('caixa:abrir', sessao.token, valor)) } catch (e) { setErro(mensagemDe(e)) }
+    try {
+      const c = await window.api.invoke('caixa:abrir', sessao.token, valor)
+      // Comprovante de abertura sai sozinho (se a impressora falhar, o caixa abre do mesmo jeito).
+      void window.api.invoke('impressao:caixa', sessao.token, c.numero).catch(() => undefined)
+      aoAbrir(c)
+    } catch (e) { setErro(mensagemDe(e)) }
   }
   return (
     <div className="flex h-full items-center justify-center p-6">
@@ -426,12 +431,24 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
   const [erro, setErro] = useState('')
   const [feito, setFeito] = useState<ResultadoFechamento | null>(null)
   const [impresso, setImpresso] = useState('')
+  const [naoBateu, setNaoBateu] = useState(false)
+  const campo = useRef<HTMLInputElement>(null)
   useEffect(() => { void window.api.invoke('caixa:resumo', token).then(setR) }, [token])
   const valor = lerReais(contado)
-  const fechar = async () => {
+  const fecharDeVez = async () => {
     if (valor === null) { setErro('Informe o dinheiro contado.'); return }
     try { setFeito(await window.api.invoke('caixa:fechar', token, valor)) } catch (e) { setErro(mensagemDe(e)) }
   }
+  const fechar = async () => {
+    if (valor === null) { setErro('Informe o dinheiro contado.'); return }
+    setErro('')
+    try {
+      const c = await window.api.invoke('caixa:conferir', token, valor)
+      if (c.bateu) await fecharDeVez()
+      else setNaoBateu(true)
+    } catch (e) { setErro(mensagemDe(e)) }
+  }
+  const recontar = () => { setNaoBateu(false); setContado(''); setTimeout(() => campo.current?.focus(), 0) }
   if (feito) {
     const d = feito.diferencaCentavos
     return (
@@ -460,10 +477,21 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
       )}
       <form onSubmit={(e) => { e.preventDefault(); void fechar() }} className="mt-4">
         <label htmlFor="contado" className="block text-sm font-semibold">Dinheiro contado na gaveta (R$)</label>
-        <input id="contado" autoFocus value={contado} onChange={(e) => setContado(e.target.value)} inputMode="decimal" placeholder="0,00" className={`${entrada} mt-1`} />
+        <input id="contado" ref={campo} autoFocus disabled={naoBateu} value={contado} onChange={(e) => setContado(e.target.value)} inputMode="decimal" placeholder="0,00" className={`${entrada} mt-1`} />
         <p className="mt-1 text-xs text-suave">Conte primeiro; o sistema só mostra a diferença depois.</p>
         {erro && <p role="alert" className="mt-2 text-sm font-medium text-vermelho">{erro}</p>}
-        <button type="submit" className="mt-4 h-12 w-full rounded-lg bg-vermelho font-bold text-white">Fechar caixa</button>
+        {naoBateu ? (
+          <div role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200">
+            <p className="font-bold text-amber-900">O valor contado não bateu com o sistema.</p>
+            <p className="mt-1 text-sm text-amber-900/80">Quer contar a gaveta de novo? Cada contagem fica registrada.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={recontar} className="h-12 rounded-lg bg-marinho font-bold text-white">Recontar</button>
+              <button type="button" onClick={() => void fecharDeVez()} className="h-12 rounded-lg font-bold text-vermelho ring-1 ring-vermelho/40 hover:bg-white">Fechar mesmo assim</button>
+            </div>
+          </div>
+        ) : (
+          <button type="submit" className="mt-4 h-12 w-full rounded-lg bg-vermelho font-bold text-white">Fechar caixa</button>
+        )}
       </form>
     </Janela>
   )
@@ -489,7 +517,11 @@ function MovimentoCaixa({ token, aoFechar, aoFeito }: { token: string; aoFechar:
   const v = lerReais(valor)
   const confirmar = async () => {
     if (!v) { setErro('Informe o valor.'); return }
-    try { await window.api.invoke('caixa:movimento', token, { tipo, valorCentavos: v, motivo, pinGerente: precisaPin ? pin : undefined }); aoFeito() } catch (e) { setErro(mensagemDe(e)) }
+    try {
+      const id = await window.api.invoke('caixa:movimento', token, { tipo, valorCentavos: v, motivo, pinGerente: precisaPin ? pin : undefined })
+      void window.api.invoke('impressao:movimento', token, id).catch(() => undefined) // comprovante com assinatura
+      aoFeito()
+    } catch (e) { setErro(mensagemDe(e)) }
   }
   return (
     <Janela titulo="Movimento de caixa" aoFechar={aoFechar}>

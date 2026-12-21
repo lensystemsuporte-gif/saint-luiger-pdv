@@ -95,6 +95,20 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     return s ? montarResumo(s) : null
   }
 
+  /**
+   * Confere a contagem ANTES de fechar. Diz só se bateu ou não (não mostra o valor esperado,
+   * para a contagem continuar honesta). Cada tentativa fica registrada com o valor contado.
+   */
+  function conferir(token: string, contado: number): { bateu: boolean } {
+    const u = auth.exigirPermissao(token, 'caixa.fechar')
+    if (!Number.isInteger(contado) || contado < 0 || contado > 99_999_999) throw new ErroNegocio('Valor contado inválido.')
+    const s = sessaoAberta()
+    if (!s) throw new ErroNegocio('Não há caixa aberto neste computador.')
+    const dif = contado - montarResumo(s).esperadoDinheiroCentavos
+    auditar(db, agora, { usuarioId: u.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'CAIXA_CONTAGEM', detalhe: `Nº ${s.numero}, contado ${contado} centavos, ${dif === 0 ? 'bateu' : `diferença ${dif} centavos`}` })
+    return { bateu: dif === 0 }
+  }
+
   function fechar(token: string, contado: number): ResultadoFechamento {
     const u = auth.exigirPermissao(token, 'caixa.fechar')
     if (!Number.isInteger(contado) || contado < 0 || contado > 99_999_999) throw new ErroNegocio('Valor contado inválido.')
@@ -239,13 +253,14 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
   }
 
   /** Sangria (tirar dinheiro), suprimento (pôr troco) e despesa paga pelo caixa. Todos exigem motivo. */
-  function movimento(token: string, d: MovimentoCaixaEntrada): void {
+  function movimento(token: string, d: MovimentoCaixaEntrada): string {
     const u = auth.exigirPermissao(token, 'pdv.vender')
     if (!['sangria', 'suprimento', 'despesa'].includes(d.tipo)) throw new ErroNegocio('Tipo de movimento inválido.')
     if (!Number.isInteger(d.valorCentavos) || d.valorCentavos <= 0 || d.valorCentavos > 99_999_999) throw new ErroNegocio('Valor inválido.')
     const motivo = (d.motivo ?? '').trim().slice(0, 120)
     if (motivo.length < 3) throw new ErroNegocio('Informe o motivo.')
     const autorizadoPor = autor.autorizar(u, 'caixa.sangria', d.pinGerente, `Caixa: ${d.tipo}`)
+    const idMov = novoId()
     transacao(db, () => {
       const s = sessaoAberta()
       if (!s) throw new ErroNegocio('Abra o caixa antes de lançar movimentos.')
@@ -255,8 +270,34 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
       }
       const lojaId = lerConfig(db, 'terminal_loja_id')!
       db.prepare('INSERT INTO caixa_movimentos (id, caixa_sessao_id, loja_id, tipo, valor_centavos, motivo, usuario_id, autorizado_por, criado_em) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(novoId(), s.id, lojaId, d.tipo, d.valorCentavos, motivo, u.usuario.id, autorizadoPor === u.usuario.id ? null : autorizadoPor, agora().toISOString())
+        .run(idMov, s.id, lojaId, d.tipo, d.valorCentavos, motivo, u.usuario.id, autorizadoPor === u.usuario.id ? null : autorizadoPor, agora().toISOString())
       auditar(db, agora, { usuarioId: u.usuario.id, lojaId, acao: `CAIXA_${d.tipo.toUpperCase()}`, detalhe: `${d.valorCentavos} centavos: ${motivo}`, autorizadoPor: autorizadoPor === u.usuario.id ? null : autorizadoPor })
+    })
+    return idMov
+  }
+
+  /**
+   * Desfaz um fechamento feito errado: o caixa volta a ficar aberto para contar e fechar de novo.
+   * Não apaga nada (as vendas continuam). Só o último caixa deste computador, sem outro caixa aberto,
+   * com motivo, e com permissão ou PIN do gerente. Os valores do fechamento desfeito ficam na auditoria.
+   */
+  function reabrir(token: string, numero: number, motivoBruto: string, pinGerente?: string): void {
+    const u = auth.exigirPermissao(token, 'caixa.ver')
+    const motivo = String(motivoBruto ?? '').trim().slice(0, 120)
+    if (motivo.length < 3) throw new ErroNegocio('Informe o motivo.')
+    const autorizadoPor = autor.autorizar(u, 'caixa.reabrir', pinGerente, `Desfazer fechamento do caixa ${numero}`)
+    transacao(db, () => {
+      const { terminalId, lojaId } = terminal()
+      if (sessaoAberta()) throw new ErroNegocio('Feche o caixa que está aberto antes de desfazer outro fechamento.')
+      const c = db.prepare('SELECT id, numero, fechada_em, contado_centavos, esperado_centavos, diferenca_centavos FROM caixa_sessoes WHERE numero = ? AND loja_id = ? AND terminal_id = ?').get(Number(numero), lojaId, terminalId) as
+        { id: string; numero: number; fechada_em: string | null; contado_centavos: number | null; esperado_centavos: number | null; diferenca_centavos: number | null } | undefined
+      if (!c) throw new ErroNegocio('Só dá para desfazer o fechamento de um caixa deste computador.')
+      if (!c.fechada_em) throw new ErroNegocio('Este caixa não está fechado.')
+      const ultimo = db.prepare('SELECT MAX(numero) AS n FROM caixa_sessoes WHERE terminal_id = ?').get(terminalId) as { n: number }
+      if (ultimo.n !== c.numero) throw new ErroNegocio('Só dá para desfazer o fechamento do último caixa deste computador.')
+      const t = agora().toISOString()
+      db.prepare('UPDATE caixa_sessoes SET fechada_em = NULL, fechada_por = NULL, contado_centavos = NULL, esperado_centavos = NULL, diferenca_centavos = NULL, atualizado_em = ?, versao = versao + 1 WHERE id = ?').run(t, c.id)
+      auditar(db, agora, { usuarioId: u.usuario.id, lojaId, acao: 'CAIXA_REABERTO', detalhe: `Nº ${c.numero}: fechamento desfeito (contado ${c.contado_centavos}, esperado ${c.esperado_centavos}, diferença ${c.diferenca_centavos} centavos). Motivo: ${motivo}`, autorizadoPor: autorizadoPor === u.usuario.id ? null : autorizadoPor })
     })
   }
 
@@ -266,5 +307,5 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     return autor.necessaria(s, permissao)
   }
 
-  return { atual, abrir, resumo, fechar, registrarVenda, vendasDoCaixa, cancelarVenda, movimento, precisaAutorizacao }
+  return { atual, abrir, resumo, conferir, fechar, reabrir, registrarVenda, vendasDoCaixa, cancelarVenda, movimento, precisaAutorizacao }
 }

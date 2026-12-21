@@ -68,7 +68,7 @@ const impressora: Impressora = {
     const w = janela && !janela.isDestroyed() ? janela : BrowserWindow.getAllWindows()[0]
     return w ? (await w.webContents.getPrintersAsync()).map((p) => p.name) : []
   },
-  imprimir: (html, nome) =>
+  imprimir: (html, nome, larguraMm = 80) =>
     new Promise<void>((resolve, reject) => {
       if (process.env.SAINT_LUIGER_IMPRESSAO_ARQUIVO) {
         writeFileSync(process.env.SAINT_LUIGER_IMPRESSAO_ARQUIVO, html)
@@ -77,10 +77,11 @@ const impressora: Impressora = {
       const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } })
       w.webContents.once('did-fail-load', (_e, _c, descricao) => { w.destroy(); reject(new Error(descricao)) })
       w.webContents.once('did-finish-load', () => {
-        // Papel de bobina de 80 mm: largura fixa e altura = número de linhas do cupom (senão o driver usa uma folha grande).
+        // Papel de bobina (80 ou 58 mm): largura fixa e altura = número de linhas do cupom (senão o driver usa uma folha grande).
+        const b58 = larguraMm === 58
         const nLinhas = (html.match(/\n/g) ?? []).length + 1
-        const alturaMicrons = Math.max(60_000, Math.round((nLinhas * 3.64 + 14) * 1000))
-        w.webContents.print({ silent: !!nome, deviceName: nome ?? undefined, printBackground: false, margins: { marginType: 'none' }, pageSize: { width: 80_000, height: alturaMicrons } }, (ok, motivo) => {
+        const alturaMicrons = Math.max(60_000, Math.round((nLinhas * (b58 ? 3.31 : 3.64) + 14) * 1000))
+        w.webContents.print({ silent: !!nome, deviceName: nome ?? undefined, printBackground: false, margins: { marginType: 'none' }, pageSize: { width: b58 ? 58_000 : 80_000, height: alturaMicrons } }, (ok, motivo) => {
           w.destroy()
           // Quem fecha a janela de impressão do Windows não está errando nada.
           if (ok || motivo === 'cancelled' || motivo === 'Print job canceled') resolve()

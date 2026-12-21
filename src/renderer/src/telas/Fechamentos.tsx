@@ -3,6 +3,7 @@ import { formatarReais } from '../../../core/dinheiro'
 import { NOME_FORMA } from '../../../core/comprovante'
 import type { PainelImpressoras, RelatorioPeriodo, SessaoInfo, TipoPeriodo } from '../../../shared/ipc'
 import { mensagemDe } from '../util'
+import { Janela } from '../componentes/Janela'
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 const hojeYmd = (): string => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
@@ -23,10 +24,11 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
   const [imp, setImp] = useState<PainelImpressoras | null>(null)
   const [aviso, setAviso] = useState('')
   const [erro, setErro] = useState('')
+  const [desfazer, setDesfazer] = useState<number | null>(null)
 
   const carregar = useCallback(async () => { try { setR(await window.api.invoke('fechamentos:relatorio', token, tipo, ref)); setErro('') } catch (e) { setErro(mensagemDe(e)) } }, [token, tipo, ref])
   useEffect(() => { void carregar() }, [carregar])
-  useEffect(() => { void window.api.invoke('impressao:impressoras', token).then(setImp).catch(() => setImp({ nomes: [], atual: null })) }, [token])
+  useEffect(() => { void window.api.invoke('impressao:impressoras', token).then(setImp).catch(() => setImp({ nomes: [], atual: null, bobina: 80, produtos: false })) }, [token])
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(''), 5000); return () => clearTimeout(t) }, [aviso])
 
   const imprimir = async () => {
@@ -34,6 +36,8 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
     try { await window.api.invoke('impressao:fechamento', token, tipo, ref); setAviso('Enviado para a impressora.') } catch (e) { setAviso(''); setErro(mensagemDe(e)) }
   }
   const escolher = async (nome: string) => { await window.api.invoke('impressao:definir', token, nome || null); setImp((x) => (x ? { ...x, atual: nome || null } : x)) }
+  const trocarBobina = async (mm: 58 | 80) => { try { await window.api.invoke('impressao:bobina', token, mm); setImp((x) => (x ? { ...x, bobina: mm } : x)) } catch (e) { setErro(mensagemDe(e)) } }
+  const trocarProdutos = async (sim: boolean) => { try { await window.api.invoke('impressao:produtos', token, sim); setImp((x) => (x ? { ...x, produtos: sim } : x)) } catch (e) { setErro(mensagemDe(e)) } }
   const maior = Math.max(1, ...(r?.porOperador.map((o) => o.totalCentavos) ?? [1]))
   const dif = r?.diferencaTotalCentavos ?? 0
 
@@ -47,6 +51,20 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
               <option value="">Perguntar ao imprimir</option>
               {imp.nomes.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
+          </label>
+        )}
+        {imp && (
+          <label className="flex items-center gap-2 text-sm text-suave">Bobina
+            <select value={imp.bobina} onChange={(e) => void trocarBobina(Number(e.target.value) === 58 ? 58 : 80)} aria-label="Largura da bobina" className="h-10 rounded-lg border border-linha bg-papel px-2 text-sm text-tinta">
+              <option value={80}>80 mm (larga)</option>
+              <option value={58}>58 mm (estreita)</option>
+            </select>
+          </label>
+        )}
+        {imp && (
+          <label className="flex items-center gap-2 text-sm text-suave" title="Gasta bem mais papel">
+            <input type="checkbox" checked={imp.produtos} onChange={(e) => void trocarProdutos(e.target.checked)} className="h-4 w-4 accent-marinho" />
+            Imprimir lista de produtos
           </label>
         )}
         <button type="button" onClick={() => void imprimir()} disabled={!r} className="h-10 rounded-lg bg-marinho px-4 text-sm font-semibold text-white disabled:opacity-50">Imprimir</button>
@@ -111,7 +129,7 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
           )}
 
           <section className="cartao overflow-hidden">
-            <table className="tabela"><thead><tr><th>Caixa</th><th>Operador</th><th>Abertura</th><th>Fechamento</th><th className="text-right">Esperado</th><th className="text-right">Contado</th><th className="text-right">Diferença</th></tr></thead>
+            <table className="tabela"><thead><tr><th>Caixa</th><th>Operador</th><th>Abertura</th><th>Fechamento</th><th className="text-right">Esperado</th><th className="text-right">Contado</th><th className="text-right">Diferença</th><th /></tr></thead>
               <tbody>
                 {r.caixas.map((c) => (
                   <tr key={c.numero}>
@@ -121,13 +139,39 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
                     <td className="text-right tabular-nums">{c.esperadoCentavos === null ? '—' : formatarReais(c.esperadoCentavos)}</td>
                     <td className="text-right tabular-nums">{c.contadoCentavos === null ? '—' : formatarReais(c.contadoCentavos)}</td>
                     <td className={`text-right font-semibold tabular-nums ${c.diferencaCentavos ? 'text-vermelho' : ''}`}>{c.diferencaCentavos === null ? '—' : c.diferencaCentavos === 0 ? 'bateu' : `${c.diferencaCentavos > 0 ? '+' : '−'} ${formatarReais(Math.abs(c.diferencaCentavos))}`}</td>
+                    <td className="text-right">{c.fechadaEm && <button type="button" onClick={() => setDesfazer(c.numero)} className="rounded-md px-2 py-1 text-xs font-semibold text-vermelho hover:bg-vermelho/10">Desfazer fechamento</button>}</td>
                   </tr>
                 ))}
-                {r.caixas.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-suave">Nenhum caixa aberto neste período.</td></tr>}
+                {r.caixas.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-suave">Nenhum caixa aberto neste período.</td></tr>}
               </tbody></table>
           </section>
         </>
       )}
+      {desfazer !== null && <DesfazerFechamento token={token} numero={desfazer} aoFechar={() => setDesfazer(null)} aoFeito={() => { setDesfazer(null); setAviso(`Fechamento do caixa nº ${desfazer} desfeito. Abra o PDV para contar e fechar de novo.`); void carregar() }} />}
     </div>
+  )
+}
+
+function DesfazerFechamento({ token, numero, aoFechar, aoFeito }: { token: string; numero: number; aoFechar: () => void; aoFeito: () => void }) {
+  const [motivo, setMotivo] = useState('')
+  const [pin, setPin] = useState('')
+  const [precisaPin, setPrecisaPin] = useState(false)
+  const [erro, setErro] = useState('')
+  useEffect(() => { void window.api.invoke('autorizacao:necessaria', token, 'caixa.reabrir').then(setPrecisaPin) }, [token])
+  const confirmar = async () => {
+    setErro('')
+    try { await window.api.invoke('caixa:reabrir', token, numero, motivo, precisaPin ? pin : undefined); aoFeito() } catch (e) { setErro(mensagemDe(e)) }
+  }
+  const campo = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 text-tinta'
+  return (
+    <Janela titulo={`Desfazer fechamento do caixa nº ${numero}`} aoFechar={aoFechar}>
+      <form onSubmit={(e) => { e.preventDefault(); void confirmar() }} className="space-y-3">
+        <p className="text-sm text-suave">O caixa volta a ficar <b>aberto</b> para contar e fechar de novo. As vendas não são apagadas, e o fechamento errado fica registrado.</p>
+        <label className="block"><span className="mb-1 block text-sm font-semibold">Motivo</span><input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} aria-label="Motivo" placeholder="Ex.: digitei o valor errado" className={campo} /></label>
+        {precisaPin && <label className="block"><span className="mb-1 block text-sm font-semibold">PIN do gerente</span><input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} type="password" inputMode="numeric" autoComplete="off" aria-label="PIN do gerente" className={campo} /></label>}
+        {erro && <p role="alert" className="text-sm font-medium text-vermelho">{erro}</p>}
+        <button type="submit" className="h-12 w-full rounded-lg bg-vermelho font-bold text-white">Desfazer fechamento</button>
+      </form>
+    </Janela>
   )
 }

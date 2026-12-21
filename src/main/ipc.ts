@@ -131,7 +131,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'balcao:garantir': (token) => balcao.garantir(texto(token, 'token')),
     'balanca:ler': (token) => { auth.exigirPermissao(texto(token, 'token'), 'pdv.vender'); const d = Number(lerConfig(db, 'balanca_digitos')) === 5 ? 5 : 4; return { digitos: d as 4 | 5, modo: lerConfig(db, 'balanca_modo') === 'peso' ? 'peso' as const : 'preco' as const } },
     'balanca:salvar': (token, c) => { auth.exigirPermissao(texto(token, 'token'), 'produtos.editar'); gravarConfig(db, 'balanca_digitos', c?.digitos === 5 ? '5' : '4', agora); gravarConfig(db, 'balanca_modo', c?.modo === 'peso' ? 'peso' : 'preco', agora) },
-    'sistema:zerar': (token, c) => zerarSis.zerar(texto(token, 'token'), texto(c, 'confirmacao')),
+    'sistema:zerar': (token, c, modo) => zerarSis.zerar(texto(token, 'token'), texto(c, 'confirmacao'), modo === 'vendas' ? 'vendas' : 'tudo'),
     'chat:listar': (token) => chat.listar(texto(token, 'token')),
     'chat:enviar': (token, t) => chat.enviar(texto(token, 'token'), texto(t, 'texto')),
     'ia:perguntar': (token, m) => ia.perguntar(texto(token, 'token'), m),

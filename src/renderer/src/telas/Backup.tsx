@@ -105,22 +105,26 @@ export function Backup({ sessao }: { sessao: SessaoInfo }) {
 
 /** Antes de começar a usar de verdade: apaga o movimento de teste e mantém o cadastro. */
 function ZerarSistema({ token }: { token: string }) {
-  const [aberto, setAberto] = useState(false)
+  const [aberto, setAberto] = useState<false | 'tudo' | 'vendas'>(false)
   const [txt, setTxt] = useState('')
   const [erro, setErro] = useState('')
   const [rodando, setRodando] = useState(false)
   const [feito, setFeito] = useState('')
   const zerar = async () => {
     setErro(''); setRodando(true)
-    try { const r = await window.api.invoke('sistema:zerar', token, txt); setFeito(`Pronto! ${r.apagados} registros de teste apagados. O programa vai reiniciar a tela.`); setTimeout(() => window.location.reload(), 3500) }
+    try { const r = await window.api.invoke('sistema:zerar', token, txt, aberto || 'tudo'); setFeito(`Pronto! ${r.apagados} registros de teste apagados. O programa vai reiniciar a tela.`); setTimeout(() => window.location.reload(), 3500) }
     catch (e) { setErro(mensagemDe(e)) } finally { setRodando(false) }
   }
   return (
     <section className="cartao border-l-4 border-vermelho p-5">
       <h2 className="text-lg font-bold">Zerar dados de teste</h2>
       <p className="mt-1 text-sm text-suave">Use uma vez, antes de começar a vender de verdade. Apaga vendas, caixas, sangrias, estoque, despesas, contas a pagar, fiado, chat e auditoria. <b>Mantém</b> loja, configuração, produtos, preços, fotos, custos, promoções, funcionários e clientes. Faz um backup antes.</p>
-      {!aberto ? <button type="button" onClick={() => setAberto(true)} className="mt-3 h-10 rounded-lg border border-vermelho px-4 text-sm font-bold text-vermelho">Quero zerar…</button> : (
+      {!aberto ? <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => setAberto('vendas')} className="h-10 rounded-lg border border-vermelho px-4 text-sm font-bold text-vermelho">Zerar só vendas e caixas…</button>
+          <button type="button" onClick={() => setAberto('tudo')} className="h-10 rounded-lg border border-vermelho px-4 text-sm font-bold text-vermelho">Zerar tudo…</button>
+        </div> : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <p className="w-full text-sm font-semibold">{aberto === 'vendas' ? 'Apaga só vendas, caixas e sangrias. O estoque volta ao que era antes das vendas; entradas, financeiro e cadastros ficam.' : 'Apaga todo o movimento: vendas, caixas, estoque, financeiro, fiado, chat e auditoria.'}</p>
           <input value={txt} onChange={(e) => setTxt(e.target.value)} aria-label="Digite ZERAR para confirmar" placeholder="Digite ZERAR" className="h-11 w-48 rounded-lg border border-linha px-3 font-bold uppercase" />
           <button type="button" disabled={rodando || txt.trim().toUpperCase() !== 'ZERAR'} onClick={() => void zerar()} className="h-11 rounded-lg bg-vermelho px-5 font-bold text-white disabled:opacity-40">{rodando ? 'Zerando…' : 'Zerar agora'}</button>
           <button type="button" onClick={() => { setAberto(false); setTxt(''); setErro('') }} className="h-11 rounded-lg px-4 font-semibold ring-1 ring-linha">Cancelar</button>

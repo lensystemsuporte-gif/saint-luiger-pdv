@@ -40,9 +40,24 @@ describe('zerar dados de teste', () => {
   })
   it('não zera se a nuvem ainda tem vendas de teste ou está sem internet', async () => {
     const a = amb(3)
-    await expect(a.z.zerar(a.t, 'ZERAR')).rejects.toThrow(/passo 14/)
+    await expect(a.z.zerar(a.t, 'ZERAR')).rejects.toThrow(/limpar a nuvem/)
     expect(n(a.db, 'vendas')).toBe(1)
     const b = amb(null)
     await expect(b.z.zerar(b.t, 'ZERAR')).rejects.toThrow(/internet/)
+  })
+})
+
+describe('zerar só vendas', () => {
+  it('apaga vendas e caixas, devolve o estoque e mantém entradas e auditoria', async () => {
+    const a = amb(0)
+    const saldo = () => (a.db.prepare('SELECT COALESCE(SUM(qtd_milli),0) AS s FROM estoque_movimentos WHERE produto_id = ?').get(a.prodId) as { s: number }).s
+    expect(saldo()).toBe(9000)
+    await a.z.zerar(a.t, 'ZERAR', 'vendas')
+    for (const t of ['vendas', 'venda_itens', 'venda_pagamentos', 'caixa_sessoes']) expect(n(a.db, t), t).toBe(0)
+    expect(saldo()).toBe(10000)
+    expect(n(a.db, 'auditoria')).toBeGreaterThan(1)
+    expect((a.db.prepare("SELECT COUNT(*) AS n FROM sync_outbox WHERE entidade IN ('vendas','caixa_sessoes')").get() as { n: number }).n).toBe(0)
+    a.caixa.abrir(a.t, 0)
+    expect(a.caixa.registrarVenda(a.t, { id: novoId(), itens: [{ produtoId: a.prodId, qtdMilli: 1000 }], pagamentos: [{ forma: 'pix', valorCentavos: 1000 }] }).numero).toBe(1)
   })
 })

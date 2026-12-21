@@ -468,7 +468,7 @@ export interface Canais {
   'balcao:garantir': { args: [token: string]; ret: Record<string, string> }
   'balanca:ler': { args: [token: string]; ret: { digitos: 4 | 5; modo: 'preco' | 'peso' } }
   'balanca:salvar': { args: [token: string, cfg: { digitos: 4 | 5; modo: 'preco' | 'peso' }]; ret: void }
-  'sistema:zerar': { args: [token: string, confirmacao: string]; ret: Promise<{ apagados: number }> }
+  'sistema:zerar': { args: [token: string, confirmacao: string, modo?: 'tudo' | 'vendas']; ret: Promise<{ apagados: number }> }
   'chat:listar': { args: [token: string]; ret: ChatMensagem[] }
   'chat:enviar': { args: [token: string, texto: string]; ret: void }
   'ia:perguntar': { args: [token: string, mensagens: MensagemIA[]]; ret: Promise<RespostaIA> }

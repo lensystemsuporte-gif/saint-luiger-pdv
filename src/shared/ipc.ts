@@ -422,6 +422,8 @@ export interface PainelImpressoras {
   bobina: 58 | 80
   /** Fechamento impresso com a lista de todos os produtos vendidos (gasta mais papel). */
   produtos: boolean
+  /** direta = texto ESC/POS na térmica (recomendado); windows = pelo driver do Windows. */
+  modo: 'direta' | 'windows'
 }
 
 /** canal → { args, ret } */
@@ -436,6 +438,7 @@ export interface Canais {
   'impressao:impressoras': { args: [token: string]; ret: Promise<PainelImpressoras> }
   'impressao:definir': { args: [token: string, nome: string | null]; ret: void }
   'impressao:bobina': { args: [token: string, mm: number]; ret: void }
+  'impressao:modo': { args: [token: string, modo: string]; ret: void }
   'impressao:produtos': { args: [token: string, sim: boolean]; ret: void }
   'impressao:fechamento': { args: [token: string, tipo: TipoPeriodo, referencia: string]; ret: Promise<void> }
   'impressao:caixa': { args: [token: string, numeroCaixa: number]; ret: Promise<void> }
@@ -529,6 +532,7 @@ export const CANAIS: readonly Canal[] = [
   'impressao:definir',
   'impressao:bobina',
   'impressao:produtos',
+  'impressao:modo',
   'impressao:fechamento',
   'impressao:caixa',
   'backup:listar',

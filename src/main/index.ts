@@ -1,3 +1,5 @@
+import { imprimirDireto } from './impressao-direta'
+import { montarEscPos } from '../core/escpos'
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -68,12 +70,15 @@ const impressora: Impressora = {
     const w = janela && !janela.isDestroyed() ? janela : BrowserWindow.getAllWindows()[0]
     return w ? (await w.webContents.getPrintersAsync()).map((p) => p.name) : []
   },
-  imprimir: (html, nome, larguraMm = 80) =>
+  imprimir: (html, nome, larguraMm = 80, extra) =>
     new Promise<void>((resolve, reject) => {
       if (process.env.SAINT_LUIGER_IMPRESSAO_ARQUIVO) {
         writeFileSync(process.env.SAINT_LUIGER_IMPRESSAO_ARQUIVO, html)
+        if (extra?.direta) writeFileSync(process.env.SAINT_LUIGER_IMPRESSAO_ARQUIVO + '.bin', montarEscPos(extra.linhas))
         return resolve()
       }
+      // Térmica: manda o texto direto (ESC/POS) — só o papel necessário e corte no final.
+      if (extra?.direta && nome) return void imprimirDireto(nome, montarEscPos(extra.linhas), extra.titulo).then(resolve, reject)
       const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } })
       w.webContents.once('did-fail-load', (_e, _c, descricao) => { w.destroy(); reject(new Error(descricao)) })
       w.webContents.once('did-finish-load', () => {
@@ -82,7 +87,8 @@ const impressora: Impressora = {
         const nLinhas = (html.match(/\n/g) ?? []).length + 1
         const alturaMicrons = Math.max(60_000, Math.round((nLinhas * (b58 ? 3.31 : 3.64) + 14) * 1000))
         w.webContents.print({ silent: !!nome, deviceName: nome ?? undefined, printBackground: false, margins: { marginType: 'none' }, pageSize: { width: b58 ? 58_000 : 80_000, height: alturaMicrons } }, (ok, motivo) => {
-          w.destroy()
+          // Fechar a janela de impressão DENTRO do retorno do print derruba o programa em alguns Windows: fecha depois.
+          setTimeout(() => { if (!w.isDestroyed()) w.destroy() }, 1500)
           // Quem fecha a janela de impressão do Windows não está errando nada.
           if (ok || motivo === 'cancelled' || motivo === 'Print job canceled') resolve()
           else reject(new Error(motivo))

@@ -28,7 +28,7 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
 
   const carregar = useCallback(async () => { try { setR(await window.api.invoke('fechamentos:relatorio', token, tipo, ref)); setErro('') } catch (e) { setErro(mensagemDe(e)) } }, [token, tipo, ref])
   useEffect(() => { void carregar() }, [carregar])
-  useEffect(() => { void window.api.invoke('impressao:impressoras', token).then(setImp).catch(() => setImp({ nomes: [], atual: null, bobina: 80, produtos: false })) }, [token])
+  useEffect(() => { void window.api.invoke('impressao:impressoras', token).then(setImp).catch(() => setImp({ nomes: [], atual: null, bobina: 80, produtos: false, modo: 'windows' })) }, [token])
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(''), 5000); return () => clearTimeout(t) }, [aviso])
 
   const imprimir = async () => {
@@ -37,6 +37,7 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
   }
   const escolher = async (nome: string) => { await window.api.invoke('impressao:definir', token, nome || null); setImp((x) => (x ? { ...x, atual: nome || null } : x)) }
   const trocarBobina = async (mm: 58 | 80) => { try { await window.api.invoke('impressao:bobina', token, mm); setImp((x) => (x ? { ...x, bobina: mm } : x)) } catch (e) { setErro(mensagemDe(e)) } }
+  const trocarModo = async (m: 'direta' | 'windows') => { try { await window.api.invoke('impressao:modo', token, m); setImp((x) => (x ? { ...x, modo: m } : x)) } catch (e) { setErro(mensagemDe(e)) } }
   const trocarProdutos = async (sim: boolean) => { try { await window.api.invoke('impressao:produtos', token, sim); setImp((x) => (x ? { ...x, produtos: sim } : x)) } catch (e) { setErro(mensagemDe(e)) } }
   const maior = Math.max(1, ...(r?.porOperador.map((o) => o.totalCentavos) ?? [1]))
   const dif = r?.diferencaTotalCentavos ?? 0
@@ -50,6 +51,14 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
             <select value={imp.atual ?? ''} onChange={(e) => void escolher(e.target.value)} aria-label="Impressora" className="h-10 max-w-60 rounded-lg border border-linha bg-papel px-2 text-sm text-tinta">
               <option value="">Perguntar ao imprimir</option>
               {imp.nomes.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        )}
+        {imp && (
+          <label className="flex items-center gap-2 text-sm text-suave">Modo
+            <select value={imp.modo} onChange={(e) => void trocarModo(e.target.value === 'direta' ? 'direta' : 'windows')} aria-label="Modo de impressão" className="h-10 rounded-lg border border-linha bg-papel px-2 text-sm text-tinta">
+              <option value="direta">Direto na térmica (gasta menos papel)</option>
+              <option value="windows">Pelo Windows</option>
             </select>
           </label>
         )}

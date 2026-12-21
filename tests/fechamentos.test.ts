@@ -17,8 +17,8 @@ function ambiente() {
   const prod = criarProdutos(db, auth, relogio.agora)
   const caixa = criarCaixa(db, auth, relogio.agora)
   const est = criarEstoque(db, auth, relogio.agora)
-  const impressoes: { html: string; nome: string | null; mm?: number }[] = []
-  const impressora: Impressora = { listar: async () => ['EPSON TM-T20'], imprimir: async (html, nome, mm) => { impressoes.push({ html, nome, mm }) } }
+  const impressoes: { html: string; nome: string | null; mm?: number; extra?: { linhas: string[]; direta: boolean; titulo: string } }[] = []
+  const impressora: Impressora = { listar: async () => ['EPSON TM-T20'], imprimir: async (html, nome, mm, extra) => { impressoes.push({ html, nome, mm, extra }) } }
   const fech = criarFechamentos(db, auth, relogio.agora, impressora)
   const admin = db.prepare('SELECT id FROM usuarios WHERE codigo = 1').get() as { id: string }
   const login = (id: string, pin: string): string => { const l = auth.entrar(id, pin); if (!l.ok) throw new Error('login'); return l.sessao.token }
@@ -236,5 +236,23 @@ describe('desfazer fechamento', () => {
     a.caixa.abrir(a.adm, 0); a.caixa.fechar(a.adm, 0)
     expect(() => a.caixa.reabrir(a.adm, n1, 'antigo')).toThrow(/último/)
     expect(() => a.caixa.reabrir(bia, n1 + 1, 'errei')).toThrow()
+  })
+})
+
+describe('modo de impressão', () => {
+  it('térmica escolhida usa o modo direto; sem impressora no modo direto pede para escolher', async () => {
+    const a = ambiente()
+    a.caixa.abrir(a.adm, 0)
+    expect((await a.fech.impressoras(a.adm)).modo).toBe('windows')
+    a.fech.definir(a.adm, 'EPSON TM-T20')
+    expect((await a.fech.impressoras(a.adm)).modo).toBe('direta')
+    await a.fech.imprimirCaixa(a.adm, 10000001)
+    expect(a.impressoes[0].extra?.direta).toBe(true)
+    expect(a.impressoes[0].extra?.linhas.join('\n')).toContain('ABERTURA DE CAIXA')
+    a.fech.definirModo(a.adm, 'windows')
+    await a.fech.imprimirCaixa(a.adm, 10000001)
+    expect(a.impressoes[1].extra?.direta).toBe(false)
+    a.fech.definirModo(a.adm, 'direta'); a.fech.definir(a.adm, null)
+    await expect(a.fech.imprimirCaixa(a.adm, 10000001)).rejects.toThrow(/Escolha a impressora/)
   })
 })

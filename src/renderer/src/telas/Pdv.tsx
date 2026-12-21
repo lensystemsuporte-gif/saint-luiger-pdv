@@ -437,7 +437,13 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
   const valor = lerReais(contado)
   const fecharDeVez = async () => {
     if (valor === null) { setErro('Informe o dinheiro contado.'); return }
-    try { setFeito(await window.api.invoke('caixa:fechar', token, valor)) } catch (e) { setErro(mensagemDe(e)) }
+    try {
+      const f = await window.api.invoke('caixa:fechar', token, valor)
+      setFeito(f)
+      // Comprovante de fechamento sai sozinho; se a impressora falhar, avisa na tela (o caixa já está fechado).
+      setImpresso('Imprimindo o comprovante…')
+      window.api.invoke('impressao:caixa', token, f.numero).then(() => setImpresso('Comprovante enviado para a impressora.'), (e) => setImpresso(`Não imprimiu: ${mensagemDe(e)} Use "Imprimir de novo".`))
+    } catch (e) { setErro(mensagemDe(e)) }
   }
   const fechar = async () => {
     if (valor === null) { setErro('Informe o dinheiro contado.'); return }
@@ -457,7 +463,7 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
         <p className={`mt-3 text-3xl font-bold ${d === 0 ? 'text-emerald-700' : 'text-vermelho'}`}>{d === 0 ? 'Caixa batendo' : d > 0 ? `Sobra de ${formatarReais(d)}` : `Falta de ${formatarReais(-d)}`}</p>
         {impresso && <p role="status" className="mt-3 text-sm font-medium text-suave">{impresso}</p>}
         <div className="mt-6 flex gap-2">
-          <button type="button" onClick={async () => { setImpresso('Imprimindo…'); try { await window.api.invoke('impressao:caixa', token, feito.numero); setImpresso('Comprovante enviado para a impressora.') } catch (e) { setImpresso(mensagemDe(e)) } }} className="h-12 flex-1 rounded-lg border border-linha bg-papel font-semibold shadow-cartao hover:border-[#c9cedd]">Imprimir comprovante</button>
+          <button type="button" onClick={async () => { setImpresso('Imprimindo…'); try { await window.api.invoke('impressao:caixa', token, feito.numero); setImpresso('Comprovante enviado para a impressora.') } catch (e) { setImpresso(mensagemDe(e)) } }} className="h-12 flex-1 rounded-lg border border-linha bg-papel font-semibold shadow-cartao hover:border-[#c9cedd]">Imprimir de novo</button>
           <button type="button" onClick={aoFechado} className="h-12 flex-1 rounded-lg bg-marinho font-bold text-white">Concluir</button>
         </div>
       </Janela>

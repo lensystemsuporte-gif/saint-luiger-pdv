@@ -1,0 +1,31 @@
+/**
+ * Impressão direta em impressora térmica (ESC/POS, padrão Epson/Elgin/Bematech).
+ * O texto já vem montado em linhas; aqui vira bytes na página de código PC850 (acentos do português),
+ * com corte de papel no final. Sai só o papel necessário, sem passar pelo driver gráfico do Windows.
+ */
+const CP850: Record<string, number> = {
+  Ç: 0x80, ü: 0x81, é: 0x82, â: 0x83, ä: 0x84, à: 0x85, å: 0x86, ç: 0x87, ê: 0x88, ë: 0x89, è: 0x8a, ï: 0x8b, î: 0x8c, ì: 0x8d, Ä: 0x8e, Å: 0x8f,
+  É: 0x90, æ: 0x91, Æ: 0x92, ô: 0x93, ö: 0x94, ò: 0x95, û: 0x96, ù: 0x97, ÿ: 0x98, Ö: 0x99, Ü: 0x9a, ø: 0x9b, '£': 0x9c, Ø: 0x9d, '×': 0x9e,
+  á: 0xa0, í: 0xa1, ó: 0xa2, ú: 0xa3, ñ: 0xa4, Ñ: 0xa5, ª: 0xa6, º: 0xa7, '¿': 0xa8, '®': 0xa9, '½': 0xab, '¼': 0xac, '¡': 0xad, '«': 0xae, '»': 0xaf,
+  Á: 0xb5, Â: 0xb6, À: 0xb7, '©': 0xb8, ã: 0xc6, Ã: 0xc7, Ê: 0xd2, Ë: 0xd3, È: 0xd4, Í: 0xd6, Î: 0xd7, Ï: 0xd8, Ó: 0xe0, ß: 0xe1, Ô: 0xe2, Ò: 0xe3,
+  õ: 0xe4, Õ: 0xe5, 'µ': 0xe6, Ú: 0xe9, Û: 0xea, Ù: 0xeb, ý: 0xec, Ý: 0xed, '°': 0xf8, '·': 0xfa, '−': 0x2d, '–': 0x2d, '—': 0x2d, '\u00a0': 0x20,
+}
+
+export function paraCp850(texto: string): number[] {
+  const out: number[] = []
+  for (const ch of texto) {
+    const c = ch.codePointAt(0) ?? 63
+    if (c >= 0x20 && c < 0x7f) out.push(c)
+    else if (ch === '\n') out.push(0x0a)
+    else out.push(CP850[ch] ?? 0x3f)
+  }
+  return out
+}
+
+/** Bytes prontos para a impressora: inicializa, escolhe PC850, imprime as linhas, avança e corta. */
+export function montarEscPos(linhas: string[]): Uint8Array {
+  const b: number[] = [0x1b, 0x40, 0x1b, 0x74, 0x02]
+  for (const l of linhas) b.push(...paraCp850(l.replace(/[\r\n]+/g, ' ')), 0x0a)
+  b.push(0x1d, 0x56, 0x42, 0x03) // avança um pouco e corta (impressoras sem guilhotina ignoram)
+  return Uint8Array.from(b)
+}

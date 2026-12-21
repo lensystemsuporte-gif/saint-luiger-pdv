@@ -175,6 +175,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'fechamentos:relatorio': (token, tipo, ref) => fechamentos.relatorio(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'impressao:impressoras': (token) => fechamentos.impressoras(texto(token, 'token')),
     'impressao:definir': (token, nome) => fechamentos.definir(texto(token, 'token'), nome === null ? null : texto(nome, 'nome')),
+    'impressao:modo': (token, m) => fechamentos.definirModo(texto(token, 'token'), String(m)),
     'impressao:produtos': (token, sim) => fechamentos.definirProdutos(texto(token, 'token'), sim === true),
     'impressao:bobina': (token, mm) => fechamentos.definirBobina(texto(token, 'token'), Number(mm)),
     'impressao:fechamento': (token, tipo, ref) => fechamentos.imprimirFechamento(texto(token, 'token'), tipo, texto(ref, 'referencia')),

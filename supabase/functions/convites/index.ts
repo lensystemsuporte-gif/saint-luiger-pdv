@@ -44,21 +44,28 @@ Deno.serve(async (req) => {
   if (corpo.acao === 'aceitar') {
     const codigo = String(corpo.codigo ?? '').replace(/\D/g, ''), senha = String(corpo.senha ?? '')
     if (!EMAIL.test(email) || codigo.length !== 6) return resp({ erro: 'Confira o e-mail e o código de 6 números.' }, 400)
-    if (senha.length < 8) return resp({ erro: 'A senha precisa ter pelo menos 8 letras ou números.' }, 400)
+    if (senha.length < 8 || senha.length > 72) return resp({ erro: 'A senha precisa ter de 8 a 72 letras ou números.' }, 400)
     const lr = await fetch(`${URL_}/rest/v1/app_convites?email=eq.${encodeURIComponent(email)}&usado_em=is.null&expira_em=gt.${encodeURIComponent(new Date().toISOString())}&order=criado_em.desc&limit=1`, { headers: h })
     const c = (await lr.json())?.[0]
     if (!c) return resp({ erro: 'Não achei um convite válido para este e-mail. Peça um novo ao dono.' }, 400)
     if (c.tentativas >= 5) return resp({ erro: 'Código errado muitas vezes. Peça um convite novo.' }, 400)
+    // Conta a tentativa ANTES de conferir, de forma atômica (só grava se ninguém gravou no meio).
+    // Assim, mandar vários pedidos ao mesmo tempo não dá mais de 5 chances de acertar o código.
+    const tr = await fetch(`${URL_}/rest/v1/app_convites?id=eq.${c.id}&tentativas=eq.${c.tentativas}&usado_em=is.null`, { method: 'PATCH', headers: { ...h, Prefer: 'return=representation' }, body: JSON.stringify({ tentativas: c.tentativas + 1 }) })
+    if (!tr.ok || !(await tr.json())?.length) return resp({ erro: 'Muitas tentativas ao mesmo tempo. Espere um pouco e tente de novo.' }, 429)
     if ((await sha256(c.id + ':' + codigo)) !== c.codigo_hash) {
-      await fetch(`${URL_}/rest/v1/app_convites?id=eq.${c.id}`, { method: 'PATCH', headers: h, body: JSON.stringify({ tentativas: c.tentativas + 1 }) })
-      return resp({ erro: `Código errado. Restam ${4 - c.tentativas} tentativa(s).` }, 400)
+      return resp({ erro: c.tentativas + 1 >= 5 ? 'Código errado muitas vezes. Peça um convite novo.' : `Código errado. Restam ${4 - c.tentativas} tentativa(s).` }, 400)
     }
-    const cr = await fetch(URL_ + '/auth/v1/admin/users', { method: 'POST', headers: h, body: JSON.stringify({ email, password: senha, email_confirm: true, app_metadata: { papel: 'admin' }, user_metadata: { nome: c.nome } }) })
+    // Marca como usado antes de criar a conta (o mesmo código não serve duas vezes).
+    const ur = await fetch(`${URL_}/rest/v1/app_convites?id=eq.${c.id}&usado_em=is.null`, { method: 'PATCH', headers: { ...h, Prefer: 'return=representation' }, body: JSON.stringify({ usado_em: new Date().toISOString() }) })
+    if (!ur.ok || !(await ur.json())?.length) return resp({ erro: 'Este convite já foi usado.' }, 400)
+    const cr = await fetch(URL_ + '/auth/v1/admin/users', { method: 'POST', headers: h, body: JSON.stringify({ email: c.email, password: senha, email_confirm: true, app_metadata: { papel: 'admin' }, user_metadata: { nome: c.nome } }) })
     if (!cr.ok) {
       const t = await cr.text()
-      return resp({ erro: /already|registered|exists/i.test(t) ? 'Este e-mail já tem acesso. Use "Entrar".' : 'Não consegui criar o acesso.' }, 400)
+      const jaExiste = /already|registered|exists/i.test(t)
+      if (!jaExiste) await fetch(`${URL_}/rest/v1/app_convites?id=eq.${c.id}`, { method: 'PATCH', headers: h, body: JSON.stringify({ usado_em: null }) })
+      return resp({ erro: jaExiste ? 'Este e-mail já tem acesso. Use "Entrar".' : 'Não consegui criar o acesso.' }, 400)
     }
-    await fetch(`${URL_}/rest/v1/app_convites?id=eq.${c.id}`, { method: 'PATCH', headers: h, body: JSON.stringify({ usado_em: new Date().toISOString() }) })
     return resp({ ok: true })
   }
   return resp({ erro: 'Ação inválida.' }, 400)

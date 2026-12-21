@@ -32,6 +32,7 @@ export const PERMISSOES: readonly Permissao[] = [
   ['Gestão', 'promocoes.gerenciar', 'Gerenciar promoções', true],
   ['Gestão', 'todas_lojas', 'Ver dados de todas as lojas'],
   ['Gestão', 'chat.usar', 'Usar o chat entre lojas'],
+  ['Gestão', 'ia.usar', 'Usar o assistente de IA'],
   ['Administração', 'funcionarios.gerenciar', 'Gerenciar funcionários'],
   ['Administração', 'permissoes.gerenciar', 'Editar permissões'],
   ['Administração', 'lojas.gerenciar', 'Gerenciar lojas e metas'],

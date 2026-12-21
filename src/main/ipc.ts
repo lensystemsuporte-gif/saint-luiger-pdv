@@ -14,6 +14,7 @@ import { criarGestao } from './servicos/gestao'
 import { criarClientes } from './servicos/clientes'
 import { criarPromocoes } from './servicos/promocoes'
 import { criarChat } from './servicos/chat'
+import { criarIA } from './servicos/ia'
 import { criarZerar } from './servicos/zerar'
 import { criarBalcao } from './servicos/balcao'
 import { criarContasPagar } from './servicos/contas-pagar'
@@ -82,6 +83,7 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     setTimeout(tick, 25_000).unref?.()
     setInterval(tick, 20_000).unref?.()
   }
+  const ia = criarIA(db, auth, nuvem.acessoAtual, opcoes.nuvem ?? semNuvem, { salvarLancamento: gestao.salvar, salvarProduto: produtos.salvar as never })
   const caixa = criarCaixa(db, auth, agora)
   const estoque = criarEstoque(db, auth, agora)
   const funcionarios = criarFuncionarios(db, auth, agora)
@@ -132,6 +134,8 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'sistema:zerar': (token, c) => zerarSis.zerar(texto(token, 'token'), texto(c, 'confirmacao')),
     'chat:listar': (token) => chat.listar(texto(token, 'token')),
     'chat:enviar': (token, t) => chat.enviar(texto(token, 'token'), texto(t, 'texto')),
+    'ia:perguntar': (token, m) => ia.perguntar(texto(token, 'token'), m),
+    'ia:executar': (token, id) => ia.executar(texto(token, 'token'), texto(id, 'id')),
     'contas:listar': (token) => contas.listar(texto(token, 'token')),
     'contas:salvar': (token, d) => contas.salvar(texto(token, 'token'), d),
     'contas:pagar': (token, id) => contas.pagar(texto(token, 'token'), texto(id, 'id')),

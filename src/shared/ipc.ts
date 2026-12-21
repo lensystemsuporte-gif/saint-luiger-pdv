@@ -211,6 +211,9 @@ export interface ProblemaEnvio { entidade: string; entidadeId: string; erro: str
 export interface ResultadoEnvio { enviados: number; pendentes: number; comProblema: number; erro: string }
 export type ResultadoNuvem = { ok: true } | { ok: false; mensagem: string }
 
+export interface MensagemIA { role: 'user' | 'assistant'; content: string }
+export interface AcaoIA { id: string; tipo: 'lancamento' | 'preco' | 'custo'; resumo: string; aviso?: string }
+export type RespostaIA = { ok: true; resposta: string; acoes: AcaoIA[] } | { ok: false; mensagem: string }
 export type ResultadoSalvar = { ok: true; id: string } | { ok: false; erros: Record<string, string> }
 
 export interface CaixaSessao {
@@ -459,6 +462,8 @@ export interface Canais {
   'sistema:zerar': { args: [token: string, confirmacao: string]; ret: Promise<{ apagados: number }> }
   'chat:listar': { args: [token: string]; ret: ChatMensagem[] }
   'chat:enviar': { args: [token: string, texto: string]; ret: void }
+  'ia:perguntar': { args: [token: string, mensagens: MensagemIA[]]; ret: Promise<RespostaIA> }
+  'ia:executar': { args: [token: string, id: string]; ret: ResultadoSalvar }
   'contas:listar': { args: [token: string]; ret: ContaPagarLinha[] }
   'contas:salvar': { args: [token: string, dados: ContaPagarDados]; ret: ResultadoSalvar }
   'contas:pagar': { args: [token: string, id: string]; ret: void }
@@ -545,6 +550,8 @@ export const CANAIS: readonly Canal[] = [
   'sistema:zerar',
   'chat:listar',
   'chat:enviar',
+  'ia:perguntar',
+  'ia:executar',
   'contas:listar',
   'contas:salvar',
   'contas:pagar',

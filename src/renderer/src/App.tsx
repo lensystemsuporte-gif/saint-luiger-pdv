@@ -6,6 +6,7 @@ import { Inicio } from './telas/Inicio'
 import { Estoque } from './telas/Estoque'
 import { Promocoes } from './telas/Promocoes'
 import { Chat } from './telas/Chat'
+import { Assistente } from './telas/Assistente'
 import { ContasPagar } from './telas/ContasPagar'
 import { Clientes } from './telas/Clientes'
 import { Auditoria } from './telas/Auditoria'
@@ -64,6 +65,7 @@ export function App() {
     tela === 'estoque' && sessao.permissoes.includes('estoque.ver') ? <Estoque sessao={sessao} />
     : tela === 'clientes' && sessao.permissoes.includes('clientes.ver') ? <Clientes sessao={sessao} />
     : tela === 'chat' && sessao.permissoes.includes('chat.usar') ? <Chat sessao={sessao} />
+    : tela === 'ia' && sessao.permissoes.includes('ia.usar') ? <Assistente sessao={sessao} />
     : tela === 'contas' && sessao.permissoes.includes('financeiro.lancar') ? <ContasPagar sessao={sessao} />
     : tela === 'promocoes' && sessao.permissoes.includes('promocoes.gerenciar') ? <Promocoes sessao={sessao} />
     : tela === 'alertas' && sessao.permissoes.includes('auditoria.ver') ? <Auditoria sessao={sessao} somenteAlertas />

@@ -1,5 +1,5 @@
 // Guarda só a "casca" do app para abrir rápido; os dados vêm sempre da internet.
-const V = 'sl-painel-12'
+const V = 'sl-painel-14'
 const CASCA = ['./', 'index.html', 'app.js', 'estilo.css', 'manifest.webmanifest', 'icones/logo.png', 'icones/i192.png', 'icones/lencode.png', 'fonts/fredoka-latin-500-normal.woff2', 'fonts/fredoka-latin-700-normal.woff2', 'fonts/nunito-latin-600-normal.woff2', 'fonts/nunito-latin-800-normal.woff2', 'fonts/pacifico-latin-400-normal.woff2', 'img/donos.webp', 'img/bola1.webp', 'img/bola2.webp', 'img/bola3.webp', 'fonts/inter-latin-500-normal.woff2', 'fonts/inter-latin-700-normal.woff2', 'fonts/inter-latin-800-normal.woff2']
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(CASCA))); self.skipWaiting() })
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k))))); self.clients.claim() })

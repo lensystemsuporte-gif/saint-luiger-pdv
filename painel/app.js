@@ -2,7 +2,7 @@
 // Usa apenas a URL e a chave PÚBLICA. Nunca coloque aqui a service_role nem senha do banco.
 const URL_BASE = 'https://edmtrzyjveslhaqbwsor.supabase.co'
 const CHAVE = 'sb_publishable_fQpXxdDzWyQXpsbuP3elnA_VAcQf9zv'
-const ICO = {'menu': '<path d="M4 6h16M4 12h16M4 18h16"/>', 'live': '<path d="M3 12h4l3-8 4 16 3-8h4"/>', 'store': '<path d="M3 9 5 3h14l2 6M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 'alert': '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'ok': '<path d="M20 6 9 17l-5-5"/>', 'ticket': '<path d="M3 7v3a2 2 0 0 1 0 4v3h18v-3a2 2 0 0 1 0-4V7z"/>', 'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
+const ICO = {'ia': '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', 'send': '<path d="M4 12l16-8-6 16-2.5-6.5z"/>','menu': '<path d="M4 6h16M4 12h16M4 18h16"/>', 'live': '<path d="M3 12h4l3-8 4 16 3-8h4"/>', 'store': '<path d="M3 9 5 3h14l2 6M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 'alert': '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'ok': '<path d="M20 6 9 17l-5-5"/>', 'ticket': '<path d="M3 7v3a2 2 0 0 1 0 4v3h18v-3a2 2 0 0 1 0-4V7z"/>', 'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
 const ic = (n) => `<svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`
 const VAPID_PUBLICA = 'BJI_lup0eG9mQcuQym7rsi2MQkI_zSjINpV22x9Sp1JmWjrQVFgbDZBxaI-o6gzKfN2BWjB20YPBNMMukyN9X1Y' // chave pública (a privada fica só no Supabase)
 const $ = (s) => document.querySelector(s)
@@ -12,7 +12,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const CATALOGO = ['2l-chocolate','2l-chocolate-creme','2l-coco','2l-creme','2l-creme-crocante','2l-flocos','2l-limao','2l-morango-creme','2l-morango-flocos','2l-passas-ao-rum','2l-trio-saboroso','2l-trio-tropical','2l-tripolitano','acai-10l','acai-1kg','acai-1kg-banana','acai-2l','acai-2l-banana','acai-ener-gy-banana','acai-ener-gy-guarana','acai-x-tream','alegria-frutas-vermelhas','alegria-limao','alegria-maracuja','alegria-uva','barlatte','caixa-5l','cheesecake-maracuja','cheesecake-morango','cheesecake-romeu-e-julieta','chocolate-trufado','chocomania','cocomania','crocante','diversao-chocolate','diversao-condensado','diversao-morango','fera-chocobaunilha','fera-flocos','fera-morango-baunilha','flocos-no-palito','frutandale-acai','frutandale-banana','frutandale-morango','gigaton-avela','gigaton-branco','gigaton-classico','gigaton-limao','gingelino-abacaxi','gingelino-framboesa','gingelino-limao','gingelino-maracuja','gingelino-uva','le-cone-chocolate','le-cone-crocante','le-cone-morango','lebadinha','leite-trufado','macoquinho','manjar-coco-frutas-vermelhas','milhomania','morango-trufado','morchoc','no-palito-manga','no-palito-morango','paleta-brigadeiro','pote-azul-chocolate','pote-azul-creme','pote-azul-creme-crocante','pote-azul-flocos','pote-azul-milho-verde','pote-azul-passas-ao-rum','pote-azul-trio-saboroso','pote-azul-trio-tropical','pote-azul-tripolitano','sherbet-limao','sundae-chocolate','sundae-chocolate-e-avela','sundae-creme-chocolate','sundae-creme-morango','sundae-dupla-abacaxi','sundae-iogurte-grego','sundae-morango','sundae-papaia-cassis','super-copao-trio-saboroso','super-copao-tripolitano','super-sundao-chocolate','super-sundao-dupla','super-sundao-morango','team-player-chocolate','team-player-creme','team-player-flocos','team-player-morango','trio-saboroso-no-palito','tripolitano-no-palito','unipicole'].sort((a, b) => b.length - a.length)
 const slug = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-(c|com|de|da|do|e)(?=-)/g, '').replace(/^-|-$/g, '')
 function foto(nome) {
-  const p = E.dados?.prods.find((x) => x.nome === nome); if (p?.foto) return p.foto
+  const p = E.dados?.prods.find((x) => x.nome === nome); if (typeof p?.foto === 'string' && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.foto)) return p.foto
   const s = slug(nome), k = CATALOGO.includes(s) ? s : CATALOGO.find((c) => c.length >= 8 && s.includes(c))
   return k ? `catalogo/${k}.webp` : ''
 }
@@ -25,7 +25,7 @@ const PADRAO = {
 }
 let cfg = { on: { ...PADRAO.on, ...(ls.get('cfg', {}).on || {}) }, lim: { ...PADRAO.lim, ...(ls.get('cfg', {}).lim || {}) } }
 const SPLASH_ATE = Date.now() + 3000
-const E = { aba: 'inicio', filtro: 'tudo', periodo: 'hoje', loja: 'todas', dados: null, carregando: false, erro: '' }
+const E = { ia: { msgs: [] }, aba: 'inicio', filtro: 'tudo', periodo: 'hoje', loja: 'todas', dados: null, carregando: false, erro: '' }
 
 // ---------- acesso ----------
 let sess = ls.get('sess', null)
@@ -152,23 +152,23 @@ function alertas() {
   for (const c of d.caixas) {
     if (!noLoja(c)) continue
     if (on.caixa_diferenca && c.fechada_em && Math.abs(c.diferenca_centavos || 0) >= L.diferenca * 100 && rec(c.fechada_em))
-      out.push({ t: c.fechada_em, g: 'g', ti: 'Caixa fechou com diferença', tx: `${nomeL(c.loja_id)} · ${nomeU(c.operador_id)}: ${R(c.diferenca_centavos)}` })
+      out.push({ t: c.fechada_em, g: 'g', ti: 'Caixa fechou com diferença', tx: `${esc(nomeL(c.loja_id))} · ${esc(nomeU(c.operador_id))}: ${R(c.diferenca_centavos)}` })
     const h = new Date(c.aberta_em).getHours()
     if (on.fora_horario && (h < L.horaIni || h >= L.horaFim) && rec(c.aberta_em))
-      out.push({ t: c.aberta_em, g: '', ti: 'Caixa aberto fora do horário', tx: `${nomeL(c.loja_id)} · ${nomeU(c.operador_id)} às ${hhmm(c.aberta_em).slice(-5)}` })
+      out.push({ t: c.aberta_em, g: '', ti: 'Caixa aberto fora do horário', tx: `${esc(nomeL(c.loja_id))} · ${esc(nomeU(c.operador_id))} às ${hhmm(c.aberta_em).slice(-5)}` })
   }
   for (const m of d.movs) {
     if (!noLoja(m) || !rec(m.criado_em)) continue
-    if (on.sangria_alta && m.tipo === 'sangria' && m.valor_centavos >= L.sangria * 100) out.push({ t: m.criado_em, g: '', ti: 'Sangria alta', tx: `${nomeL(m.loja_id)} · ${nomeU(m.usuario_id)}: ${R(m.valor_centavos)} (${esc(m.motivo)})` })
-    if (on.despesa_alta && m.tipo === 'despesa' && m.valor_centavos >= L.despesa * 100) out.push({ t: m.criado_em, g: '', ti: 'Despesa alta no caixa', tx: `${nomeL(m.loja_id)} · ${nomeU(m.usuario_id)}: ${R(m.valor_centavos)} (${esc(m.motivo)})` })
+    if (on.sangria_alta && m.tipo === 'sangria' && m.valor_centavos >= L.sangria * 100) out.push({ t: m.criado_em, g: '', ti: 'Sangria alta', tx: `${esc(nomeL(m.loja_id))} · ${esc(nomeU(m.usuario_id))}: ${R(m.valor_centavos)} (${esc(m.motivo)})` })
+    if (on.despesa_alta && m.tipo === 'despesa' && m.valor_centavos >= L.despesa * 100) out.push({ t: m.criado_em, g: '', ti: 'Despesa alta no caixa', tx: `${esc(nomeL(m.loja_id))} · ${esc(nomeU(m.usuario_id))}: ${R(m.valor_centavos)} (${esc(m.motivo)})` })
   }
   for (const v of d.vendas) {
     if (!noLoja(v) || !rec(v.criada_em)) continue
-    if (on.venda_cancelada && v.status === 'cancelada') out.push({ t: v.criada_em, g: 'g', ti: 'Venda cancelada', tx: `${nomeL(v.loja_id)} · venda ${v.numero} de ${R(v.total_centavos)}${v.motivo_cancelamento ? ' — ' + esc(v.motivo_cancelamento) : ''}` })
-    if (on.desconto_alto && v.status === 'concluida' && v.desconto_centavos >= L.desconto * 100) out.push({ t: v.criada_em, g: '', ti: 'Desconto alto', tx: `${nomeL(v.loja_id)} · ${nomeU(v.operador_id)}: ${R(v.desconto_centavos)} na venda ${v.numero}` })
+    if (on.venda_cancelada && v.status === 'cancelada') out.push({ t: v.criada_em, g: 'g', ti: 'Venda cancelada', tx: `${esc(nomeL(v.loja_id))} · venda ${v.numero} de ${R(v.total_centavos)}${v.motivo_cancelamento ? ' — ' + esc(v.motivo_cancelamento) : ''}` })
+    if (on.desconto_alto && v.status === 'concluida' && v.desconto_centavos >= L.desconto * 100) out.push({ t: v.criada_em, g: '', ti: 'Desconto alto', tx: `${esc(nomeL(v.loja_id))} · ${esc(nomeU(v.operador_id))}: ${R(v.desconto_centavos)} na venda ${v.numero}` })
   }
-  if (on.pin) for (const a of d.audit) if (noLoja(a) && rec(a.data)) out.push({ t: a.data, g: a.acao === 'LOGIN_BLOQUEADO' ? 'g' : '', ti: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', tx: `${nomeL(a.loja_id)} · ${nomeU(a.usuario_id)}` })
-  if (on.perda) for (const p of d.perdas) if (noLoja(p) && rec(p.criado_em)) out.push({ t: p.criado_em, g: '', ti: 'Perda de estoque registrada', tx: `${nomeL(p.loja_id)} · ${nomeU(p.usuario_id)}: ${Math.abs(p.qtd_milli) / 1000} un. ${esc(p.motivo)}` })
+  if (on.pin) for (const a of d.audit) if (noLoja(a) && rec(a.data)) out.push({ t: a.data, g: a.acao === 'LOGIN_BLOQUEADO' ? 'g' : '', ti: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', tx: `${esc(nomeL(a.loja_id))} · ${esc(nomeU(a.usuario_id))}` })
+  if (on.perda) for (const p of d.perdas) if (noLoja(p) && rec(p.criado_em)) out.push({ t: p.criado_em, g: '', ti: 'Perda de estoque registrada', tx: `${esc(nomeL(p.loja_id))} · ${esc(nomeU(p.usuario_id))}: ${Math.abs(p.qtd_milli) / 1000} un. ${esc(p.motivo)}` })
   if (on.estoque) {
     const nome = new Map(d.prods.filter((p) => p.ativo).map((p) => [p.id, p.nome])), minimo = new Map(d.pLoja.map((x) => [x.loja_id + '|' + x.produto_id, x.estoque_minimo_milli]))
     const un = (m) => { const q = m / 1000; return Number.isInteger(q) ? q : q.toFixed(2) }
@@ -183,9 +183,9 @@ function alertas() {
   for (const l of d.lojas) {
     if (E.loja !== 'todas' && l.id !== E.loja) continue
     const tot = d.vendas.filter((v) => v.loja_id === l.id && v.status === 'concluida' && new Date(v.criada_em).getTime() >= mes).reduce((a, v) => a + v.total_centavos, 0)
-    if (on.meta && l.meta_mensal_centavos > 0 && tot >= l.meta_mensal_centavos) out.push({ t: new Date().toISOString(), g: 'o', ti: 'Meta do mês batida!', tx: `${l.nome}: ${R(tot)} de ${R(l.meta_mensal_centavos)}` })
+    if (on.meta && l.meta_mensal_centavos > 0 && tot >= l.meta_mensal_centavos) out.push({ t: new Date().toISOString(), g: 'o', ti: 'Meta do mês batida!', tx: `${esc(l.nome)}: ${R(tot)} de ${R(l.meta_mensal_centavos)}` })
     const ult = Math.max(0, ...d.vendas.filter((v) => v.loja_id === l.id).map((v) => new Date(v.atualizado_em).getTime()), ...d.caixas.filter((c) => c.loja_id === l.id).map((c) => new Date(c.atualizado_em).getTime()))
-    if (on.sem_comunicar && l.ativa && (Date.now() - ult) / 36e5 > L.horasSemDados) out.push({ t: new Date().toISOString(), g: 'g', ti: 'Loja sem enviar dados', tx: `${l.nome}: ${ult ? 'último dado em ' + hhmm(ult) : 'nunca enviou dados'}` })
+    if (on.sem_comunicar && l.ativa && (Date.now() - ult) / 36e5 > L.horasSemDados) out.push({ t: new Date().toISOString(), g: 'g', ti: 'Loja sem enviar dados', tx: `${esc(l.nome)}: ${ult ? 'último dado em ' + hhmm(ult) : 'nunca enviou dados'}` })
   }
   return out.sort((a, b) => new Date(b.t) - new Date(a.t))
 }
@@ -340,10 +340,83 @@ function sheetDespesa(id) {
   <button class="btn ent" id="salvaD">Lançar despesa</button><p class="peq" style="text-align:center;margin-top:8px">Aparece também no Fluxo de caixa do computador da loja.</p></div>`
 }
 
+
+// ---------- Assistente (IA) ----------
+const SUGESTOES = ['Quanto vendemos hoje?', 'Quais os 5 sabores que mais venderam este mês?', 'Quais produtos estão com estoque baixo?', 'Qual produto tem a menor margem?', 'Tem validade vencendo?', 'Me dá uma ideia de promoção para esta semana']
+function mdLeve(t) {
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n').map((l) => /^\s*[-•]\s+/.test(l) ? `<span class="li">• ${l.replace(/^\s*[-•]\s+/, '')}</span>` : l).join('<br>').replace(/<\/span><br>/g, '</span>')
+}
+function viewIA() {
+  const st = E.ia
+  const msgs = st.msgs.map((m, k) => m.role === 'user' ? `<div class="bl eu">${esc(m.content)}</div>`
+    : `<div class="bl ela">${mdLeve(m.content)}${(m.acoes || []).map((a) => `<div class="acao ${a.estado || ''}"><div class="ar">${ic('ia')}<span>${esc(a.resumo)}</span></div>${a.estado === 'feito' ? '<div class="aok">✓ Feito</div>' : a.estado === 'descartado' ? '<div class="aok cz">Descartado</div>' : a.estado === 'fazendo' ? '<div class="aok cz">Salvando…</div>' : `${a.erro ? `<div class="erro">${esc(a.erro)}</div>` : ''}<div class="ab"><button class="btn s" data-iadesc="${k}:${esc(a.id)}">Descartar</button><button class="btn ent" data-iaok="${k}:${esc(a.id)}">Confirmar</button></div>`}</div>`).join('')}</div>`).join('')
+  const vazio = !st.msgs.length ? `<div class="iaw"><div class="iab">${ic('ia')}</div><h3>Pergunte qualquer coisa da sorveteria</h3><p class="peq">Vendas, sabores, estoque, validade, margem, despesas, ideias de promoção… Para mudar algo, ela mostra antes e você confirma.</p><div class="sug">${SUGESTOES.map((x) => `<button class="chip" data-sug="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>` : ''
+  return `<div class="iach">${vazio}${msgs}${st.ocupado ? '<div class="bl ela dig"><i></i><i></i><i></i></div>' : ''}${st.erro ? `<div class="erro">${esc(st.erro)}</div>` : ''}</div>
+  <div class="iain"><textarea id="iaq" rows="1" maxlength="1500" placeholder="Escreva sua pergunta…">${esc(st.rascunho || '')}</textarea><button id="iaenv" class="iasend" aria-label="Enviar" ${st.ocupado ? 'disabled' : ''}>${ic('send')}</button></div>
+  ${st.msgs.length ? '<button class="lk" id="ialimpa" style="display:block;margin:6px auto 0">Nova conversa</button>' : ''}`
+}
+async function perguntarIA(texto) {
+  const st = E.ia
+  texto = String(texto || '').trim().slice(0, 1500)
+  if (!texto || st.ocupado) return
+  st.msgs.push({ role: 'user', content: texto }); st.rascunho = ''; st.ocupado = true; st.erro = ''; desenhar(); rolarIA()
+  const corpo = { mensagens: st.msgs.map((m) => ({ role: m.role, content: m.content })), quem: meuNome() }
+  const f = () => fetch(`${URL_BASE}/functions/v1/ia`, { method: 'POST', headers: { apikey: CHAVE, Authorization: `Bearer ${sess.access}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+  try {
+    let r = await f()
+    if (r.status === 401) { await renovar(); r = await f() }
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(j.erro || (r.status === 404 ? 'A IA ainda não foi ligada na nuvem. Fale com a LenCode.' : 'A IA não respondeu. Tente de novo.'))
+    st.msgs.push({ role: 'assistant', content: String(j.resposta || ''), acoes: Array.isArray(j.acoes) ? j.acoes : [] })
+  } catch (e) { st.erro = e.message === 'Failed to fetch' ? 'Sem internet agora. Tente de novo.' : e.message; st.msgs.pop(); st.rascunho = texto }
+  st.ocupado = false; desenhar(); rolarIA()
+}
+const rolarIA = () => setTimeout(() => scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 30)
+async function executarAcaoIA(a) {
+  const d = E.dados, t = new Date().toISOString(), quem = meuNome()
+  if (a.tipo === 'lancamento') {
+    if (!d.lojas.some((l) => l.id === a.loja_id)) throw new Error('Loja não encontrada.')
+    const adm = d.usuarios.find((u) => u.perfil_id === 'admin' && u.ativo) || d.usuarios.find((u) => u.perfil_id === 'admin')
+    if (!adm) throw new Error('Cadastre o administrador no programa da loja primeiro.')
+    const v = Math.round(Number(a.valor_centavos))
+    if (!(v > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(a.data)) throw new Error('Dados inválidos.')
+    const l = { id: crypto.randomUUID(), loja_id: a.loja_id, tipo: a.lancamento_tipo === 'receita' ? 'receita' : 'despesa', categoria: String(a.categoria || 'Outros').slice(0, 40), descricao: `${a.descricao || a.categoria} · pela IA${quem ? ` (${quem})` : ''}`.slice(0, 120), valor_centavos: v, data: a.data, usuario_id: adm.id, criado_em: t, atualizado_em: t, versao: 1 }
+    await alterar('lancamentos', l, 'POST')
+    if (l.tipo === 'despesa') d.lancs.unshift(l)
+    return
+  }
+  const p = d.prods.find((x) => x.id === a.produto_id)
+  if (!p) throw new Error('Produto não encontrado. Atualize o app.')
+  const campo = a.tipo === 'preco' ? 'preco_centavos' : 'custo_centavos'
+  const v = Math.round(Number(a[campo]))
+  if (!(v >= 0) || (a.tipo === 'preco' && !(v > 0))) throw new Error('Valor inválido.')
+  const nv = (p.versao || 1) + 1
+  await alterar(`produtos?id=eq.${p.id}`, { [campo]: v, versao: nv, atualizado_em: t })
+  p[campo] = v; p.versao = nv
+}
+function ligarIA(app) {
+  const q = $('#iaq')
+  if (!q) return
+  const env = () => perguntarIA(q.value)
+  q.oninput = () => { E.ia.rascunho = q.value; q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 120) + 'px' }
+  q.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); env() } }
+  $('#iaenv').onclick = env
+  const lp = $('#ialimpa'); if (lp) lp.onclick = () => { E.ia = { msgs: [] }; desenhar() }
+  app.querySelectorAll('[data-sug]').forEach((b) => (b.onclick = () => perguntarIA(b.dataset.sug)))
+  const achar = (v) => { const [k, id] = v.split(':'); return E.ia.msgs[Number(k)]?.acoes?.find((a) => a.id === id) }
+  app.querySelectorAll('[data-iadesc]').forEach((b) => (b.onclick = () => { const a = achar(b.dataset.iadesc); if (a) { a.estado = 'descartado'; desenhar() } }))
+  app.querySelectorAll('[data-iaok]').forEach((b) => (b.onclick = async () => {
+    const a = achar(b.dataset.iaok); if (!a || a.estado) return
+    a.estado = 'fazendo'; a.erro = ''; desenhar()
+    try { await executarAcaoIA(a); a.estado = 'feito' } catch (e) { a.estado = ''; a.erro = e.message }
+    desenhar()
+  }))
+}
+
 // ---------- Mais ----------
 function viewMais() {
   const it = (k, i, t, s2) => `<button class="mai" data-a="${k}"><span class="ki az">${ic(i)}</span><div class="tx"><b>${t}</b><span>${s2}</span></div><span class="chev">›</span></button>`
-  return `<div class="cart" style="padding:4px 12px">${it('equipe', 'users', 'Equipe', 'Vendas por funcionária')}${it('lojas', 'store', 'Lojas', 'Metas e resultado de cada loja')}${it('ajustes', 'cog', 'Ajustes', 'Avisos, seu nome e sair')}</div>
+  return `<div class="cart" style="padding:4px 12px">${it('ia', 'ia', 'Assistente IA', 'Pergunte qualquer coisa da sorveteria')}${it('equipe', 'users', 'Equipe', 'Vendas por funcionária')}${it('lojas', 'store', 'Lojas', 'Metas e resultado de cada loja')}${it('ajustes', 'cog', 'Ajustes', 'Avisos, seu nome e sair')}</div>
   <div class="sec"><h2>Donos do app</h2></div>
   <div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:10px">Conectado como <b>${esc(meuNome() || sess?.email || '')}</b>.</p><button class="btn s" id="conv">Convidar outro dono(a)</button></div>
   <div class="sec"><h2>Suporte técnico</h2></div>
@@ -454,13 +527,13 @@ function desenhar() {
     return
   }
   if (!sess) { app.innerHTML = viewLogin(E.msg || ''); $('#ent').onclick = entrar; $('#se').onkeydown = (e) => e.key === 'Enter' && entrar(); $('#temConv').onclick = () => { E.telaConv = true; E.msg = ''; desenhar() }; return }
-  const tit = { vivo: 'Ao vivo', inicio: 'Início', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes', margem: 'Custos e margem', despesas: 'Despesas', mais: 'Mais' }[E.aba]
+  const tit = { vivo: 'Ao vivo', inicio: 'Início', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes', margem: 'Custos e margem', despesas: 'Despesas', mais: 'Mais', ia: 'Assistente IA' }[E.aba]
   const nAl = E.dados ? alertas().filter((x) => new Date(x.t).getTime() > ls.get('visto', 0)).length : 0
   let corpo = ''
   if (E.erro === 'sessao') { sess = null; ls.set('sess', null); E.msg = 'Sua sessão expirou. Entre de novo.'; return desenhar() }
   if (E.erro) corpo = `<div class="cart"><div class="erro">${esc(E.erro)}</div><button class="btn" id="re">Tentar de novo</button></div>`
   else if (!E.dados) corpo = '<div class="cart vazio">Carregando…</div>'
-  else corpo = ({ equipe: 1, lojas: 1, ajustes: 1 }[E.aba] ? '<button class="lk volta" data-a="mais">‹ Mais</button>' : '') + { vivo: viewVivo, inicio: viewInicio, equipe: viewEquipe, lojas: viewLojas, ajustes: viewAjustes, margem: viewMargem, despesas: viewDespesas, mais: viewMais }[E.aba]()
+  else corpo = ({ equipe: 1, lojas: 1, ajustes: 1 }[E.aba] ? '<button class="lk volta" data-a="mais">‹ Mais</button>' : '') + { vivo: viewVivo, inicio: viewInicio, equipe: viewEquipe, lojas: viewLojas, ajustes: viewAjustes, margem: viewMargem, ia: viewIA, despesas: viewDespesas, mais: viewMais }[E.aba]()
   const lojas = E.dados?.lojas.filter((l) => l.ativa) || []
   let tot = ''
   if (E.dados) { const r = resumo(vendasPeriodo('hoje')); tot = `<div class="tots"><div><small>VENDAS HOJE</small><b>${R(r.total)}</b></div><div><small>PEDIDOS</small><b>${r.n}</b></div><div><small>TICKET</small><b>${R(r.ticket)}</b></div></div>` }
@@ -479,9 +552,10 @@ function desenhar() {
   const sub2 = E.aba === 'inicio' ? `${hoje[0].toUpperCase() + hoje.slice(1)} · ${esc(lojaTxt)}` : E.aba === 'vivo' ? (E.carregando ? 'Atualizando…' : E.dados ? 'Atualizado às ' + E.dados.em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') : E.aba === 'margem' ? '🔒 Só os donos veem esta tela' : E.aba === 'despesas' ? `${new Date().toLocaleDateString('pt-BR', { month: 'long' }).replace(/^./, (c) => c.toUpperCase())} · ${esc(lojaTxt)}` : esc(lojaTxt)
   void sub
   app.innerHTML = `<header class="hd2"><img class="lg" src="icones/logo.png" alt="Saint Luiger"><div class="t"><b>${titulo}</b><small id="rec" role="button">${sub2}</small></div><button class="ib2" data-a="vivo" data-alerta="1" aria-label="Alertas">${ic('bell')}${nAl ? '<i></i>' : ''}</button><button class="ib2" data-a="ajustes" aria-label="Ajustes">${ic('cog')}</button></header>
-  ${lojas.length > 1 && E.aba !== 'ajustes' && E.aba !== 'lojas' ? `<div class="chips"><button class="chip ${E.loja === 'todas' ? 'on' : ''}" data-l="todas">Todas as lojas</button>${lojas.map((l) => `<button class="chip ${E.loja === l.id ? 'on' : ''}" data-l="${l.id}">${esc(l.nome)}</button>`).join('')}</div>` : ''}
+  ${lojas.length > 1 && E.aba !== 'ajustes' && E.aba !== 'lojas' && E.aba !== 'ia' ? `<div class="chips"><button class="chip ${E.loja === 'todas' ? 'on' : ''}" data-l="todas">Todas as lojas</button>${lojas.map((l) => `<button class="chip ${E.loja === l.id ? 'on' : ''}" data-l="${l.id}">${esc(l.nome)}</button>`).join('')}</div>` : ''}
   ${chipsP ? `<div class="seg2">${[['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(([k, n]) => `<button class="${E.periodo === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>` : ''}
   <div class="corpo">${corpo}</div>${E.sheet && E.dados ? `<div class="shw">${{ custo: () => sheetCusto(E.sheet.id), despesa: () => sheetDespesa(E.sheet.id), convite: sheetConvite }[E.sheet.tipo]()}</div>` : ''}
+  ${E.dados && E.aba !== 'ia' && E.aba !== 'despesas' ? `<button class="fabia" data-a="ia" aria-label="Assistente IA">${ic('ia')}<span>Pergunte à IA</span></button>` : ''}
   <nav class="nav"><div>${[['inicio', ic('home'), 'Início'], ['vivo', ic('live'), 'Ao vivo'], ['margem', ic('tag'), 'Margem'], ['despesas', ic('cash'), 'Despesas'], ['mais', ic('menu'), 'Mais']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k || (k === 'mais' && { equipe: 1, lojas: 1, ajustes: 1 }[E.aba]) ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('')}</div></nav>`
   app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; if (b.dataset.alerta) E.filtro = 'alertas'; if (E.aba === 'vivo') { ls.set('vistoAntes', ls.get('visto', 0)); ls.set('visto', Date.now()) } desenhar(); scrollTo(0, 0) }))
   app.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { E.filtro = b.dataset.f; desenhar() }))
@@ -495,6 +569,7 @@ function desenhar() {
   const s = $('#sair'); if (s) s.onclick = () => { sess = null; ls.set('sess', null); E.dados = null; E.msg = ''; desenhar() }
   const n = $('#notif'); if (n) n.onclick = ativarAvisos
   ligarNovos(app)
+  ligarIA(app)
 }
 function abrirSheet(tipo, id) { E.sheet = { tipo, id }; E.shErro = ''; E.convite = null; desenhar() }
 function fecharSheet() { E.sheet = null; E.shErro = ''; E.convite = null; desenhar() }

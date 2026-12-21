@@ -4,10 +4,11 @@ import { Avatar } from './Avatar'
 import { Icone } from './Icones'
 import { Logo } from './Logo'
 
-export type Tela = 'inicio' | 'pdv' | 'clientes' | 'promocoes' | 'alertas' | 'auditoria' | 'vendas' | 'produtos' | 'estoque' | 'funcionarios' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'contas' | 'chat' | 'lojas' | 'nuvem'
+export type Tela = 'inicio' | 'pdv' | 'clientes' | 'promocoes' | 'alertas' | 'auditoria' | 'vendas' | 'produtos' | 'estoque' | 'funcionarios' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'contas' | 'chat' | 'ia' | 'lojas' | 'nuvem'
 
-const MENU: { tela: Tela; rotulo: string; icone: 'inicio' | 'clientes' | 'promocoes' | 'alertas' | 'auditoria' | 'vendas' | 'produtos' | 'estoque' | 'equipe' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'contas' | 'lojas' | 'nuvem'; grupo: string; permissao?: string }[] = [
+const MENU: { tela: Tela; rotulo: string; icone: 'inicio' | 'clientes' | 'promocoes' | 'alertas' | 'auditoria' | 'vendas' | 'produtos' | 'estoque' | 'equipe' | 'backup' | 'fechamentos' | 'relatorios' | 'financeiro' | 'contas' | 'lojas' | 'nuvem' | 'ia'; grupo: string; permissao?: string }[] = [
   { tela: 'inicio', rotulo: 'Painel', icone: 'inicio', grupo: 'Visão geral' },
+  { tela: 'ia', rotulo: 'Assistente IA', icone: 'ia', grupo: 'Visão geral', permissao: 'ia.usar' },
   { tela: 'alertas', rotulo: 'Central de alertas', icone: 'alertas', grupo: 'Visão geral', permissao: 'auditoria.ver' },
   { tela: 'vendas', rotulo: 'Vendas', icone: 'vendas', grupo: 'Operação', permissao: 'vendas.ver' },
   { tela: 'fechamentos', rotulo: 'Caixas', icone: 'fechamentos', grupo: 'Operação', permissao: 'caixa.ver' },

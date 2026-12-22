@@ -31,7 +31,7 @@ function ambiente() {
     if (!e.ok) throw new Error('login')
     return e.sessao.token
   }
-  return { db, est, caixa, adm, picole: mk('Picolé', 'UN', 199), acai: mk('Açaí', 'KG', 5990), usuario }
+  return { db, est, caixa, adm, mk, picole: mk('Picolé', 'UN', 199), acai: mk('Açaí', 'KG', 5990), usuario }
 }
 const saldoDe = (est: ReturnType<typeof criarEstoque>, tk: string, id: string) => est.saldos(tk).find((s) => s.produtoId === id)!
 
@@ -111,5 +111,33 @@ describe('estoque', () => {
     expect(() => est.ajustar(e, { produtoId: picole, contadoMilli: 0, motivo: '' })).toThrow(/permissão/)
     expect(() => est.minimo(e, picole, 1000)).toThrow(/permissão/)
     expect(saldoDe(est, adm, picole).saldoMilli).toBe(1000)
+  })
+})
+
+describe('estoque rápido', () => {
+  it('entrada em lote grava tudo de uma vez, com lote e validade', () => {
+    const a = ambiente()
+    const p1 = a.mk('Pote 2L', 'UN', 2490); const p2 = a.mk('Açaí kg', 'KG', 3990)
+    expect(a.est.entradaLote(a.adm, [{ produtoId: p1, qtdMilli: 12000, lote: 'L1', validade: '2027-06-30' }, { produtoId: p2, qtdMilli: 2500 }], '')).toEqual({ itens: 2 })
+    const s = a.est.saldos(a.adm)
+    expect(s.find((x) => x.produtoId === p1)?.saldoMilli).toBe(12000)
+    expect(s.find((x) => x.produtoId === p2)?.saldoMilli).toBe(2500)
+    expect(a.est.validades(a.adm)).toEqual([])
+  })
+  it('entrada em lote é tudo ou nada', () => {
+    const a = ambiente()
+    const p1 = a.mk('Pote 2L', 'UN', 2490)
+    expect(() => a.est.entradaLote(a.adm, [{ produtoId: p1, qtdMilli: 5000 }, { produtoId: p1, qtdMilli: 1500 }], '')).toThrow(/inteiras/)
+    expect(a.est.saldos(a.adm).find((x) => x.produtoId === p1)?.saldoMilli).toBe(0)
+    expect(() => a.est.entradaLote(a.adm, [], '')).toThrow()
+  })
+  it('contagem em lote corrige só o que tem diferença', () => {
+    const a = ambiente()
+    const p1 = a.mk('Pote 2L', 'UN', 2490); const p2 = a.mk('Pote 1L', 'UN', 1490)
+    a.est.entradaLote(a.adm, [{ produtoId: p1, qtdMilli: 10000 }, { produtoId: p2, qtdMilli: 5000 }], '')
+    expect(a.est.contagemLote(a.adm, [{ produtoId: p1, contadoMilli: 8000 }, { produtoId: p2, contadoMilli: 5000 }])).toEqual({ ajustados: 1 })
+    const s = a.est.saldos(a.adm)
+    expect(s.find((x) => x.produtoId === p1)?.saldoMilli).toBe(8000)
+    expect(s.find((x) => x.produtoId === p2)?.saldoMilli).toBe(5000)
   })
 })

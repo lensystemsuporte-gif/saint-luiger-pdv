@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatarQuantidade, lerQuantidade } from '../../../core/vendas'
 import type { ValidadeLinha, MovimentoEstoque, SaldoEstoque, SessaoInfo, StatusEstoque } from '../../../shared/ipc'
 import { mensagemDe } from '../util'
+import { Contagem, EntradaRapida } from './EstoqueRapido'
 
 const entrada = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 text-base outline-none focus:border-marinho'
 const ROTULO: Record<StatusEstoque, { texto: string; cor: string }> = {
@@ -25,6 +26,7 @@ export function Estoque({ sessao }: { sessao: SessaoInfo }) {
   const [busca, setBusca] = useState('')
   const [soAlertas, setSoAlertas] = useState(false)
   const [acao, setAcao] = useState<Acao | null>(null)
+  const [aba, setAba] = useState<'geral' | 'entrada' | 'contagem'>('geral')
   const campo = useRef<HTMLInputElement>(null)
 
   const [vals, setVals] = useState<ValidadeLinha[]>([])
@@ -38,10 +40,29 @@ export function Estoque({ sessao }: { sessao: SessaoInfo }) {
   }, [itens, busca, soAlertas])
   const alertas = itens.filter((i) => i.status !== 'ok').length
 
+  const abas = (
+    <div className="flex gap-1 rounded-xl bg-papel p-1 ring-1 ring-linha" role="tablist">
+      {([['geral', 'Visão geral'], ...(pode('estoque.movimentar') ? [['entrada', 'Entrada rápida']] : []), ...(pode('estoque.ajustar') ? [['contagem', 'Contagem']] : [])] as [typeof aba, string][]).map(([k, t]) => (
+        <button key={k} type="button" role="tab" aria-selected={aba === k} onClick={() => setAba(k)} className={`h-10 rounded-lg px-4 text-sm font-bold ${aba === k ? 'bg-marinho text-white' : 'text-suave hover:bg-fundo'}`}>{t}</button>
+      ))}
+    </div>
+  )
+  if (aba !== 'geral') return (
+    <div className="mx-auto flex min-h-full w-full max-w-[1320px] flex-col gap-4 px-8 pb-10 pt-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="mr-auto"><h1 className="text-2xl font-bold tracking-tight">{aba === 'entrada' ? 'Entrada rápida de mercadoria' : 'Contagem de estoque'}</h1>
+          <p className="text-sm text-suave">{aba === 'entrada' ? 'Bipe o código, digite a quantidade e aperte Enter. Repita. No fim, confirme tudo de uma vez.' : 'Digite quanto contou de cada produto. O sistema mostra a diferença e corrige tudo ao salvar.'}</p></div>
+        {abas}
+      </div>
+      {aba === 'entrada' ? <EntradaRapida token={token} saldos={itens} aoSalvar={carregar} /> : <Contagem token={token} saldos={itens} aoSalvar={carregar} />}
+    </div>
+  )
+
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1320px] flex-col gap-4 px-8 pb-10 pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold tracking-tight">Estoque</h1>
+        {abas}
         <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto" aria-label="Buscar no estoque" className={`${entrada} max-w-xs`} />
         <button type="button" onClick={() => setSoAlertas((x) => !x)} aria-pressed={soAlertas} className={`h-10 rounded-lg px-4 text-sm font-semibold ring-1 ring-linha ${soAlertas ? 'bg-marinho text-white' : 'bg-papel text-tinta/80 shadow-cartao hover:ring-[#c9cedd]'}`}>Só alertas ({alertas})</button>
       </div>

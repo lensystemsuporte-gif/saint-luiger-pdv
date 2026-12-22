@@ -30,6 +30,16 @@ export function ImportarProdutos({ token, aoFechar }: { token: string; aoFechar:
     setOcupado(true); setErro('')
     try { setR(await window.api.invoke('produtos:importar', token, csv, true)) } catch (e) { setErro(mensagemDe(e)) } finally { setOcupado(false) }
   }
+  /** Colou do Excel (texto com TAB). Sem cabeçalho, usa a ordem do modelo: Nome, Código, Categoria, Unidade, Preço, Custo, Fornecedor. */
+  const colar = async (texto: string) => {
+    setErro(''); setR(null); setArquivo('')
+    let t = texto.replace(/\r/g, '').trim()
+    if (!t) return
+    const primeira = t.split('\n')[0].toLowerCase()
+    if (!/nome/.test(primeira)) t = 'Nome\tCódigo de barras\tCategoria\tUnidade\tPreço\tCusto\tFornecedor\n' + t
+    setCsv(t)
+    try { setR(await window.api.invoke('produtos:importar', token, t, false)) } catch (e) { setErro(mensagemDe(e)) }
+  }
   const baixarModelo = () => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob(['﻿' + MODELO_CSV], { type: 'text/csv;charset=utf-8' }))
@@ -50,6 +60,8 @@ export function ImportarProdutos({ token, aoFechar }: { token: string; aoFechar:
             <button type="button" onClick={baixarModelo} className="h-10 rounded-lg border border-linha px-4 font-semibold">Baixar modelo</button>
             {arquivo && <span className="text-suave">{arquivo}</span>}
           </div>
+          <label className="block"><span className="mb-1 block font-semibold">Ou copie as linhas no Excel (Ctrl+C) e cole aqui (Ctrl+V):</span>
+            <textarea rows={4} aria-label="Colar do Excel" onPaste={(e) => { e.preventDefault(); void colar(e.clipboardData.getData('text')) }} placeholder={'Nome  Código de barras  Categoria  Unidade  Preço  Custo  Fornecedor\n(cole aqui; o cabeçalho é opcional se as colunas estiverem nessa ordem)'} className="w-full rounded-lg border border-linha bg-papel p-3 font-mono text-xs outline-none focus:border-marinho" /></label>
         </div>
       )}
       {erro && <p role="alert" className="mt-3 rounded-lg bg-vermelho/10 px-4 py-2 text-sm font-medium text-vermelho">{erro}</p>}

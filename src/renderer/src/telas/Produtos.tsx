@@ -4,6 +4,7 @@ import { formatarReais, lerReais, margemPercentual } from '../../../core/dinheir
 import type { CategoriaLinha, ProdutoDados, ProdutoLinha, SessaoInfo } from '../../../shared/ipc'
 import { mensagemDe } from '../util'
 import { ImportarProdutos } from './ImportarProdutos'
+import { CadastroRelampago } from './CadastroRelampago'
 
 const entrada = 'h-11 w-full rounded-lg border border-linha bg-papel px-3 text-base outline-none focus:border-marinho disabled:bg-fundo disabled:text-suave'
 const centavosParaTexto = (c: number): string => (c / 100).toFixed(2).replace('.', ',')
@@ -68,6 +69,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
   const [importando, setImportando] = useState(false)
   const [balanca, setBalanca] = useState(false)
   const [aviso, setAviso] = useState('')
+  const [novos, setNovos] = useState<string[]>([])
   const campoBusca = useRef<HTMLInputElement>(null)
 
   const carregar = useCallback(async () => {
@@ -79,7 +81,7 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
     setCategorias(c)
   }, [token])
   useEffect(() => { void carregar() }, [carregar])
-  useEffect(() => { if (!form && !gerenciando && !importando) campoBusca.current?.focus() }, [form, gerenciando])
+  useEffect(() => { if (!form && !gerenciando && !importando && !(podeEditar && podePreco)) campoBusca.current?.focus() }, [form, gerenciando, importando, podeEditar, podePreco])
 
   const visiveis = useMemo(() => {
     const n = busca.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -115,9 +117,12 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
         <h1 className="mr-auto text-2xl font-bold tracking-tight">Produtos</h1>
         {podeEditar && <button type="button" onClick={() => setGerenciando(true)} className="h-10 rounded-lg border border-linha bg-papel px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Categorias</button>}
         {podeEditar && <button type="button" onClick={() => setBalanca(true)} className="h-10 rounded-lg border border-linha bg-papel px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Balança</button>}
-        {podeEditar && <button type="button" onClick={() => setImportando(true)} className="h-10 rounded-lg border border-linha bg-papel px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Importar planilha</button>}
+        {podeEditar && <button type="button" onClick={() => setImportando(true)} className="h-10 rounded-lg border border-linha bg-papel px-4 text-sm font-semibold text-tinta/80 shadow-cartao hover:border-[#c9cedd]">Importar / colar do Excel</button>}
         {podeEditar && <button type="button" onClick={() => abrir()} className="h-10 rounded-lg bg-vermelho px-4 text-sm font-semibold text-white hover:bg-vermelho-esc">+ Novo produto</button>}
       </div>
+
+      {podeEditar && <CadastroRelampago token={token} categorias={categorias} produtos={produtos} verCusto={verCusto} podePreco={podePreco}
+        aoCriar={async (id) => { setNovos((n) => [id, ...n]); await carregar() }} aoAbrirExistente={(p) => abrir(p)} />}
 
       <div className="flex flex-wrap items-center gap-3">
         <input
@@ -143,11 +148,11 @@ export function Produtos({ sessao }: { sessao: SessaoInfo }) {
             <tr><th>Produto</th><th>Categoria</th><th className="text-right">Preço</th>{verCusto && <><th className="text-right">Custo</th><th className="text-right">Margem</th></>}<th>Códigos</th></tr>
           </thead>
           <tbody>
-            {visiveis.map((p) => {
+            {[...visiveis].sort((a, b) => (novos.indexOf(a.id) === -1 ? 1e9 : novos.indexOf(a.id)) - (novos.indexOf(b.id) === -1 ? 1e9 : novos.indexOf(b.id))).map((p) => {
               const m = margemPercentual(p.precoCentavos, p.custoCentavos)
               return (
-                <tr key={p.id} onClick={() => abrir(p)} className={`cursor-pointer ${p.ativo ? '' : 'text-suave'}`}>
-                  <td className="font-semibold">{p.nome}{!p.ativo && <span className="ml-2 rounded bg-fundo px-2 py-0.5 text-xs">inativo</span>}</td>
+                <tr key={p.id} onClick={() => abrir(p)} className={`cursor-pointer ${p.ativo ? '' : 'text-suave'} ${novos.includes(p.id) ? 'bg-ok-cl' : ''}`}>
+                  <td className="font-semibold">{p.nome}{novos.includes(p.id) && <span className="ml-2 rounded-full bg-ok px-2 py-0.5 text-xs font-bold text-white">novo</span>}{!p.ativo && <span className="ml-2 rounded bg-fundo px-2 py-0.5 text-xs">inativo</span>}</td>
                   <td>{p.categoriaNome ?? '—'}</td>
                   <td className="text-right tabular-nums">{formatarReais(p.precoCentavos)}{p.unidade === 'KG' ? '/kg' : ''}</td>
                   {verCusto && <><td className="text-right tabular-nums">{p.custoCentavos ? formatarReais(p.custoCentavos) : '—'}</td>

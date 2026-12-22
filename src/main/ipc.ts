@@ -207,6 +207,8 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'estoque:movimentar': (token, d) => estoque.movimentar(texto(token, 'token'), d),
     'estoque:validades': (token) => estoque.validades(texto(token, 'token')),
     'estoque:ajustar': (token, d) => estoque.ajustar(texto(token, 'token'), d),
+    'estoque:entradaLote': (token, itens, m) => estoque.entradaLote(texto(token, 'token'), itens, String(m ?? '')),
+    'estoque:contagemLote': (token, itens) => estoque.contagemLote(texto(token, 'token'), itens),
     'estoque:minimo': (token, id, min) => estoque.minimo(texto(token, 'token'), texto(id, 'id'), min),
     'estoque:historico': (token, id) => estoque.historico(texto(token, 'token'), texto(id, 'id')),
     'vendas:caixa': (token) => caixa.vendasDoCaixa(texto(token, 'token')),

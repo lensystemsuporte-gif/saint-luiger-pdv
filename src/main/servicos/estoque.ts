@@ -86,6 +86,56 @@ export function criarEstoque(db: Banco, auth: Auth, agora: Relogio) {
     })
   }
 
+  /** Entrada rápida: várias entradas de uma vez (tudo ou nada). */
+  function entradaLote(token: string, itens: { produtoId: string; qtdMilli: number; lote?: string; validade?: string }[], motivoBruto: string): { itens: number } {
+    const s = auth.exigirPermissao(token, 'estoque.movimentar')
+    if (!Array.isArray(itens) || itens.length === 0 || itens.length > 500) throw new ErroNegocio('Adicione pelo menos um produto.')
+    const motivo = (motivoBruto ?? '').trim().slice(0, 120) || 'Entrada de mercadoria'
+    const l = loja()
+    const validos = itens.map((d) => {
+      if (!Number.isInteger(d.qtdMilli) || d.qtdMilli <= 0 || d.qtdMilli > 9_999_999) throw new ErroNegocio('Quantidade inválida.')
+      const p = produtoAtivo(String(d.produtoId))
+      if (p.unidade === 'UN' && d.qtdMilli % 1000 !== 0) throw new ErroNegocio(`${p.nome} é contado em unidades inteiras.`)
+      const validade = d.validade ? String(d.validade) : null
+      if (validade && (!/^\d{4}-\d{2}-\d{2}$/.test(validade) || Number.isNaN(Date.parse(validade)))) throw new ErroNegocio(`Validade inválida em ${p.nome}.`)
+      return { ...d, nome: p.nome, lote: String(d.lote ?? '').trim().slice(0, 30) || null, validade }
+    })
+    const t = agora().toISOString()
+    transacao(db, () => {
+      const ins = db.prepare('INSERT INTO estoque_movimentos (id, loja_id, produto_id, tipo, qtd_milli, motivo, usuario_id, criado_em, lote, validade) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      for (const d of validos) ins.run(novoId(), l, d.produtoId, 'entrada', d.qtdMilli, motivo, s.usuario.id, t, d.lote, d.validade)
+      auditar(db, agora, { usuarioId: s.usuario.id, lojaId: l, acao: 'ESTOQUE_ENTRADA', detalhe: `${validos.length} produtos: ${validos.map((d) => `${d.nome} +${d.qtdMilli / 1000}`).join(', ').slice(0, 400)}` })
+    })
+    return { itens: validos.length }
+  }
+
+  /** Contagem: grava de uma vez a diferença de cada produto contado (tudo ou nada). */
+  function contagemLote(token: string, itens: { produtoId: string; contadoMilli: number }[]): { ajustados: number } {
+    const s = auth.exigirPermissao(token, 'estoque.ajustar')
+    if (!Array.isArray(itens) || itens.length === 0 || itens.length > 2000) throw new ErroNegocio('Conte pelo menos um produto.')
+    const l = loja()
+    const validos = itens.map((d) => {
+      if (!Number.isInteger(d.contadoMilli) || d.contadoMilli < 0 || d.contadoMilli > 9_999_999) throw new ErroNegocio('Quantidade contada inválida.')
+      const p = produtoAtivo(String(d.produtoId))
+      if (p.unidade === 'UN' && d.contadoMilli % 1000 !== 0) throw new ErroNegocio(`${p.nome} é contado em unidades inteiras.`)
+      return { ...d, nome: p.nome }
+    })
+    const t = agora().toISOString()
+    return transacao(db, () => {
+      let n = 0
+      const ins = db.prepare('INSERT INTO estoque_movimentos (id, loja_id, produto_id, tipo, qtd_milli, motivo, usuario_id, criado_em) VALUES (?,?,?,?,?,?,?,?)')
+      const difs: string[] = []
+      for (const d of validos) {
+        const dif = d.contadoMilli - saldoDe(l, d.produtoId)
+        if (dif === 0) continue
+        ins.run(novoId(), l, d.produtoId, 'ajuste', dif, 'Contagem de estoque', s.usuario.id, t)
+        difs.push(`${d.nome} ${dif > 0 ? '+' : ''}${dif / 1000}`); n++
+      }
+      auditar(db, agora, { usuarioId: s.usuario.id, lojaId: l, acao: 'ESTOQUE_CONTAGEM', detalhe: `${validos.length} contados, ${n} com diferença: ${difs.join(', ').slice(0, 400)}` })
+      return { ajustados: n }
+    })
+  }
+
   function minimo(token: string, produtoId: string, minimoMilli: number): void {
     const s = auth.exigirPermissao(token, 'estoque.ajustar')
     if (!Number.isInteger(minimoMilli) || minimoMilli < 0 || minimoMilli > 9_999_999) throw new ErroNegocio('Estoque mínimo inválido.')
@@ -124,5 +174,5 @@ export function criarEstoque(db: Banco, auth: Auth, agora: Relogio) {
     }))
   }
 
-  return { saldos, movimentar, ajustar, minimo, historico, validades }
+  return { saldos, movimentar, ajustar, entradaLote, contagemLote, minimo, historico, validades }
 }

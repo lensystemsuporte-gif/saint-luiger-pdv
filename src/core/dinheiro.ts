@@ -20,3 +20,35 @@ export function margemPercentual(precoCentavos: number, custoCentavos: number): 
   if (precoCentavos <= 0) return null
   return Math.round(((precoCentavos - custoCentavos) / precoCentavos) * 1000) / 10
 }
+
+/** Arredonda para cima terminando em ,90 (R$ 26,37 → R$ 26,90; R$ 26,95 → R$ 27,90). */
+export function arredondar90(centavos: number): number {
+  const c = Math.ceil(centavos)
+  const alvo = Math.floor(c / 100) * 100 + 90
+  return alvo >= c ? alvo : alvo + 100
+}
+
+export interface SugestaoPreco {
+  /** Quanto o custo subiu, em % (ex.: 10,3). */
+  aumentoCustoPct: number
+  /** Margem de hoje, em %, que o preço sugerido mantém. */
+  margemPct: number
+  /** Preço que mantém a mesma margem %, arredondado em ,90. */
+  manterMargem: number
+  /** Preço mínimo para continuar ganhando os mesmos R$ por unidade, arredondado em ,90. */
+  manterLucro: number
+}
+
+/**
+ * Quando o custo sobe: quanto cobrar para não perder lucro.
+ * Só sugere quando há custo antigo e novo, o custo subiu e o preço atual cobria o custo antigo.
+ */
+export function sugerirPreco(precoAtual: number, custoAntigo: number, custoNovo: number): SugestaoPreco | null {
+  if (!(custoAntigo > 0) || !(custoNovo > custoAntigo) || !(precoAtual > custoAntigo)) return null
+  return {
+    aumentoCustoPct: Math.round(((custoNovo - custoAntigo) / custoAntigo) * 1000) / 10,
+    margemPct: Math.round(((precoAtual - custoAntigo) / precoAtual) * 1000) / 10,
+    manterMargem: arredondar90((precoAtual * custoNovo) / custoAntigo),
+    manterLucro: arredondar90(precoAtual + (custoNovo - custoAntigo)),
+  }
+}

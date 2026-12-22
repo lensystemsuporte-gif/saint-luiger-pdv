@@ -364,3 +364,9 @@ h2{font-weight:800}
 .iain textarea{flex:1;border:0;outline:0;resize:none;font:inherit;font-size:15px;padding:8px 0;max-height:120px;background:transparent;color:var(--tx)}
 .iasend{width:40px;height:40px;border-radius:50%;background:var(--m);color:#fff;display:grid;place-items:center;flex:none}
 .iasend:disabled{opacity:.4}.iasend .sv{width:18px;height:18px}
+/* sugestão de preço quando o custo sobe */
+.sug2{margin:12px 0 4px;display:flex;flex-direction:column;gap:8px}
+.sug2>b{font-size:14px;color:#9a5b00;background:#fff3de;border-radius:10px;padding:8px 12px}
+.sgo{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:2px solid var(--l);background:#fff;border-radius:14px;padding:11px 13px;font:inherit;color:var(--tx)}
+.sgo small{font-size:12px;color:var(--s);display:block;max-width:55%}.sgo span{font-size:14px}.sgo span b{font-size:17px}
+.sgo.on{border-color:var(--m);background:var(--f)}

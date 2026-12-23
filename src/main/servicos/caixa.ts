@@ -8,7 +8,7 @@ import { criarAutorizacao } from './autorizacao'
 import { baixarPorVenda } from './estoque'
 import { saldoDoCliente } from './clientes'
 import { diaLocal, precoPromocional } from './promocoes'
-import { auditar, ErroNegocio, lerConfig, novoId, type Relogio } from './base'
+import { auditar, ErroNegocio, gravarConfig, lerConfig, novoId, type Relogio } from './base'
 
 const PRIMEIRO_NUMERO_CAIXA = 10000001
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -185,6 +185,7 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
       const fiado = v.pagamentos.filter((p) => p.forma === 'fiado').reduce((t, p) => t + p.valorCentavos, 0)
       let clienteFiado: { id: string; nome: string } | null = null
       if (fiado > 0) {
+        if (lerConfig(db, 'fiado_ativo') !== '1') throw new ErroNegocio('O fiado está desligado nesta loja.')
         if (!u.permissoes.includes('pdv.cliente')) throw new ErroNegocio('Sem permissão para vender no fiado.')
         const c = typeof v.clienteId === 'string' ? (db.prepare('SELECT id, nome, limite_centavos, ativo FROM clientes WHERE id = ? AND loja_id = ? AND excluido_em IS NULL').get(v.clienteId, lojaId) as { id: string; nome: string; limite_centavos: number; ativo: number } | undefined) : undefined
         if (!c) throw new ErroNegocio('Escolha o cliente para vender no fiado.')
@@ -301,11 +302,19 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     })
   }
 
+  /** Fiado ligado/desligado (vale para este computador). Começa desligado. */
+  const fiadoAtivo = (): boolean => lerConfig(db, 'fiado_ativo') === '1'
+  function definirFiado(token: string, sim: boolean): void {
+    const s = auth.exigirPermissao(token, 'todas_lojas')
+    gravarConfig(db, 'fiado_ativo', sim ? '1' : '0', agora)
+    auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'FIADO_' + (sim ? 'LIGADO' : 'DESLIGADO'), detalhe: '' })
+  }
+
   function precisaAutorizacao(token: string, permissao: string): boolean {
     const s = auth.sessaoAtual(token)
     if (!s) throw new ErroNegocio('Sessão expirada. Entre novamente.')
     return autor.necessaria(s, permissao)
   }
 
-  return { atual, abrir, resumo, conferir, fechar, reabrir, registrarVenda, vendasDoCaixa, cancelarVenda, movimento, precisaAutorizacao }
+  return { atual, abrir, resumo, conferir, fechar, reabrir, fiadoAtivo, definirFiado, registrarVenda, vendasDoCaixa, cancelarVenda, movimento, precisaAutorizacao }
 }

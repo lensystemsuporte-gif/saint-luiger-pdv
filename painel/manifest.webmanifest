@@ -1,2 +1,2 @@
 {"name":"Saint Luiger - Painel do Dono","short_name":"Painel Saint Luiger","start_url":".","scope":".","display":"standalone","background_color":"#1E2A6E","theme_color":"#1E2A6E","lang":"pt-BR",
-"icons":[{"src":"icones/i192.png?v=2","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icones/i512.png?v=2","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icones/mask512.png?v=2","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+"icons":[{"src":"icones/i192.png?v=3","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icones/i512.png?v=3","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icones/mask512.png?v=3","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

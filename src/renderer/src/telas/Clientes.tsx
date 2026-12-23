@@ -12,6 +12,10 @@ export function Clientes({ sessao }: { sessao: SessaoInfo }) {
   const [lista, setLista] = useState<ClienteLinha[]>([])
   const [busca, setBusca] = useState('')
   const [soDevedores, setSoDevedores] = useState(false)
+  const [fiado, setFiado] = useState<boolean | null>(null)
+  const admin = sessao.permissoes.includes('todas_lojas')
+  useEffect(() => { void window.api.invoke('caixa:fiado', sessao.token).then(setFiado).catch(() => setFiado(null)) }, [sessao.token])
+  const trocarFiado = async (sim: boolean) => { try { await window.api.invoke('caixa:definirFiado', sessao.token, sim); setFiado(sim) } catch { /* sem permissão */ } }
   const [edit, setEdit] = useState<ClienteDados | null>(null)
   const [limiteTxt, setLimiteTxt] = useState('')
   const [erros, setErros] = useState<Record<string, string>>({})
@@ -54,6 +58,12 @@ export function Clientes({ sessao }: { sessao: SessaoInfo }) {
     <div className="mx-auto flex min-h-full w-full max-w-[1320px] flex-col gap-4 px-8 pb-10 pt-6">
       <div className="flex items-end justify-between gap-4">
         <div><h1 className="text-2xl font-bold tracking-tight">Clientes</h1><p className="mt-1 text-suave">Cadastro, fiado e recebimentos. Total a receber: <b className="text-tinta">{formatarReais(totalDevido)}</b></p></div>
+        {admin && fiado !== null && (
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-papel px-4 py-2.5 ring-1 ring-linha">
+            <span className="text-sm"><b>Vender no fiado</b><br /><span className="text-suave">{fiado ? 'Ligado: aparece no pagamento' : 'Desligado: não aparece no caixa'}</span></span>
+            <input type="checkbox" role="switch" aria-label="Vender no fiado" checked={fiado} onChange={(e) => void trocarFiado(e.target.checked)} className="h-5 w-5 accent-marinho" />
+          </label>
+        )}
         <button type="button" onClick={() => abrirEdicao()} className="h-10 rounded-lg bg-marinho px-4 text-sm font-semibold text-white hover:bg-marinho-esc">+ Novo cliente</button>
       </div>
       <div className="flex flex-wrap items-center gap-3">

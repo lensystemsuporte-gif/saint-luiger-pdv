@@ -516,6 +516,8 @@ export interface Canais {
   'vendas:cancelar': { args: [token: string, dados: { vendaId: string; motivo: string; pinGerente?: string }]; ret: void }
   'caixa:movimento': { args: [token: string, dados: MovimentoCaixaEntrada]; ret: string }
   'caixa:reabrir': { args: [token: string, numero: number, motivo: string, pinGerente?: string]; ret: void }
+  'caixa:fiado': { args: [token: string]; ret: boolean }
+  'caixa:definirFiado': { args: [token: string, sim: boolean]; ret: void }
   'caixa:conferir': { args: [token: string, contadoCentavos: number]; ret: { bateu: boolean } }
   'impressao:movimento': { args: [token: string, movimentoId: string]; ret: Promise<void> }
   'autorizacao:necessaria': { args: [token: string, permissao: string]; ret: boolean }
@@ -613,6 +615,8 @@ export const CANAIS: readonly Canal[] = [
   'vendas:cancelar',
   'caixa:movimento',
   'caixa:conferir',
+  'caixa:fiado',
+  'caixa:definirFiado',
   'caixa:reabrir',
   'impressao:movimento',
   'autorizacao:necessaria',

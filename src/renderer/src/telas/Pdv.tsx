@@ -264,6 +264,9 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
   const rValor = useRef<HTMLInputElement>(null)
   const rDesc = useRef<HTMLInputElement>(null)
   const rCaixa = useRef<HTMLDivElement>(null)
+  const [comFiado, setComFiado] = useState(false)
+  useEffect(() => { void window.api.invoke('caixa:fiado', token).then(setComFiado).catch(() => setComFiado(false)) }, [token])
+  const formas = FORMAS.filter((f) => f.id !== 'fiado' || comFiado)
   // Ao abrir, tira o foco do campo de leitura do PDV (senão os números 1–5 iriam para lá).
   useEffect(() => { rCaixa.current?.focus() }, [])
   useEffect(() => { void window.api.invoke('clientes:listar', token).then((l) => setClientes(l.filter((c) => c.ativo && c.limiteCentavos > 0))).catch(() => setClientes([])) }, [token])
@@ -335,7 +338,7 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
       if (e.key === 'F9') { e.preventDefault(); setDescAberto(true); setTimeout(() => rDesc.current?.focus(), 0); return }
       if (emCampo || enviando) return
       const i = ['1', '2', '3', '4', '5'].indexOf(e.key)
-      if (i >= 0 && FORMAS[i]) { e.preventDefault(); tocar(FORMAS[i].id) }
+      if (i >= 0 && formas[i]) { e.preventDefault(); tocar(formas[i].id) }
       else if (e.key === 'Enter' && forma) { e.preventDefault(); confirmar() }
     }
     window.addEventListener('keydown', f)
@@ -368,8 +371,8 @@ function Pagamento({ total: subtotal, token, linhas, aoFechar, aoConcluir }: { t
           )}
         </div>
 
-        <div className="grid grid-cols-5 gap-2">
-          {FORMAS.map((f, i) => (
+        <div className={`grid gap-2 ${formas.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}`}>
+          {formas.map((f, i) => (
             <button key={f.id} type="button" disabled={enviando} onClick={() => tocar(f.id)} aria-pressed={forma === f.id}
               className={`relative flex h-28 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 text-[14px] font-bold transition ${forma === f.id ? 'border-ok btn-ok' : 'border-linha bg-papel text-tinta hover:border-marinho/40'}`}>
               <span className={`absolute left-2 top-2 rounded px-1.5 font-mono text-[11px] ${forma === f.id ? 'bg-white/20' : 'bg-marinho-cl text-marinho'}`}>{i + 1}</span>
@@ -494,6 +497,8 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
   const [feito, setFeito] = useState<ResultadoFechamento | null>(null)
   const [impresso, setImpresso] = useState('')
   const [naoBateu, setNaoBateu] = useState(false)
+  const [sangria, setSangria] = useState(false)
+  const [aviso, setAviso] = useState('')
   const campo = useRef<HTMLInputElement>(null)
   useEffect(() => { void window.api.invoke('caixa:resumo', token).then(setR) }, [token])
   const valor = lerReais(contado)
@@ -531,12 +536,16 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
       </Janela>
     )
   }
+  // Sangria antes de fechar: abre a janela de sangria e, ao terminar, volta com o resumo atualizado.
+  if (sangria) return <MovimentoCaixa token={token} tipoInicial="sangria" aoFechar={() => setSangria(false)} aoFeito={() => { setSangria(false); setAviso('Sangria lançada. O comprovante foi para a impressora.'); void window.api.invoke('caixa:resumo', token).then(setR) }} />
   return (
     <Janela titulo="Fechar caixa" aoFechar={aoFechar}>
+      <button type="button" onClick={() => { setAviso(''); setSangria(true) }} disabled={naoBateu} className="mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-lg font-bold text-marinho ring-1 ring-marinho/30 hover:bg-fundo disabled:opacity-40">− Fazer sangria antes de fechar</button>
+      {aviso && <p role="status" className="mb-3 text-sm font-semibold text-ok">{aviso}</p>}
       {r && (
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between"><dt>Vendas</dt><dd><b>{r.vendas}</b> · {formatarReais(r.totalVendidoCentavos)}</dd></div>
-          {FORMAS.map((f) => <div key={f.id} className="flex justify-between text-suave"><dt>{f.nome}</dt><dd className="tabular-nums">{formatarReais(r.porForma[f.id] ?? 0)}</dd></div>)}
+          {FORMAS.filter((f) => f.id !== 'fiado' || (r.porForma.fiado ?? 0) > 0).map((f) => <div key={f.id} className="flex justify-between text-suave"><dt>{f.nome}</dt><dd className="tabular-nums">{formatarReais(r.porForma[f.id] ?? 0)}</dd></div>)}
           <div className="flex justify-between"><dt>Dinheiro inicial</dt><dd className="tabular-nums">{formatarReais(r.sessao.valorInicialCentavos)}</dd></div>
           {r.suprimentoCentavos > 0 && <div className="flex justify-between text-suave"><dt>Suprimentos</dt><dd className="tabular-nums">+ {formatarReais(r.suprimentoCentavos)}</dd></div>}
           {r.sangriaCentavos > 0 && <div className="flex justify-between text-suave"><dt>Sangrias</dt><dd className="tabular-nums">− {formatarReais(r.sangriaCentavos)}</dd></div>}
@@ -574,8 +583,8 @@ function CampoPin({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => v
   )
 }
 
-function MovimentoCaixa({ token, aoFechar, aoFeito }: { token: string; aoFechar: () => void; aoFeito: () => void }) {
-  const [tipo, setTipo] = useState<'sangria' | 'suprimento' | 'despesa'>('sangria')
+function MovimentoCaixa({ token, aoFechar, aoFeito, tipoInicial = 'sangria' }: { token: string; aoFechar: () => void; aoFeito: () => void; tipoInicial?: 'sangria' | 'suprimento' | 'despesa' }) {
+  const [tipo, setTipo] = useState<'sangria' | 'suprimento' | 'despesa'>(tipoInicial)
   const [valor, setValor] = useState('')
   const [motivo, setMotivo] = useState('')
   const [pin, setPin] = useState('')

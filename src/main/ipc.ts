@@ -215,6 +215,8 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'vendas:cancelar': (token, d) => caixa.cancelarVenda(texto(token, 'token'), d),
     'caixa:movimento': (token, d) => caixa.movimento(texto(token, 'token'), d),
     'caixa:reabrir': (token, n, m, pin) => caixa.reabrir(texto(token, 'token'), Number(n), String(m ?? ''), typeof pin === 'string' ? pin : undefined),
+    'caixa:fiado': (token) => { auth.exigirPermissao(texto(token, 'token'), 'pdv.vender'); return caixa.fiadoAtivo() },
+    'caixa:definirFiado': (token, sim) => caixa.definirFiado(texto(token, 'token'), sim === true),
     'caixa:conferir': (token, v) => caixa.conferir(texto(token, 'token'), Number(v)),
     'impressao:movimento': (token, id) => fechamentos.imprimirMovimento(texto(token, 'token'), texto(id, 'id')),
     'autorizacao:necessaria': (token, p) => caixa.precisaAutorizacao(texto(token, 'token'), texto(p, 'permissao')),

@@ -21,6 +21,7 @@ function amb() {
   if (!p.ok) throw new Error('produto')
   est.movimentar(adm, { produtoId: p.id, tipo: 'entrada', qtdMilli: 100_000, motivo: '' })
   caixa.abrir(adm, 0)
+  caixa.definirFiado(adm, true)
   const novo = (limite: number) => { const r = cli.salvar(adm, { nome: 'Maria', telefone: '', cpf: '', limiteCentavos: limite, ativo: true }); if (!r.ok) throw new Error('cli'); return r.id }
   const fiado = (clienteId: string | undefined, qtd: number) => caixa.registrarVenda(adm, { id: novoId(), itens: [{ produtoId: p.id, qtdMilli: qtd * 1000 }], pagamentos: [{ forma: 'fiado', valorCentavos: qtd * 1000 }], clienteId })
   return { db, cli, caixa, adm, novo, fiado }
@@ -70,5 +71,17 @@ describe('clientes e fiado', () => {
     const a = amb(); const id = a.novo(10000)
     a.fiado(id, 2)
     expect((a.db.prepare('SELECT COUNT(*) AS n FROM venda_pagamentos').get() as { n: number }).n).toBe(0)
+  })
+})
+
+describe('fiado desligado', () => {
+  it('começa ligado só quando o dono liga; desligado recusa a venda no fiado', () => {
+    const a = amb()
+    const id = a.novo(100_00)
+    a.caixa.definirFiado(a.adm, false)
+    expect(a.caixa.fiadoAtivo()).toBe(false)
+    expect(() => a.fiado(id, 1)).toThrow(/desligado/)
+    a.caixa.definirFiado(a.adm, true)
+    expect(a.fiado(id, 1).totalCentavos).toBe(1000)
   })
 })

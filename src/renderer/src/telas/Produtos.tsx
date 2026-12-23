@@ -1,6 +1,6 @@
 import { fotoDoProduto } from '../catalogo'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { formatarReais, lerReais, margemPercentual } from '../../../core/dinheiro'
+import { formatarReais, lerReais, margemPercentual, sugerirPreco } from '../../../core/dinheiro'
 import type { CategoriaLinha, ProdutoDados, ProdutoLinha, SessaoInfo } from '../../../shared/ipc'
 import { mensagemDe } from '../util'
 import { ImportarProdutos } from './ImportarProdutos'
@@ -201,6 +201,11 @@ function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, p
   const preco = lerReais(f.preco)
   const custo = f.custo.trim() === '' ? 0 : lerReais(f.custo)
   const margem = preco !== null && custo !== null ? margemPercentual(preco, custo) : null
+  // Custo subiu? Sugere o preço novo (com base no preço e custo de antes de mexer).
+  const precoAntes = lerReais(inicial.preco) ?? 0
+  const custoAntes = lerReais(inicial.custo) ?? 0
+  const sugestao = f.id && verCusto && custo ? sugerirPreco(precoAntes, custoAntes, custo) : null
+  const pct = (n: number) => n.toString().replace('.', ',')
   const somenteLeitura = !podeEditar
   const qtdOriginal = inicial.estoque
   const travaEstoque = !!f.id && !podeAjustar
@@ -262,8 +267,26 @@ function FormularioProduto({ form: inicial, categorias, podeEditar, podePreco, p
           <input inputMode="decimal" className={entrada} value={f.preco} disabled={somenteLeitura || (!!f.id && !podePreco)} onChange={(e) => set('preco', e.target.value)} placeholder="0,00" />
         </Campo>
         {verCusto && <Campo rotulo="Custo (R$)" erro={erros.custo} dica={margem !== null && custo ? `Margem: ${margem.toString().replace('.', ',')}%` : undefined}>
-          <input inputMode="decimal" className={entrada} value={f.custo} disabled={somenteLeitura} onChange={(e) => set('custo', e.target.value)} placeholder="0,00" />
+          <input inputMode="decimal" aria-label="Custo" className={entrada} value={f.custo} disabled={somenteLeitura} onChange={(e) => set('custo', e.target.value)} placeholder="0,00" />
         </Campo>}
+        {sugestao && (
+          <div className="col-span-full rounded-xl bg-aviso/10 p-4 ring-1 ring-aviso/30" role="status" aria-label="Sugestão de preço">
+            <p className="font-bold">O custo subiu {pct(sugestao.aumentoCustoPct)}% ({formatarReais(custoAntes)} → {formatarReais(custo as number)})</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="rounded-lg bg-papel p-3 ring-1 ring-linha">
+                <div className="text-xs font-bold text-suave">Manter a margem de {pct(sugestao.margemPct)}% (recomendado)</div>
+                <div className="mt-1 flex items-center justify-between gap-2"><b className="text-2xl tabular-nums">{formatarReais(sugestao.manterMargem)}</b>
+                  {(!f.id || podePreco) && <button type="button" onClick={() => set('preco', centavosParaTexto(sugestao.manterMargem))} className="rounded-lg bg-marinho px-3 py-2 text-sm font-bold text-white">Usar este</button>}</div>
+              </div>
+              <div className="rounded-lg bg-papel p-3 ring-1 ring-linha">
+                <div className="text-xs font-bold text-suave">Mínimo para ganhar os mesmos {formatarReais(precoAntes - custoAntes)}</div>
+                <div className="mt-1 flex items-center justify-between gap-2"><b className="text-2xl tabular-nums">{formatarReais(sugestao.manterLucro)}</b>
+                  {(!f.id || podePreco) && <button type="button" onClick={() => set('preco', centavosParaTexto(sugestao.manterLucro))} className="rounded-lg border border-marinho px-3 py-2 text-sm font-bold text-marinho">Usar este</button>}</div>
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-suave">Preço de hoje: {formatarReais(precoAntes)}. Os valores já vêm arredondados para terminar em ,90.</p>
+          </div>
+        )}
         <Campo rotulo={f.unidade === 'KG' ? 'Quantidade em estoque (kg)' : 'Quantidade em estoque'} erro={erros.estoque} dica={travaEstoque ? 'Para mudar a quantidade precisa da permissão de ajuste de estoque.' : f.id ? 'Mudar aqui registra um ajuste de estoque.' : 'Opcional. Entra como estoque inicial desta loja.'}>
           <input inputMode="decimal" aria-label="Quantidade em estoque" className={entrada} value={f.estoque} disabled={somenteLeitura || travaEstoque} onChange={(e) => set('estoque', e.target.value)} placeholder="0" />
         </Campo>

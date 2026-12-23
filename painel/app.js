@@ -587,12 +587,28 @@ function ligarNovos(app) {
   const cv = $('#cv'), res = $('#res')
   if (cv && res) {
     const p = E.dados.prods.find((x) => x.id === E.sheet.id)
-    const calc = () => { const c = lerR(cv.value), pr = p.preco_centavos || 0; res.innerHTML = c && pr ? `<div><small>Ganho por ${p.unidade === 'KG' ? 'quilo' : 'unidade'}</small><b>${R(pr - c)}</b></div><div style="text-align:right"><small>Margem</small><b>${Math.round(((pr - c) / pr) * 100)}%</b></div>` : '<div><small>Digite quanto vocês pagam para ver a margem.</small></div>'; res.className = 'res' + (c && pr && pr - c < 0 ? ' neg' : '') }
+    const calc0 = () => { const c = lerR(cv.value), pr = p.preco_centavos || 0; res.innerHTML = c && pr ? `<div><small>Ganho por ${p.unidade === 'KG' ? 'quilo' : 'unidade'}</small><b>${R(pr - c)}</b></div><div style="text-align:right"><small>Margem</small><b>${Math.round(((pr - c) / pr) * 100)}%</b></div>` : '<div><small>Digite quanto vocês pagam para ver a margem.</small></div>'; res.className = 'res' + (c && pr && pr - c < 0 ? ' neg' : '') }
+    // Custo subiu: sugere preço novo (mantém a margem %, arredondado em ,90) e permite salvar os dois de uma vez.
+    const a90 = (c) => { c = Math.ceil(c); const a = Math.floor(c / 100) * 100 + 90; return a >= c ? a : a + 100 }
+    const calc = () => {
+      calc0()
+      const c = lerR(cv.value), ant = custoDe(p), pr = p.preco_centavos || 0
+      const box = $('#sug'); if (box) box.remove()
+      if (!(c > ant && ant > 0 && pr > ant)) return
+      const mm = a90(pr * c / ant), ml = a90(pr + c - ant)
+      const margem = Math.round((pr - ant) / pr * 1000) / 10, sub = Math.round((c - ant) / ant * 1000) / 10
+      res.insertAdjacentHTML('afterend', `<div id="sug" class="sug2"><b>O custo subiu ${String(sub).replace('.', ',')}%</b>
+        <button class="sgo on" data-np="${mm}"><small>Manter a margem de ${String(margem).replace('.', ',')}%</small><span>Vender por <b>${R(mm)}</b></span></button>
+        <button class="sgo" data-np="${ml}"><small>Mínimo p/ ganhar os mesmos ${R(pr - ant)}</small><span>Vender por <b>${R(ml)}</b></span></button>
+        <button class="sgo" data-np="0"><small>Não mudar o preço agora</small><span>Fica ${R(pr)}</span></button></div>`)
+      app.querySelectorAll('.sgo').forEach((b) => (b.onclick = () => { app.querySelectorAll('.sgo').forEach((x) => x.classList.remove('on')); b.classList.add('on'); const n = Number(b.dataset.np); $('#salvaC').textContent = n ? `Salvar custo e vender por ${R(n)}` : 'Salvar só o custo' }))
+      $('#salvaC').textContent = `Salvar custo e vender por ${R(mm)}`
+    }
     cv.oninput = calc; calc(); setTimeout(() => cv.focus(), 50)
     $('#salvaC').onclick = async () => {
       const c = lerR(cv.value); if (c === null) { E.shErro = 'Valor inválido. Ex.: 13,90'; return desenhar() }
       const b = $('#salvaC'); b.disabled = true; b.textContent = 'Salvando…'
-      try { const v = (p.versao || 1) + 1, t = new Date().toISOString(); await alterar(`produtos?id=eq.${p.id}`, { custo_centavos: c, versao: v, atualizado_em: t }); p.custo_centavos = c; p.versao = v; fecharSheet() }
+      try { const v = (p.versao || 1) + 1, t = new Date().toISOString(), np = Number(app.querySelector('.sgo.on')?.dataset.np || 0); const mud = { custo_centavos: c, versao: v, atualizado_em: t }; if (np > 0) mud.preco_centavos = np; await alterar(`produtos?id=eq.${p.id}`, mud); p.custo_centavos = c; if (np > 0) p.preco_centavos = np; p.versao = v; fecharSheet() }
       catch (e) { E.shErro = e.message; desenhar() }
     }
   }

@@ -229,13 +229,15 @@ describe('desfazer fechamento', () => {
     expect(a.caixa.fechar(ana, 7000).diferencaCentavos).toBe(0)
   })
 
-  it('operador sem permissão precisa do PIN do gerente; caixa antigo não reabre', () => {
+  it('operador sem permissão precisa do PIN do gerente; caixa antigo também reabre', () => {
     const a = ambiente()
     const bia = a.operador(11, 'Bia')
     a.caixa.abrir(a.adm, 0); const n1 = a.caixa.fechar(a.adm, 0).numero
     a.caixa.abrir(a.adm, 0); a.caixa.fechar(a.adm, 0)
-    expect(() => a.caixa.reabrir(a.adm, n1, 'antigo')).toThrow(/último/)
     expect(() => a.caixa.reabrir(bia, n1 + 1, 'errei')).toThrow()
+    a.caixa.reabrir(a.adm, n1, 'antigo')
+    expect(a.caixa.atual(a.adm)?.numero).toBe(n1)
+    expect(a.caixa.fechar(a.adm, 0).numero).toBe(n1)
   })
 })
 

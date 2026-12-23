@@ -279,7 +279,7 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
 
   /**
    * Desfaz um fechamento feito errado: o caixa volta a ficar aberto para contar e fechar de novo.
-   * Não apaga nada (as vendas continuam). Só o último caixa deste computador, sem outro caixa aberto,
+   * Não apaga nada (as vendas continuam). Qualquer caixa deste computador, desde que não haja outro caixa aberto,
    * com motivo, e com permissão ou PIN do gerente. Os valores do fechamento desfeito ficam na auditoria.
    */
   function reabrir(token: string, numero: number, motivoBruto: string, pinGerente?: string): void {
@@ -294,8 +294,6 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
         { id: string; numero: number; fechada_em: string | null; contado_centavos: number | null; esperado_centavos: number | null; diferenca_centavos: number | null } | undefined
       if (!c) throw new ErroNegocio('Só dá para desfazer o fechamento de um caixa deste computador.')
       if (!c.fechada_em) throw new ErroNegocio('Este caixa não está fechado.')
-      const ultimo = db.prepare('SELECT MAX(numero) AS n FROM caixa_sessoes WHERE terminal_id = ?').get(terminalId) as { n: number }
-      if (ultimo.n !== c.numero) throw new ErroNegocio('Só dá para desfazer o fechamento do último caixa deste computador.')
       const t = agora().toISOString()
       db.prepare('UPDATE caixa_sessoes SET fechada_em = NULL, fechada_por = NULL, contado_centavos = NULL, esperado_centavos = NULL, diferenca_centavos = NULL, atualizado_em = ?, versao = versao + 1 WHERE id = ?').run(t, c.id)
       auditar(db, agora, { usuarioId: u.usuario.id, lojaId, acao: 'CAIXA_REABERTO', detalhe: `Nº ${c.numero}: fechamento desfeito (contado ${c.contado_centavos}, esperado ${c.esperado_centavos}, diferença ${c.diferenca_centavos} centavos). Motivo: ${motivo}`, autorizadoPor: autorizadoPor === u.usuario.id ? null : autorizadoPor })

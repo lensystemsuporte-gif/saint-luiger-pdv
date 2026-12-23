@@ -370,3 +370,7 @@ h2{font-weight:800}
 .sgo{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:2px solid var(--l);background:#fff;border-radius:14px;padding:11px 13px;font:inherit;color:var(--tx)}
 .sgo small{font-size:12px;color:var(--s);display:block;max-width:55%}.sgo span{font-size:14px}.sgo span b{font-size:17px}
 .sgo.on{border-color:var(--m);background:var(--f)}
+/* estoque */
+.mgi.est .mg{text-align:right;min-width:74px}.mgi.est .mg b{display:block;font-size:17px}.mgi.est .mg small{font-size:11px;color:var(--s)}
+.zr{color:#C8202F!important}.ac{color:#b26a00!important}
+.segE{display:flex;gap:6px;margin:10px 0}.segE button{flex:1;height:38px;border-radius:12px;border:1px solid var(--l);background:#fff;font:inherit;font-weight:700;font-size:13px;color:var(--s)}.segE button.on{background:var(--m);color:#fff;border-color:var(--m)}

@@ -2,7 +2,7 @@
 // Usa apenas a URL e a chave PÚBLICA. Nunca coloque aqui a service_role nem senha do banco.
 const URL_BASE = 'https://edmtrzyjveslhaqbwsor.supabase.co'
 const CHAVE = 'sb_publishable_fQpXxdDzWyQXpsbuP3elnA_VAcQf9zv'
-const ICO = {'ia': '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', 'send': '<path d="M4 12l16-8-6 16-2.5-6.5z"/>','menu': '<path d="M4 6h16M4 12h16M4 18h16"/>', 'live': '<path d="M3 12h4l3-8 4 16 3-8h4"/>', 'store': '<path d="M3 9 5 3h14l2 6M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 'alert': '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'ok': '<path d="M20 6 9 17l-5-5"/>', 'ticket': '<path d="M3 7v3a2 2 0 0 1 0 4v3h18v-3a2 2 0 0 1 0-4V7z"/>', 'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
+const ICO = {'box': '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>','ia': '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', 'send': '<path d="M4 12l16-8-6 16-2.5-6.5z"/>','menu': '<path d="M4 6h16M4 12h16M4 18h16"/>', 'live': '<path d="M3 12h4l3-8 4 16 3-8h4"/>', 'store': '<path d="M3 9 5 3h14l2 6M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 'alert': '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'ok': '<path d="M20 6 9 17l-5-5"/>', 'ticket': '<path d="M3 7v3a2 2 0 0 1 0 4v3h18v-3a2 2 0 0 1 0-4V7z"/>', 'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
 const ic = (n) => `<svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`
 const VAPID_PUBLICA = 'BJI_lup0eG9mQcuQym7rsi2MQkI_zSjINpV22x9Sp1JmWjrQVFgbDZBxaI-o6gzKfN2BWjB20YPBNMMukyN9X1Y' // chave pública (a privada fica só no Supabase)
 const $ = (s) => document.querySelector(s)
@@ -413,10 +413,41 @@ function ligarIA(app) {
   }))
 }
 
+
+// ---------- Estoque (saldo de cada produto, por loja) ----------
+function viewEstoque() {
+  const d = E.dados, lojas = E.loja === 'todas' ? d.lojas : d.lojas.filter((l) => l.id === E.loja)
+  const minimo = (pid, lid) => d.pLoja.find((x) => x.produto_id === pid && x.loja_id === lid)?.estoque_minimo_milli || 0
+  const qt = (m, u) => u === 'KG' ? (m / 1000).toFixed(3).replace('.', ',') + ' kg' : String(Math.round(m / 1000))
+  const sem = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  let valor = 0, acabando = 0, zerados = 0
+  const linhas = d.prods.filter((p) => p.ativo && p.nome !== 'Item avulso').map((p) => {
+    const porLoja = lojas.map((l) => ({ l, s: d.saldo.get(l.id + '|' + p.id) || 0, min: minimo(p.id, l.id) }))
+    const tot = porLoja.reduce((t, x) => t + x.s, 0)
+    const baixo = porLoja.some((x) => x.s <= 0 || (x.min ? x.s <= x.min : x.s <= 3000))
+    if (tot > 0) valor += Math.round((custoDe(p) || 0) * tot / 1000)
+    if (porLoja.some((x) => x.s <= 0)) zerados++; else if (baixo) acabando++
+    return { p, porLoja, tot, baixo, zero: porLoja.some((x) => x.s <= 0) }
+  }).sort((a, b) => (b.zero - a.zero) || (b.baixo - a.baixo) || a.p.nome.localeCompare(b.p.nome))
+  const f = E.filtroEst || 'todos'
+  const vis = linhas.filter((x) => f === 'todos' || (f === 'baixo' ? x.baixo && !x.zero : x.zero))
+  const row = (x) => `<div class="mgi est" data-n="${esc(sem(x.p.nome))}">${fotoHtml(x.p.nome, 'ft')}<div class="tx"><b>${esc(x.p.nome)}</b><span>${lojas.length > 1 ? x.porLoja.map((y) => `${esc(y.l.nome.split('·')[0].split('*')[0].trim())}: <b class="${y.s <= 0 ? 'zr' : ''}">${qt(y.s, x.p.unidade)}</b>`).join(' · ') : (x.porLoja[0]?.min ? `Mínimo ${qt(x.porLoja[0].min, x.p.unidade)}` : (custoDe(x.p) ? `Paga ${R(custoDe(x.p))} cada` : ''))}</span></div><div class="mg"><b class="${x.zero ? 'zr' : x.baixo ? 'ac' : ''}">${qt(x.tot, x.p.unidade)}</b><small>${x.zero ? 'zerado' : x.baixo ? 'acabando' : 'em estoque'}</small></div></div>`
+  return `<div class="mgbox"><div><small>Valor em estoque</small><b>${R(valor)}</b></div><div><small>Acabando</small><b class="ac">${acabando}</b></div><div><small>Zerados</small><b class="zr">${zerados}</b></div></div>
+  <p class="nota">Atualiza sozinho com o que as lojas vendem e dão entrada${d.em ? ` · ${hhmm(d.em)}` : ''}. Valor pelo custo informado.</p>
+  <div class="segE">${[['todos', 'Todos'], ['baixo', 'Acabando'], ['zero', 'Zerados']].map(([k, t]) => `<button data-fe="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <input class="busca" id="buscaE" placeholder="Buscar produto…">
+  <div id="lest">${vis.map(row).join('') || '<div class="cart vazio">Nenhum produto aqui.</div>'}</div>`
+}
+function ligarEstoque(app) {
+  app.querySelectorAll('[data-fe]').forEach((b) => (b.onclick = () => { E.filtroEst = b.dataset.fe; desenhar() }))
+  const q = $('#buscaE'); if (!q) return
+  q.oninput = () => { const t = q.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); app.querySelectorAll('#lest .est').forEach((r) => { r.style.display = !t || r.dataset.n.includes(t) ? '' : 'none' }) }
+}
+
 // ---------- Mais ----------
 function viewMais() {
   const it = (k, i, t, s2) => `<button class="mai" data-a="${k}"><span class="ki az">${ic(i)}</span><div class="tx"><b>${t}</b><span>${s2}</span></div><span class="chev">›</span></button>`
-  return `<div class="cart" style="padding:4px 12px">${it('ia', 'ia', 'Assistente IA', 'Pergunte qualquer coisa da sorveteria')}${it('equipe', 'users', 'Equipe', 'Vendas por funcionária')}${it('lojas', 'store', 'Lojas', 'Metas e resultado de cada loja')}${it('ajustes', 'cog', 'Ajustes', 'Avisos, seu nome e sair')}</div>
+  return `<div class="cart" style="padding:4px 12px">${it('estoque', 'box', 'Estoque', 'Quanto tem de cada produto em cada loja')}${it('ia', 'ia', 'Assistente IA', 'Pergunte qualquer coisa da sorveteria')}${it('equipe', 'users', 'Equipe', 'Vendas por funcionária')}${it('lojas', 'store', 'Lojas', 'Metas e resultado de cada loja')}${it('ajustes', 'cog', 'Ajustes', 'Avisos, seu nome e sair')}</div>
   <div class="sec"><h2>Donos do app</h2></div>
   <div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:10px">Conectado como <b>${esc(meuNome() || sess?.email || '')}</b>.</p><button class="btn s" id="conv">Convidar outro dono(a)</button></div>
   <div class="sec"><h2>Suporte técnico</h2></div>
@@ -527,13 +558,13 @@ function desenhar() {
     return
   }
   if (!sess) { app.innerHTML = viewLogin(E.msg || ''); $('#ent').onclick = entrar; $('#se').onkeydown = (e) => e.key === 'Enter' && entrar(); $('#temConv').onclick = () => { E.telaConv = true; E.msg = ''; desenhar() }; return }
-  const tit = { vivo: 'Ao vivo', inicio: 'Início', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes', margem: 'Custos e margem', despesas: 'Despesas', mais: 'Mais', ia: 'Assistente IA' }[E.aba]
+  const tit = { vivo: 'Ao vivo', inicio: 'Início', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes', margem: 'Custos e margem', despesas: 'Despesas', mais: 'Mais', ia: 'Assistente IA', estoque: 'Estoque' }[E.aba]
   const nAl = E.dados ? alertas().filter((x) => new Date(x.t).getTime() > ls.get('visto', 0)).length : 0
   let corpo = ''
   if (E.erro === 'sessao') { sess = null; ls.set('sess', null); E.msg = 'Sua sessão expirou. Entre de novo.'; return desenhar() }
   if (E.erro) corpo = `<div class="cart"><div class="erro">${esc(E.erro)}</div><button class="btn" id="re">Tentar de novo</button></div>`
   else if (!E.dados) corpo = '<div class="cart vazio">Carregando…</div>'
-  else corpo = ({ equipe: 1, lojas: 1, ajustes: 1 }[E.aba] ? '<button class="lk volta" data-a="mais">‹ Mais</button>' : '') + { vivo: viewVivo, inicio: viewInicio, equipe: viewEquipe, lojas: viewLojas, ajustes: viewAjustes, margem: viewMargem, ia: viewIA, despesas: viewDespesas, mais: viewMais }[E.aba]()
+  else corpo = ({ equipe: 1, lojas: 1, ajustes: 1, estoque: 1 }[E.aba] ? '<button class="lk volta" data-a="mais">‹ Mais</button>' : '') + { vivo: viewVivo, inicio: viewInicio, equipe: viewEquipe, lojas: viewLojas, ajustes: viewAjustes, margem: viewMargem, ia: viewIA, estoque: viewEstoque, despesas: viewDespesas, mais: viewMais }[E.aba]()
   const lojas = E.dados?.lojas.filter((l) => l.ativa) || []
   let tot = ''
   if (E.dados) { const r = resumo(vendasPeriodo('hoje')); tot = `<div class="tots"><div><small>VENDAS HOJE</small><b>${R(r.total)}</b></div><div><small>PEDIDOS</small><b>${r.n}</b></div><div><small>TICKET</small><b>${R(r.ticket)}</b></div></div>` }
@@ -570,6 +601,7 @@ function desenhar() {
   const n = $('#notif'); if (n) n.onclick = ativarAvisos
   ligarNovos(app)
   ligarIA(app)
+  ligarEstoque(app)
 }
 function abrirSheet(tipo, id) { E.sheet = { tipo, id }; E.shErro = ''; E.convite = null; desenhar() }
 function fecharSheet() { E.sheet = null; E.shErro = ''; E.convite = null; desenhar() }

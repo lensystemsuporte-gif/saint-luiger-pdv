@@ -81,3 +81,16 @@ describe('assistente de IA', () => {
     await expect(m.ia.perguntar(m.token, [])).rejects.toThrow()
   })
 })
+
+describe('IA cadastra produto', () => {
+  it('só cadastra no Confirmar, com código e categoria, pelo serviço de produtos', async () => {
+    const m = montar(() => ({ status: 200, body: { resposta: 'Confira.', acoes: [{ tipo: 'produto', nome: '2L Napolitano', preco_centavos: 2490, custo_centavos: 1450, unidade: 'UN', categoria_id: null, codigo: '7896256601547', resumo: 'Cadastrar 2L Napolitano' }] } }))
+    const r = await m.ia.perguntar(m.token, [{ role: 'user', content: 'cadastra o napolitano' }])
+    if (!r.ok) throw new Error('falhou')
+    expect(m.db.prepare("SELECT COUNT(*) n FROM produtos WHERE nome = '2L Napolitano'").get()).toEqual({ n: 0 })
+    expect(m.ia.executar(m.token, r.acoes[0].id).ok).toBe(true)
+    const p = m.db.prepare("SELECT id, preco_centavos, custo_centavos FROM produtos WHERE nome = '2L Napolitano'").get() as { id: string; preco_centavos: number; custo_centavos: number }
+    expect(p.preco_centavos).toBe(2490); expect(p.custo_centavos).toBe(1450)
+    expect(m.db.prepare('SELECT produto_id FROM produto_codigos_barras WHERE codigo = ?').get('7896256601547')).toEqual({ produto_id: p.id })
+  })
+})

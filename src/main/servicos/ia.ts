@@ -43,7 +43,7 @@ export function criarIA(db: Banco, auth: Auth, acesso: () => Promise<string | nu
     for (const a of Array.isArray(j.acoes) ? j.acoes.slice(0, 5) : []) {
       if (!a || typeof a !== 'object') continue
       const x = a as Record<string, unknown>
-      if (!['lancamento', 'preco', 'custo'].includes(String(x.tipo)) || typeof x.resumo !== 'string') continue
+      if (!['lancamento', 'preco', 'custo', 'produto'].includes(String(x.tipo)) || typeof x.resumo !== 'string') continue
       const id = crypto.randomUUID()
       const outraLoja = x.tipo === 'lancamento' && x.loja_id !== lojaAqui
       const acao = { ...x, id, tipo: x.tipo as AcaoIA['tipo'], resumo: x.resumo.slice(0, 200), aviso: outraLoja ? 'É de outra loja: faça pelo app do dono.' : undefined }
@@ -64,6 +64,9 @@ export function criarIA(db: Banco, auth: Auth, acesso: () => Promise<string | nu
     if (a.tipo === 'lancamento') {
       if (a.loja_id !== lerConfig(db, 'terminal_loja_id')) throw new ErroNegocio('Este lançamento é de outra loja. Faça pelo app do dono.')
       r = deps.salvarLancamento(token, { tipo: a.lancamento_tipo === 'receita' ? 'receita' : 'despesa', categoria: String(a.categoria ?? 'Outros'), descricao: `${String(a.descricao || a.categoria || '')} · pela IA`.slice(0, 120), valorCentavos: Number(a.valor_centavos), data: String(a.data) })
+    } else if (a.tipo === 'produto') {
+      const cat = typeof a.categoria_id === 'string' && db.prepare('SELECT 1 FROM categorias WHERE id = ?').get(a.categoria_id) ? a.categoria_id : null
+      r = deps.salvarProduto(token, { nome: String(a.nome ?? ''), categoriaId: cat, unidade: a.unidade === 'KG' ? 'KG' : 'UN', precoCentavos: Number(a.preco_centavos), custoCentavos: s.permissoes.includes('produtos.custo') ? Number(a.custo_centavos ?? 0) : 0, fornecedor: '', ativo: true, codigos: typeof a.codigo === 'string' && a.codigo ? [a.codigo] : [] } as never)
     } else {
       const row = db.prepare('SELECT id, nome, categoria_id, unidade, preco_centavos, custo_centavos, fornecedor, ativo FROM produtos WHERE id = ? AND excluido_em IS NULL').get(String(a.produto_id)) as
         { id: string; nome: string; categoria_id: string | null; unidade: 'UN' | 'KG'; preco_centavos: number; custo_centavos: number; fornecedor: string; ativo: number } | undefined

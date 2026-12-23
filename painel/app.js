@@ -342,7 +342,7 @@ function sheetDespesa(id) {
 
 
 // ---------- Assistente (IA) ----------
-const SUGESTOES = ['Quanto vendemos hoje?', 'Quais os 5 sabores que mais venderam este mês?', 'Quais produtos estão com estoque baixo?', 'Qual produto tem a menor margem?', 'Tem validade vencendo?', 'Me dá uma ideia de promoção para esta semana']
+const SUGESTOES = ['Cadastra o 2L Napolitano a R$ 24,90, custo R$ 14,50', 'Quanto vendemos hoje?', 'Quais os 5 sabores que mais venderam este mês?', 'Quais produtos estão com estoque baixo?', 'Qual produto tem a menor margem?', 'Tem validade vencendo?', 'Me dá uma ideia de promoção para esta semana']
 function mdLeve(t) {
   return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n').map((l) => /^\s*[-•]\s+/.test(l) ? `<span class="li">• ${l.replace(/^\s*[-•]\s+/, '')}</span>` : l).join('<br>').replace(/<\/span><br>/g, '</span>')
 }
@@ -383,6 +383,17 @@ async function executarAcaoIA(a) {
     const l = { id: crypto.randomUUID(), loja_id: a.loja_id, tipo: a.lancamento_tipo === 'receita' ? 'receita' : 'despesa', categoria: String(a.categoria || 'Outros').slice(0, 40), descricao: `${a.descricao || a.categoria} · pela IA${quem ? ` (${quem})` : ''}`.slice(0, 120), valor_centavos: v, data: a.data, usuario_id: adm.id, criado_em: t, atualizado_em: t, versao: 1 }
     await alterar('lancamentos', l, 'POST')
     if (l.tipo === 'despesa') d.lancs.unshift(l)
+    return
+  }
+  if (a.tipo === 'produto') {
+    const nome = String(a.nome || '').trim().slice(0, 80), preco = Math.round(Number(a.preco_centavos)), custo = Math.max(0, Math.round(Number(a.custo_centavos) || 0))
+    if (nome.length < 2 || !(preco > 0)) throw new Error('Dados do produto inválidos.')
+    if (d.prods.some((x) => x.nome.toLowerCase() === nome.toLowerCase())) throw new Error('Já existe um produto com esse nome.')
+    const novo = { id: crypto.randomUUID(), nome, categoria_id: d.cats.some((c) => c.id === a.categoria_id) ? a.categoria_id : null, unidade: a.unidade === 'KG' ? 'KG' : 'UN', preco_centavos: preco, custo_centavos: custo, fornecedor: '', ativo: true, criado_em: t, atualizado_em: t, versao: 1 }
+    await alterar('produtos', novo, 'POST')
+    const cod = String(a.codigo || '').replace(/\D/g, '')
+    if (cod) { try { await alterar('produto_codigos_barras', { codigo: cod, produto_id: novo.id, criado_em: t }, 'POST') } catch { throw new Error('Produto cadastrado, mas o código de barras já existe em outro produto.') } }
+    d.prods.push({ ...novo, foto: null })
     return
   }
   const p = d.prods.find((x) => x.id === a.produto_id)

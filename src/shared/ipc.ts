@@ -212,7 +212,7 @@ export interface ResultadoEnvio { enviados: number; pendentes: number; comProble
 export type ResultadoNuvem = { ok: true } | { ok: false; mensagem: string }
 
 export interface MensagemIA { role: 'user' | 'assistant'; content: string }
-export interface AcaoIA { id: string; tipo: 'lancamento' | 'preco' | 'custo'; resumo: string; aviso?: string }
+export interface AcaoIA { id: string; tipo: 'lancamento' | 'preco' | 'custo' | 'produto'; resumo: string; aviso?: string }
 export type RespostaIA = { ok: true; resposta: string; acoes: AcaoIA[] } | { ok: false; mensagem: string }
 export type ResultadoSalvar = { ok: true; id: string } | { ok: false; erros: Record<string, string> }
 

@@ -212,7 +212,7 @@ export interface ResultadoEnvio { enviados: number; pendentes: number; comProble
 export type ResultadoNuvem = { ok: true } | { ok: false; mensagem: string }
 
 export interface MensagemIA { role: 'user' | 'assistant'; content: string }
-export interface AcaoIA { id: string; tipo: 'lancamento' | 'preco' | 'custo' | 'produto'; resumo: string; aviso?: string }
+export interface AcaoIA { id: string; tipo: 'lancamento' | 'preco' | 'custo' | 'produto' | 'estoque'; resumo: string; aviso?: string; detalhe?: string }
 export type RespostaIA = { ok: true; resposta: string; acoes: AcaoIA[] } | { ok: false; mensagem: string }
 export type ResultadoSalvar = { ok: true; id: string } | { ok: false; erros: Record<string, string> }
 
@@ -517,6 +517,9 @@ export interface Canais {
   'caixa:movimento': { args: [token: string, dados: MovimentoCaixaEntrada]; ret: string }
   'caixa:reabrir': { args: [token: string, numero: number, motivo: string, pinGerente?: string]; ret: void }
   'caixa:fiado': { args: [token: string]; ret: boolean }
+  'caixa:contagem': { args: [token: string]; ret: boolean }
+  'caixa:definirContagem': { args: [token: string, sim: boolean]; ret: void }
+  'caixa:fecharSemContagem': { args: [token: string]; ret: ResultadoFechamento }
   'caixa:definirFiado': { args: [token: string, sim: boolean]; ret: void }
   'caixa:conferir': { args: [token: string, contadoCentavos: number]; ret: { bateu: boolean } }
   'impressao:movimento': { args: [token: string, movimentoId: string]; ret: Promise<void> }
@@ -616,6 +619,9 @@ export const CANAIS: readonly Canal[] = [
   'caixa:movimento',
   'caixa:conferir',
   'caixa:fiado',
+  'caixa:contagem',
+  'caixa:definirContagem',
+  'caixa:fecharSemContagem',
   'caixa:definirFiado',
   'caixa:reabrir',
   'impressao:movimento',

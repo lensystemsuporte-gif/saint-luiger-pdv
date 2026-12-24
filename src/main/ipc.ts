@@ -83,9 +83,9 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     setTimeout(tick, 25_000).unref?.()
     setInterval(tick, 20_000).unref?.()
   }
-  const ia = criarIA(db, auth, nuvem.acessoAtual, opcoes.nuvem ?? semNuvem, { salvarLancamento: gestao.salvar, salvarProduto: produtos.salvar as never })
   const caixa = criarCaixa(db, auth, agora)
   const estoque = criarEstoque(db, auth, agora)
+  const ia = criarIA(db, auth, nuvem.acessoAtual, opcoes.nuvem ?? semNuvem, { salvarLancamento: gestao.salvar, salvarProduto: produtos.salvar as never, entradaLote: estoque.entradaLote })
   const funcionarios = criarFuncionarios(db, auth, agora)
   const semImpressora: Impressora = { listar: async () => [], imprimir: async () => { throw new ErroNegocio('Impressão não está disponível neste modo.') } }
   const fechamentos = criarFechamentos(db, auth, agora, opcoes.impressora ?? semImpressora)
@@ -172,6 +172,14 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
       }
       return r
     },
+    'caixa:fecharSemContagem': (token) => {
+      const r = caixa.fecharSemContagem(texto(token, 'token'))
+      // Depois de fechar o caixa é o melhor momento para guardar uma cópia: o dia terminou.
+      if (opcoes.pastaDados) {
+        try { criarBackup(db, opcoes.pastaDados, agora, 'fechamento') } catch (e) { opcoes.log?.(`backup do fechamento falhou: ${(e as Error).message}`) }
+      }
+      return r
+    },
     'fechamentos:relatorio': (token, tipo, ref) => fechamentos.relatorio(texto(token, 'token'), tipo, texto(ref, 'referencia')),
     'impressao:impressoras': (token) => fechamentos.impressoras(texto(token, 'token')),
     'impressao:definir': (token, nome) => fechamentos.definir(texto(token, 'token'), nome === null ? null : texto(nome, 'nome')),
@@ -217,6 +225,8 @@ export function criarHandlers(db: Banco, versao: string, agora: Relogio = () => 
     'caixa:reabrir': (token, n, m, pin) => caixa.reabrir(texto(token, 'token'), Number(n), String(m ?? ''), typeof pin === 'string' ? pin : undefined),
     'caixa:fiado': (token) => { auth.exigirPermissao(texto(token, 'token'), 'pdv.vender'); return caixa.fiadoAtivo() },
     'caixa:definirFiado': (token, sim) => caixa.definirFiado(texto(token, 'token'), sim === true),
+    'caixa:contagem': (token) => { auth.exigirPermissao(texto(token, 'token'), 'pdv.vender'); return caixa.contagemAtiva() },
+    'caixa:definirContagem': (token, sim) => caixa.definirContagem(texto(token, 'token'), sim === true),
     'caixa:conferir': (token, v) => caixa.conferir(texto(token, 'token'), Number(v)),
     'impressao:movimento': (token, id) => fechamentos.imprimirMovimento(texto(token, 'token'), texto(id, 'id')),
     'autorizacao:necessaria': (token, p) => caixa.precisaAutorizacao(texto(token, 'token'), texto(p, 'permissao')),

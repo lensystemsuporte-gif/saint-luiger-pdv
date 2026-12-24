@@ -147,3 +147,51 @@ describe('envio para a nuvem', () => {
     expect(a.chamadas.filter((c) => c.url.startsWith('auditoria')).length).toBeGreaterThan(0)
   })
 })
+
+describe('categoria com o mesmo nome em dois computadores', () => {
+  it('adota a categoria da nuvem, passa os produtos para ela e o movimento de estoque sobe depois', async () => {
+    const { db, relogio } = bancoConfigurado()
+    const auth = criarAuth(db, relogio.agora)
+    const prod = criarProdutos(db, auth, relogio.agora)
+    const a = db.prepare('SELECT id FROM usuarios WHERE codigo = 1').get() as { id: string }
+    const l = auth.entrar(a.id, '482915'); if (!l.ok) throw new Error('login')
+    const t = new Date().toISOString()
+    const idLocal = novoId(), idNuvem = novoId()
+    db.prepare('INSERT INTO categorias (id, nome, criado_em, atualizado_em) VALUES (?,?,?,?)').run(idLocal, 'Potes 2L', t, t)
+    const p = prod.salvar(l.sessao.token, { nome: 'Pote Chocolate 2L', categoriaId: idLocal, unidade: 'UN', precoCentavos: 3500, custoCentavos: 1950, fornecedor: '', ativo: true, codigos: [] })
+    if (!p.ok) throw new Error('p')
+    const enviados: { url: string; corpo: Record<string, unknown> }[] = []
+    const http: Http = async (url, init) => {
+      const u = url.replace('https://x.supabase.co/rest/v1/', '')
+      if (init.method === 'GET' && u.startsWith('categorias')) return { status: 200, json: async () => [{ id: idNuvem, nome: 'potes 2l', criado_em: t, atualizado_em: t, versao: 1, excluido_em: null }] }
+      if (init.method === 'POST' && u.startsWith('categorias') && init.body && JSON.parse(init.body).id === idLocal) return { status: 409, json: async () => ({ code: '23505', message: 'duplicate key value violates unique constraint "ux_categorias_nome"' }) }
+      enviados.push({ url: u, corpo: init.body ? JSON.parse(init.body) : {} })
+      return { status: 201, json: async () => ({}) }
+    }
+    const sync = criarSincronizacao(db, async () => 'tk', relogio.agora, { http, url: 'https://x.supabase.co', chavePublica: 'pub' })
+    for (let i = 0; i < 3; i++) await sync.ciclo()
+    expect((db.prepare('SELECT categoria_id FROM produtos WHERE id = ?').get(p.id) as { categoria_id: string }).categoria_id).toBe(idNuvem)
+    expect(db.prepare('SELECT COUNT(*) n FROM categorias WHERE id = ?').get(idLocal)).toEqual({ n: 0 })
+    const ultimoProduto = enviados.filter((e) => e.url.startsWith('produtos')).at(-1)
+    expect(ultimoProduto?.corpo.categoria_id).toBe(idNuvem)
+    expect(sync.contagens().comProblema).toBe(0)
+  })
+})
+
+describe('categoria repetida vindo da nuvem', () => {
+  it('ao receber, junta com a daqui sem travar o recebimento', async () => {
+    const { db, relogio } = bancoConfigurado()
+    const t = new Date().toISOString()
+    const idLocal = novoId(), idNuvem = novoId()
+    db.prepare('INSERT INTO categorias (id, nome, criado_em, atualizado_em) VALUES (?,?,?,?)').run(idLocal, 'Copões', t, t)
+    const http: Http = async (url, init) => {
+      const u = url.replace('https://x.supabase.co/rest/v1/', '')
+      if (init.method === 'GET' && u.startsWith('categorias')) return { status: 200, json: async () => (u.includes('atualizado_em=gt') ? [] : [{ id: idNuvem, nome: 'Copões', criado_em: t, atualizado_em: t, versao: 1, excluido_em: null }]) }
+      return { status: 200, json: async () => [] }
+    }
+    const sync = criarSincronizacao(db, async () => 'tk', relogio.agora, { http, url: 'https://x.supabase.co', chavePublica: 'pub' })
+    const r = await sync.puxar()
+    expect(r.erro).toBe('')
+    expect((db.prepare("SELECT id FROM categorias WHERE nome = 'Copões'").get() as { id: string }).id).toBe(idNuvem)
+  })
+})

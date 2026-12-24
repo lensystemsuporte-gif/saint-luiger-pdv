@@ -39,6 +39,9 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
   const trocarBobina = async (mm: 58 | 80) => { try { await window.api.invoke('impressao:bobina', token, mm); setImp((x) => (x ? { ...x, bobina: mm } : x)) } catch (e) { setErro(mensagemDe(e)) } }
   const trocarModo = async (m: 'direta' | 'windows') => { try { await window.api.invoke('impressao:modo', token, m); setImp((x) => (x ? { ...x, modo: m } : x)) } catch (e) { setErro(mensagemDe(e)) } }
   const trocarProdutos = async (sim: boolean) => { try { await window.api.invoke('impressao:produtos', token, sim); setImp((x) => (x ? { ...x, produtos: sim } : x)) } catch (e) { setErro(mensagemDe(e)) } }
+  const [contar, setContar] = useState<boolean | null>(null)
+  useEffect(() => { void window.api.invoke('caixa:contagem', token).then(setContar).catch(() => setContar(null)) }, [token])
+  const trocarContar = async (sim: boolean) => { try { await window.api.invoke('caixa:definirContagem', token, sim); setContar(sim) } catch (e) { setErro(mensagemDe(e)) } }
   const maior = Math.max(1, ...(r?.porOperador.map((o) => o.totalCentavos) ?? [1]))
   const dif = r?.diferencaTotalCentavos ?? 0
 
@@ -74,6 +77,12 @@ export function Fechamentos({ sessao }: { sessao: SessaoInfo }) {
           <label className="flex items-center gap-2 text-sm text-suave" title="Gasta bem mais papel">
             <input type="checkbox" checked={imp.produtos} onChange={(e) => void trocarProdutos(e.target.checked)} className="h-4 w-4 accent-marinho" />
             Imprimir lista de produtos
+          </label>
+        )}
+        {contar !== null && (
+          <label className="flex items-center gap-2 text-sm text-suave" title="Desligado: o caixa fecha com o valor do sistema, sem contar">
+            <input type="checkbox" checked={contar} onChange={(e) => void trocarContar(e.target.checked)} className="h-4 w-4 accent-marinho" />
+            Pedir contagem ao fechar
           </label>
         )}
         <button type="button" onClick={() => void imprimir()} disabled={!r} className="h-10 rounded-lg bg-marinho px-4 text-sm font-semibold text-white disabled:opacity-50">Imprimir</button>

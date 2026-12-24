@@ -160,7 +160,7 @@ describe('impressão', () => {
     a.caixa.fechar(ana, 6000)
     await a.fech.imprimirCaixa(ana, c.numero)
     expect(a.impressoes[1].html).toContain('FECHAMENTO DE CAIXA')
-    expect(a.impressoes[1].html).toContain('bateu')
+    expect(a.impressoes[1].html).toContain('DINHEIRO NA GAVETA')
     await expect(a.fech.imprimirCaixa(ana, 99999999)).rejects.toThrow(/não encontrado/)
   })
 

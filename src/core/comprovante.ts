@@ -52,8 +52,9 @@ export function linhasRelatorio(r: RelatorioPeriodo, e: DadosEmpresa, opcoes: { 
     L.push(traco(), 'CAIXAS')
     for (const c of r.caixas) {
       L.push(linha(`Caixa ${c.numero}`, c.operador), `  Abriu   ${hora(c.abertaEm)}`, c.fechadaEm ? `  Fechou  ${hora(c.fechadaEm)}` : '  (ainda aberto)')
-      if (c.esperadoCentavos !== null && c.contadoCentavos !== null) L.push(linha('  Dinheiro esperado', rs(c.esperadoCentavos)), linha('  Dinheiro contado', rs(c.contadoCentavos)))
-      if (c.diferencaCentavos !== null) L.push(linha('  Diferença', c.diferencaCentavos === 0 ? 'bateu' : `${c.diferencaCentavos > 0 ? 'sobra' : 'falta'} ${rs(Math.abs(c.diferencaCentavos))}`))
+      if (c.esperadoCentavos !== null && c.diferencaCentavos === 0) L.push(linha('  Dinheiro na gaveta', rs(c.esperadoCentavos)))
+      else if (c.esperadoCentavos !== null && c.contadoCentavos !== null) L.push(linha('  Dinheiro esperado', rs(c.esperadoCentavos)), linha('  Dinheiro contado', rs(c.contadoCentavos)))
+      if (c.diferencaCentavos !== null && c.diferencaCentavos !== 0) L.push(linha('  Diferença', c.diferencaCentavos === 0 ? 'bateu' : `${c.diferencaCentavos > 0 ? 'sobra' : 'falta'} ${rs(Math.abs(c.diferencaCentavos))}`))
     }
     L.push(linha('Diferença total', r.diferencaTotalCentavos === 0 ? 'nenhuma' : `${r.diferencaTotalCentavos > 0 ? '+' : '-'} ${rs(Math.abs(r.diferencaTotalCentavos))}`))
   }
@@ -118,7 +119,8 @@ export function linhasCaixa(d: DadosCaixa, e: DadosEmpresa): string[] {
     if (f.suprimentoCentavos) L.push(linha('Suprimentos', `+ ${rs(f.suprimentoCentavos)}`))
     if (f.sangriaCentavos) L.push(linha('Sangrias', `- ${rs(f.sangriaCentavos)}`))
     if (f.despesaCentavos) L.push(linha('Despesas', `- ${rs(f.despesaCentavos)}`))
-    L.push(traco(), linha('Dinheiro esperado', rs(f.esperadoCentavos)), linha('Dinheiro contado', rs(f.contadoCentavos)), linha('DIFERENÇA', f.diferencaCentavos === 0 ? 'bateu' : `${f.diferencaCentavos > 0 ? 'sobra' : 'falta'} ${rs(Math.abs(f.diferencaCentavos))}`))
+    if (f.diferencaCentavos === 0) L.push(traco(), linha('DINHEIRO NA GAVETA', rs(f.esperadoCentavos)))
+    else L.push(traco(), linha('Dinheiro esperado', rs(f.esperadoCentavos)), linha('Dinheiro contado', rs(f.contadoCentavos)), linha('DIFERENÇA', f.diferencaCentavos === 0 ? 'bateu' : `${f.diferencaCentavos > 0 ? 'sobra' : 'falta'} ${rs(Math.abs(f.diferencaCentavos))}`))
   }
   L.push(traco('='), '', '', '')
   return L

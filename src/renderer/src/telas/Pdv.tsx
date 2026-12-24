@@ -500,7 +500,19 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
   const [sangria, setSangria] = useState(false)
   const [aviso, setAviso] = useState('')
   const campo = useRef<HTMLInputElement>(null)
-  useEffect(() => { void window.api.invoke('caixa:resumo', token).then(setR) }, [token])
+  const [contar, setContar] = useState<boolean | null>(null)
+  const [fechando, setFechando] = useState(false)
+  useEffect(() => { void window.api.invoke('caixa:resumo', token).then(setR); void window.api.invoke('caixa:contagem', token).then(setContar).catch(() => setContar(false)) }, [token])
+  const imprimirFechamento = (numero: number) => {
+    setImpresso('Imprimindo o comprovante…')
+    window.api.invoke('impressao:caixa', token, numero).then(() => setImpresso('Comprovante enviado para a impressora.'), (e) => setImpresso(`Não imprimiu: ${mensagemDe(e)} Use "Imprimir de novo".`))
+  }
+  // Sem contagem: um clique fecha com o valor do sistema e imprime.
+  const fecharDireto = async () => {
+    if (fechando) return
+    setFechando(true); setErro('')
+    try { const f = await window.api.invoke('caixa:fecharSemContagem', token); setFeito(f); imprimirFechamento(f.numero) } catch (e) { setErro(mensagemDe(e)) } finally { setFechando(false) }
+  }
   const valor = lerReais(contado)
   const fecharDeVez = async () => {
     if (valor === null) { setErro('Informe o dinheiro contado.'); return }
@@ -508,8 +520,7 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
       const f = await window.api.invoke('caixa:fechar', token, valor)
       setFeito(f)
       // Comprovante de fechamento sai sozinho; se a impressora falhar, avisa na tela (o caixa já está fechado).
-      setImpresso('Imprimindo o comprovante…')
-      window.api.invoke('impressao:caixa', token, f.numero).then(() => setImpresso('Comprovante enviado para a impressora.'), (e) => setImpresso(`Não imprimiu: ${mensagemDe(e)} Use "Imprimir de novo".`))
+      imprimirFechamento(f.numero)
     } catch (e) { setErro(mensagemDe(e)) }
   }
   const fechar = async () => {
@@ -526,8 +537,17 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
     const d = feito.diferencaCentavos
     return (
       <Janela titulo={`Caixa nº ${feito.numero} fechado`} aoFechar={aoFechado}>
-        <p className="text-sm text-suave">Dinheiro esperado {formatarReais(feito.resumo.esperadoDinheiroCentavos)} · contado {formatarReais(feito.contadoCentavos)}</p>
-        <p className={`mt-3 text-3xl font-bold ${d === 0 ? 'text-emerald-700' : 'text-vermelho'}`}>{d === 0 ? 'Caixa batendo' : d > 0 ? `Sobra de ${formatarReais(d)}` : `Falta de ${formatarReais(-d)}`}</p>
+        {d === 0 ? (
+          <>
+            <p className="text-sm text-suave">Dinheiro na gaveta</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums text-emerald-700">{formatarReais(feito.resumo.esperadoDinheiroCentavos)}</p>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-suave">Dinheiro esperado {formatarReais(feito.resumo.esperadoDinheiroCentavos)} · contado {formatarReais(feito.contadoCentavos)}</p>
+            <p className="mt-3 text-3xl font-bold text-vermelho">{d > 0 ? `Sobra de ${formatarReais(d)}` : `Falta de ${formatarReais(-d)}`}</p>
+          </>
+        )}
         {impresso && <p role="status" className="mt-3 text-sm font-medium text-suave">{impresso}</p>}
         <div className="mt-6 flex gap-2">
           <button type="button" onClick={async () => { setImpresso('Imprimindo…'); try { await window.api.invoke('impressao:caixa', token, feito.numero); setImpresso('Comprovante enviado para a impressora.') } catch (e) { setImpresso(mensagemDe(e)) } }} className="h-12 flex-1 rounded-lg border border-linha bg-papel font-semibold shadow-cartao hover:border-[#c9cedd]">Imprimir de novo</button>
@@ -552,7 +572,14 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
           {r.despesaCentavos > 0 && <div className="flex justify-between text-suave"><dt>Despesas pagas</dt><dd className="tabular-nums">− {formatarReais(r.despesaCentavos)}</dd></div>}
         </dl>
       )}
-      <form onSubmit={(e) => { e.preventDefault(); void fechar() }} className="mt-4">
+      {contar === false && (
+        <div className="mt-4">
+          {r && <div className="flex items-baseline justify-between rounded-xl bg-fundo px-4 py-3"><span className="font-semibold">Dinheiro na gaveta</span><span className="text-2xl font-bold tabular-nums">{formatarReais(r.esperadoDinheiroCentavos)}</span></div>}
+          {erro && <p role="alert" className="mt-2 text-sm font-medium text-vermelho">{erro}</p>}
+          <button type="button" autoFocus disabled={fechando || !r} onClick={() => void fecharDireto()} className="mt-4 h-14 w-full rounded-lg bg-vermelho text-lg font-bold text-white disabled:opacity-60">{fechando ? 'Fechando…' : 'Fechar caixa e imprimir'}</button>
+        </div>
+      )}
+      {contar && <form onSubmit={(e) => { e.preventDefault(); void fechar() }} className="mt-4">
         <label htmlFor="contado" className="block text-sm font-semibold">Dinheiro contado na gaveta (R$)</label>
         <input id="contado" ref={campo} autoFocus disabled={naoBateu} value={contado} onChange={(e) => setContado(e.target.value)} inputMode="decimal" placeholder="0,00" className={`${entrada} mt-1`} />
         <p className="mt-1 text-xs text-suave">Conte primeiro; o sistema só mostra a diferença depois.</p>
@@ -569,7 +596,7 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
         ) : (
           <button type="submit" className="mt-4 h-12 w-full rounded-lg bg-vermelho font-bold text-white">Fechar caixa</button>
         )}
-      </form>
+      </form>}
     </Janela>
   )
 }
@@ -588,9 +615,8 @@ function MovimentoCaixa({ token, aoFechar, aoFeito, tipoInicial = 'sangria' }: {
   const [valor, setValor] = useState('')
   const [motivo, setMotivo] = useState('')
   const [pin, setPin] = useState('')
-  const [precisaPin, setPrecisaPin] = useState(false)
+  const precisaPin = false
   const [erro, setErro] = useState('')
-  useEffect(() => { void window.api.invoke('autorizacao:necessaria', token, 'caixa.sangria').then(setPrecisaPin) }, [token])
   const v = lerReais(valor)
   const confirmar = async () => {
     if (!v) { setErro('Informe o valor.'); return }

@@ -161,6 +161,18 @@ describe('fechamento', () => {
     expect(f.diferencaCentavos).toBe(7900 - 7980)
     expect(caixa.atual(adm)).toBeNull()
   })
+  it('sem contagem (padrão): fecha com o valor do sistema, sem diferença; com contagem ligada, exige contar', () => {
+    const { caixa, adm, picole } = ambiente()
+    expect(caixa.contagemAtiva()).toBe(false)
+    caixa.abrir(adm, 5000)
+    caixa.registrarVenda(adm, venda([{ produtoId: picole, qtdMilli: 10000 }], [{ forma: 'dinheiro', valorCentavos: 2000 }]))
+    const f = caixa.fecharSemContagem(adm)
+    expect(f.contadoCentavos).toBe(5000 + 1990)
+    expect(f.diferencaCentavos).toBe(0)
+    caixa.definirContagem(adm, true)
+    caixa.abrir(adm, 0)
+    expect(() => caixa.fecharSemContagem(adm)).toThrow(/contagem/)
+  })
   it('venda cancelada não entra na conta', () => {
     const { db, caixa, adm, picole } = ambiente()
     caixa.abrir(adm, 0)

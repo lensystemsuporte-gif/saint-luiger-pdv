@@ -23,7 +23,7 @@ const hojeSP = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 
 const dataOk = (s: unknown) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
 const uuidOk = (s: unknown) => typeof s === 'string' && /^[0-9a-f-]{36}$/i.test(s)
 
-type Ctx = { jwt: string; nivel: 'dono' | 'operacao'; lojas: { id: string; nome: string; codigo: string }[] }
+type Ctx = { jwt: string; papel?: string; nivel: 'dono' | 'operacao'; lojas: { id: string; nome: string; codigo: string }[] }
 
 async function ler(ctx: Ctx, caminho: string): Promise<any[]> {
   const out: any[] = []
@@ -176,6 +176,11 @@ const ACOES: Record<string, { d: string; p: any; req: string[]; dono?: boolean }
     p: { nome: { type: 'string' }, preco_reais: { type: 'number', description: 'preço de venda (do kg, se KG)' }, custo_reais: { type: 'number', description: 'quanto a loja paga (opcional)' }, categoria: { type: 'string', description: 'nome de uma categoria existente (opcional)' }, unidade: { type: 'string', enum: ['UN', 'KG'] }, codigo_barras: { type: 'string', description: 'só números (opcional)' } },
     req: ['nome', 'preco_reais'],
   },
+  propor_entrada_estoque: {
+    d: 'Propõe dar ENTRADA no estoque da loja deste computador (mercadoria que chegou). Mande TODOS os itens numa chamada só, com o nome do produto como está escrito e a quantidade em unidades (ou kg). NÃO lança: o usuário confere a lista e toca em Confirmar. A resposta diz quais nomes não foram encontrados: avise o usuário deles.',
+    p: { itens: { type: 'array', items: { type: 'object', properties: { produto: { type: 'string' }, quantidade: { type: 'number' } }, required: ['produto', 'quantidade'] } }, motivo: { type: 'string', description: 'ex.: Nota FAC 1/1768' } },
+    req: ['itens'],
+  },
   propor_alterar_custo: {
     d: 'Propõe mudar o custo (quanto a loja paga) de um produto. NÃO muda: o usuário confirma.',
     p: { produto_id: { type: 'string' }, novo_custo_reais: { type: 'number' } },
@@ -194,6 +199,42 @@ async function montarAcao(ctx: Ctx, nome: string, i: any): Promise<{ acao?: any;
     const tipo = i.tipo === 'receita' ? 'receita' : 'despesa'
     const a = { tipo: 'lancamento', lancamento_tipo: tipo, valor_centavos: v, categoria: String(i.categoria).slice(0, 40), descricao: String(i.descricao ?? '').slice(0, 120), data: dataOk(i.data) ? i.data : hojeSP(), loja_id: loja }
     return { acao: { ...a, resumo: `Lançar ${tipo} de ${reais(v)} · ${a.categoria}${a.descricao ? ' · ' + a.descricao : ''} · ${a.data.split('-').reverse().join('/')} · ${nomeLoja(ctx, loja)}` } }
+  }
+  if (nome === 'propor_entrada_estoque') {
+    if (ctx.papel !== 'terminal') return { erro: 'entrada de estoque só pode ser feita pela IA do computador da loja (PDV), não pelo app do dono' }
+    const itens = Array.isArray(i.itens) ? i.itens.slice(0, 300) : []
+    if (!itens.length) return { erro: 'nenhum item' }
+    const prods = await ler(ctx, 'produtos?select=id,nome,unidade&excluido_em=is.null&ativo=is.true&limit=5000')
+    const norm = (t: string) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s+(l|g|kg|ml|litros?)\b/g, '$1$2').replace(/litros?\b/g, 'l').replace(/(?<!\d)\.|\.(?!\d)/g, ' ').replace(/[^a-z0-9.]+/g, ' ').replace(/\b(st|sl|saint|luiger|sorvete|picole|pote|un|c|op)\b/g, ' ').replace(/\s+/g, ' ').trim()
+    const base = prods.map((p: any) => ({ ...p, n: norm(p.nome), t: new Set(norm(p.nome).split(' ').filter(Boolean)) }))
+    const achar = (q: string) => {
+      const nq = norm(q)
+      if (!nq) return null
+      const ex = base.filter((p: any) => p.n === nq)
+      if (ex.length === 1) return ex[0]
+      const tq = nq.split(' ').filter(Boolean)
+      const casa = (p: any, w: string) => p.t.has(w) || (w.length >= 2 && !/\d/.test(w) && [...p.t].some((x: string) => x.startsWith(w)))
+      let tem = base.filter((p: any) => tq.every((w) => p.t.has(w)))
+      if (!tem.length) tem = base.filter((p: any) => tq.every((w) => casa(p, w)))
+      if (tem.length === 1) return tem[0]
+      if (tem.length > 1) { const menor = tem.sort((a: any, b: any) => a.t.size - b.t.size); return menor[0].t.size < menor[1].t.size ? menor[0] : null }
+      const nota = base.map((p: any) => ({ p, s: tq.filter((w) => casa(p, w)).length / Math.max(tq.length, p.t.size) })).sort((a: any, b: any) => b.s - a.s)
+      return nota[0] && nota[0].s >= 0.75 && (!nota[1] || nota[1].s < nota[0].s) ? nota[0].p : null
+    }
+    const ok = new Map<string, { produto_id: string; nome: string; quantidade: number }>()
+    const falta: string[] = []
+    for (const it of itens) {
+      const q = Number(it?.quantidade)
+      const p = achar(String(it?.produto ?? ''))
+      if (!p || !(q > 0 && q <= 99999) || (p.unidade === 'UN' && !Number.isInteger(q))) { falta.push(String(it?.produto ?? '?').slice(0, 60)); continue }
+      const ja = ok.get(p.id)
+      ok.set(p.id, { produto_id: p.id, nome: p.nome, quantidade: Math.round(((ja?.quantidade ?? 0) + q) * 1000) / 1000 })
+    }
+    if (!ok.size) return { erro: 'nenhum desses produtos foi encontrado no cadastro: ' + falta.join('; ') }
+    const lista = [...ok.values()]
+    const total = lista.reduce((a, x) => a + x.quantidade, 0)
+    const motivo = String(i.motivo ?? '').trim().slice(0, 100) || 'Entrada de mercadoria'
+    return { acao: { tipo: 'estoque', itens: lista, motivo, resumo: `Dar entrada no estoque: ${lista.length} produtos, ${total.toLocaleString('pt-BR')} unidades · ${motivo}`, detalhe: lista.map((x) => `${x.nome}: +${x.quantidade.toLocaleString('pt-BR')}`).join('\n'), nao_encontrados: falta } }
   }
   if (nome === 'propor_cadastrar_produto') {
     const n = String(i.nome ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
@@ -260,7 +301,7 @@ Deno.serve(async (req) => {
     if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return resp({ erro: 'Mensagem vazia.' }, 400)
     if (!(await contarUso(u.id))) return resp({ erro: `Limite de ${LIMITE_DIA} perguntas por dia atingido. Amanhã libera de novo.` }, 429)
 
-    const ctx: Ctx = { jwt, nivel, lojas: [] }
+    const ctx: Ctx = { jwt, papel, nivel, lojas: [] }
     ctx.lojas = (await ler(ctx, 'lojas?select=id,nome,codigo&excluido_em=is.null&order=codigo')) as Ctx['lojas']
 
     const permitido = (x: { dono?: boolean }) => nivel === 'dono' || !x.dono
@@ -286,7 +327,7 @@ Regras:
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'x-api-key': CHAVE, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: MODELO, max_tokens: 3000, system, tools, messages: conversa }),
+        body: JSON.stringify({ model: MODELO, max_tokens: 6000, system, tools, messages: conversa }),
       })
       if (!r.ok) { console.error('anthropic', r.status, (await r.text()).slice(0, 300)); return resp({ erro: r.status === 429 || r.status === 529 ? 'A IA está ocupada. Tente de novo em um minuto.' : 'A IA não respondeu agora. Tente de novo.' }, 502) }
       const m = await r.json()
@@ -301,7 +342,7 @@ Regras:
           if (LEITURA[t.name] && permitido(LEITURA[t.name])) saida = await LEITURA[t.name].f(ctx, t.input ?? {})
           else if (ACOES[t.name] && permitido(ACOES[t.name])) {
             const { acao, erro } = await montarAcao(ctx, t.name, t.input ?? {})
-            if (acao) { acao.id = crypto.randomUUID(); acoes.push(acao); saida = 'Proposta mostrada ao usuário com o botão Confirmar. Ainda NÃO foi feita.' } else saida = 'Não foi possível propor: ' + erro
+            if (acao) { acao.id = crypto.randomUUID(); acoes.push(acao); saida = 'Proposta mostrada ao usuário com o botão Confirmar. Ainda NÃO foi feita.' + (acao.nao_encontrados?.length ? ' NÃO encontrados no cadastro (avise o usuário, sugira cadastrar ou conferir o nome): ' + acao.nao_encontrados.join('; ') : ''); delete acao.nao_encontrados } else saida = 'Não foi possível propor: ' + erro
           } else saida = 'Ferramenta não permitida.'
         } catch (e) { saida = 'Erro ao consultar: ' + (e as Error).message }
         resultados.push({ type: 'tool_result', tool_use_id: t.id, content: JSON.stringify(saida).slice(0, 30000) })

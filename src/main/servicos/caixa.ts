@@ -260,7 +260,8 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     if (!Number.isInteger(d.valorCentavos) || d.valorCentavos <= 0 || d.valorCentavos > 99_999_999) throw new ErroNegocio('Valor inválido.')
     const motivo = (d.motivo ?? '').trim().slice(0, 120)
     if (motivo.length < 3) throw new ErroNegocio('Informe o motivo.')
-    const autorizadoPor = autor.autorizar(u, 'caixa.sangria', d.pinGerente, `Caixa: ${d.tipo}`)
+    // Sangria, suprimento e despesa não pedem PIN de gerente (a loja não tem gerente): fica registrado quem fez e sai o comprovante com assinatura.
+    const autorizadoPor = u.usuario.id
     const idMov = novoId()
     transacao(db, () => {
       const s = sessaoAberta()
@@ -308,11 +309,27 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'FIADO_' + (sim ? 'LIGADO' : 'DESLIGADO'), detalhe: '' })
   }
 
+  /** Pedir a contagem do dinheiro no fechamento? Desligado: fecha com o valor do sistema e só imprime. */
+  const contagemAtiva = (): boolean => lerConfig(db, 'fechamento_contagem') === '1'
+  function definirContagem(token: string, sim: boolean): void {
+    const s = auth.exigirPermissao(token, 'todas_lojas')
+    gravarConfig(db, 'fechamento_contagem', sim ? '1' : '0', agora)
+    auditar(db, agora, { usuarioId: s.usuario.id, lojaId: lerConfig(db, 'terminal_loja_id'), acao: 'CONTAGEM_FECHAMENTO_' + (sim ? 'LIGADA' : 'DESLIGADA'), detalhe: '' })
+  }
+  /** Fecha sem contar: o dinheiro da gaveta fica igual ao que o sistema calculou (sem sobra nem falta). */
+  function fecharSemContagem(token: string): ResultadoFechamento {
+    auth.exigirPermissao(token, 'caixa.fechar')
+    if (contagemAtiva()) throw new ErroNegocio('Este caixa precisa da contagem do dinheiro para fechar.')
+    const s = sessaoAberta()
+    if (!s) throw new ErroNegocio('Não há caixa aberto neste computador.')
+    return fechar(token, montarResumo(s).esperadoDinheiroCentavos)
+  }
+
   function precisaAutorizacao(token: string, permissao: string): boolean {
     const s = auth.sessaoAtual(token)
     if (!s) throw new ErroNegocio('Sessão expirada. Entre novamente.')
     return autor.necessaria(s, permissao)
   }
 
-  return { atual, abrir, resumo, conferir, fechar, reabrir, fiadoAtivo, definirFiado, registrarVenda, vendasDoCaixa, cancelarVenda, movimento, precisaAutorizacao }
+  return { atual, abrir, resumo, conferir, fechar, reabrir, fiadoAtivo, definirFiado, contagemAtiva, definirContagem, fecharSemContagem, registrarVenda, vendasDoCaixa, cancelarVenda, movimento, precisaAutorizacao }
 }

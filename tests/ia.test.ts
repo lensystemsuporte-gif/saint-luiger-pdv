@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { criarAuth } from '../src/main/servicos/auth'
+import { criarEstoque } from '../src/main/servicos/estoque'
 import { criarIA } from '../src/main/servicos/ia'
 import { criarGestao } from '../src/main/servicos/gestao'
 import { criarProdutos } from '../src/main/servicos/produtos'
@@ -21,7 +22,8 @@ function montar(resposta: (corpo: Record<string, unknown>) => { status: number; 
   }
   const gestao = criarGestao(db, auth, relogio.agora)
   const produtos = criarProdutos(db, auth, relogio.agora)
-  const ia = criarIA(db, auth, async () => 'tk-terminal', { http, url: 'https://x.supabase.co', chavePublica: 'pub' }, { salvarLancamento: gestao.salvar, salvarProduto: produtos.salvar as never })
+  const estoque = criarEstoque(db, auth, relogio.agora)
+  const ia = criarIA(db, auth, async () => 'tk-terminal', { http, url: 'https://x.supabase.co', chavePublica: 'pub' }, { salvarLancamento: gestao.salvar, salvarProduto: produtos.salvar as never, entradaLote: estoque.entradaLote })
   return { db, relogio, auth, ia, enviados, token: l.sessao.token, produtos }
 }
 
@@ -92,5 +94,30 @@ describe('IA cadastra produto', () => {
     const p = m.db.prepare("SELECT id, preco_centavos, custo_centavos FROM produtos WHERE nome = '2L Napolitano'").get() as { id: string; preco_centavos: number; custo_centavos: number }
     expect(p.preco_centavos).toBe(2490); expect(p.custo_centavos).toBe(1450)
     expect(m.db.prepare('SELECT produto_id FROM produto_codigos_barras WHERE codigo = ?').get('7896256601547')).toEqual({ produto_id: p.id })
+  })
+})
+
+describe('IA dá entrada no estoque', () => {
+  it('mostra a lista e só lança no Confirmar, pelo serviço de estoque', async () => {
+    let acoes: unknown[] = []
+    const m = montar(() => ({ status: 200, body: { resposta: 'Confira.', acoes } }))
+    const s = m.produtos.salvar(m.token, { nome: 'Alegria Uva', categoriaId: null, unidade: 'UN', precoCentavos: 200, custoCentavos: 114, fornecedor: '', ativo: true, codigos: [] } as never)
+    if (!s.ok) throw new Error('prod')
+    acoes = [{ tipo: 'estoque', itens: [{ produto_id: s.id, nome: 'Alegria Uva', quantidade: 90 }], motivo: 'Nota 1768', resumo: 'Dar entrada no estoque: 1 produto', detalhe: 'Alegria Uva: +90' }]
+    const r = await m.ia.perguntar(m.token, [{ role: 'user', content: 'dá entrada' }])
+    if (!r.ok) throw new Error('falhou')
+    expect(r.acoes[0].detalhe).toBe('Alegria Uva: +90')
+    const saldo = () => (m.db.prepare('SELECT COALESCE(SUM(qtd_milli),0) q FROM estoque_movimentos WHERE produto_id = ?').get(s.id) as { q: number }).q
+    expect(saldo()).toBe(0)
+    expect(m.ia.executar(m.token, r.acoes[0].id).ok).toBe(true)
+    expect(saldo()).toBe(90000)
+    expect(() => m.ia.executar(m.token, r.acoes[0].id)).toThrow()
+  })
+
+  it('avisa quando o produto ainda não chegou neste computador', async () => {
+    const m = montar(() => ({ status: 200, body: { resposta: 'ok', acoes: [{ tipo: 'estoque', itens: [{ produto_id: crypto.randomUUID(), nome: 'Gigaton Avelã', quantidade: 40 }], resumo: 'x' }] } }))
+    const r = await m.ia.perguntar(m.token, [{ role: 'user', content: 'dá entrada' }])
+    if (!r.ok) throw new Error('falhou')
+    expect(() => m.ia.executar(m.token, r.acoes[0].id)).toThrow(/Gigaton Avelã/)
   })
 })

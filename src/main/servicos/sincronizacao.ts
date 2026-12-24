@@ -77,6 +77,33 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
     throw new ErroEnvio(msg, r.status === 401 || r.status === 408 || r.status === 429 || r.status >= 500)
   }
 
+  /**
+   * Categoria com o mesmo nome criada em dois computadores (ex.: as categorias que vêm prontas na instalação).
+   * A nuvem aceita só uma por nome: aqui adotamos a da nuvem e passamos os produtos daqui para ela.
+   */
+  function mesclarCategoria(nuvem: Record<string, unknown>, jaEmTransacao = false): boolean {
+    const idNuvem = String(nuvem.id)
+    const local = db.prepare('SELECT id FROM categorias WHERE lower(nome) = lower(?) AND excluido_em IS NULL AND id <> ?').get(String(nuvem.nome), idNuvem) as { id: string } | undefined
+    if (!local) return false
+    const t = agora().toISOString()
+    const fazer = () => {
+      db.prepare("UPDATE categorias SET nome = nome || ' #' || id WHERE id = ?").run(local.id)
+      const existe = db.prepare('SELECT 1 FROM categorias WHERE id = ?').get(idNuvem)
+      if (!existe) {
+        const colunas = (db.prepare('PRAGMA table_info(categorias)').all() as { name: string }[]).map((c) => c.name).filter((c) => c in nuvem)
+        const val = colunas.map((c) => { const v = nuvem[c]; return typeof v === 'string' && c.endsWith('_em') ? new Date(v).toISOString() : (v ?? null) }) as (string | number | null)[]
+        db.prepare(`INSERT INTO categorias (${colunas.join(',')}) VALUES (${colunas.map(() => '?').join(',')})`).run(...val)
+      }
+      db.prepare('UPDATE produtos SET categoria_id = ?, atualizado_em = ?, versao = versao + 1 WHERE categoria_id = ?').run(idNuvem, t, local.id)
+      db.prepare('DELETE FROM categorias WHERE id = ?').run(local.id)
+      // A categoria da nuvem já está lá; a antiga daqui não existe mais.
+      db.prepare("DELETE FROM sync_outbox WHERE enviado_em IS NULL AND entidade = 'categorias' AND entidade_id IN (?, ?)").run(idNuvem, local.id)
+    }
+    if (jaEmTransacao) fazer()
+    else transacao(db, fazer)
+    return true
+  }
+
   const filtroPk = (t: TabelaSync, valores: string[]): string => t.pk.map((c, i) => `${c}=eq.${encodeURIComponent(valores[i])}`).join('&')
 
   async function enviarLinha(token: string, nome: string, entidadeId: string): Promise<'enviado' | 'ignorado'> {
@@ -92,6 +119,16 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
     }
     if (t.onde && !db.prepare(`SELECT 1 AS x FROM ${t.nome} WHERE ${ondePk} AND (${t.onde})`).get(...valores)) return 'ignorado'
     const corpo = linhaPara(t, row)
+    if (t.nome === 'categorias') {
+      try { await chamar(token, 'POST', `categorias?on_conflict=id`, corpo, 'resolution=ignore-duplicates,return=minimal') } catch (e) {
+        if (!(e instanceof ErroEnvio) || !e.message.includes('ux_categorias_nome')) throw e
+        const r = await op.http(`${op.url}/rest/v1/categorias?select=*&excluido_em=is.null&nome=ilike.${encodeURIComponent(String(row.nome).replace(/[%*_\\]/g, (c) => '\\' + c))}`, { method: 'GET', headers: { apikey: op.chavePublica, Authorization: `Bearer ${token}` } })
+        const achadas = r.status >= 200 && r.status < 300 ? ((await r.json()) as Record<string, unknown>[]) : []
+        const igual = achadas.find((c) => String(c.nome).toLowerCase() === String(row.nome).toLowerCase())
+        if (!igual || !mesclarCategoria(igual)) throw e
+        return 'enviado'
+      }
+    }
     if (t.modo === 'mesclar') {
       await chamar(token, 'POST', `${t.nome}?on_conflict=${t.pk.join(',')}`, corpo, 'resolution=merge-duplicates,return=minimal')
       return 'enviado'
@@ -118,6 +155,8 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
       if (!token) return { enviados, ...contagens(), erro: 'Sem conexão com a nuvem.' }
       const marcar = db.prepare('UPDATE sync_outbox SET enviado_em = ?, erro = NULL WHERE enviado_em IS NULL AND entidade = ? AND entidade_id = ? AND id <= ?')
       const falha = db.prepare('UPDATE sync_outbox SET tentativas = tentativas + 1, erro = ? WHERE enviado_em IS NULL AND entidade = ? AND entidade_id = ? AND id <= ?')
+      // Já sabemos resolver nomes de categoria repetidos: tenta de novo os que tinham travado por isso.
+      db.prepare("UPDATE sync_outbox SET tentativas = 0 WHERE enviado_em IS NULL AND erro LIKE '%ux_categorias_nome%'").run()
       const fila = db.prepare(`SELECT entidade, entidade_id, MAX(id) AS ate, MIN(id) AS primeiro FROM sync_outbox
         WHERE enviado_em IS NULL AND tentativas < ${MAX_TENTATIVAS} GROUP BY entidade, entidade_id ORDER BY primeiro LIMIT ?`).all(limite) as { entidade: string; entidade_id: string; ate: number }[]
       for (const f of fila) {
@@ -131,7 +170,11 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
           falha.run(x.message.slice(0, 300), f.entidade, f.entidade_id, f.ate)
         }
       }
-      if (enviados > 0) gravarConfig(db, 'sync_ultimo_envio', agora().toISOString(), agora)
+      if (enviados > 0) {
+        gravarConfig(db, 'sync_ultimo_envio', agora().toISOString(), agora)
+        // Recusas por "referência que ainda não existe na nuvem" (ex.: movimento de um produto que ainda não subiu): tenta de novo.
+        db.prepare("UPDATE sync_outbox SET tentativas = 0 WHERE enviado_em IS NULL AND tentativas > 0 AND erro LIKE '%23503%'").run()
+      }
       if (!erro) await enviarStatus(token, '')
     } finally {
       rodando = false
@@ -184,6 +227,7 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
       const antes = (db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM sync_outbox').get() as { m: number }).m
       for (const l of linhas) {
         const pk = String(l[t.pk])
+        if (t.nome === 'categorias' && !l.excluido_em && mesclarCategoria(l, true)) { n++; continue }
         if (t.versao) {
           const local = db.prepare(`SELECT versao FROM ${t.nome} WHERE ${t.pk} = ?`).get(pk) as { versao: number } | undefined
           if (local && Number(l.versao ?? 1) <= local.versao) continue

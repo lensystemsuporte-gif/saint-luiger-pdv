@@ -1,0 +1,27 @@
+name: Atualizar IA na nuvem
+
+# Toda vez que a função da IA muda no GitHub, ela é publicada sozinha no Supabase.
+# Precisa (uma vez só) do segredo SUPABASE_ACCESS_TOKEN em Settings → Secrets → Actions.
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/functions/ia/**']
+  workflow_dispatch:
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Falta o segredo?
+        if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: echo "::warning::Cadastre o segredo SUPABASE_ACCESS_TOKEN para a IA ser atualizada sozinha."
+      - uses: supabase/setup-cli@v1
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        with:
+          version: latest
+      - name: Publicar função ia
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: supabase functions deploy ia --project-ref edmtrzyjveslhaqbwsor --no-verify-jwt

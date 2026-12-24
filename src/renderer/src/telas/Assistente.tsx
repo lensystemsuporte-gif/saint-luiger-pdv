@@ -74,6 +74,7 @@ export function Assistente({ sessao }: { sessao: SessaoInfo }) {
               {m.acoes?.map((a) => (
                 <div key={a.id} className="mt-3 rounded-xl bg-white p-3 ring-1 ring-linha">
                   <div className="flex gap-2 font-semibold"><span className="mt-0.5 text-marinho"><Brilho c="h-4 w-4" /></span><span>{a.resumo}</span></div>
+                  {a.detalhe ? <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-white/70 p-2 font-sans text-sm text-suave">{a.detalhe}</pre> : null}
                   {a.aviso ? <p className="mt-2 text-sm text-suave">{a.aviso}</p>
                     : a.estado === 'feito' ? <p className="mt-2 text-sm font-semibold text-ok">✓ Feito</p>
                     : a.estado === 'descartado' ? <p className="mt-2 text-sm text-suave">Descartado</p>

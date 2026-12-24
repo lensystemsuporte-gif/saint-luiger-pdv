@@ -8,6 +8,7 @@ interface Pendente { acao: AcaoIA & Record<string, unknown>; usuarioId: string; 
 interface Deps {
   salvarLancamento: (token: string, d: { tipo: 'receita' | 'despesa'; categoria: string; descricao: string; valorCentavos: number; data: string }) => ResultadoSalvar
   salvarProduto: (token: string, d: never) => ResultadoSalvar
+  entradaLote?: (token: string, itens: { produtoId: string; qtdMilli: number }[], motivo: string) => { itens: number }
 }
 
 /**
@@ -40,15 +41,16 @@ export function criarIA(db: Banco, auth: Auth, acesso: () => Promise<string | nu
     for (const [k, p] of pendentes) if (p.expira < agoraMs) pendentes.delete(k)
     const lojaAqui = lerConfig(db, 'terminal_loja_id')
     const acoes: AcaoIA[] = []
-    for (const a of Array.isArray(j.acoes) ? j.acoes.slice(0, 5) : []) {
+    for (const a of Array.isArray(j.acoes) ? j.acoes.slice(0, 20) : []) {
       if (!a || typeof a !== 'object') continue
       const x = a as Record<string, unknown>
-      if (!['lancamento', 'preco', 'custo', 'produto'].includes(String(x.tipo)) || typeof x.resumo !== 'string') continue
+      if (!['lancamento', 'preco', 'custo', 'produto', 'estoque'].includes(String(x.tipo)) || typeof x.resumo !== 'string') continue
       const id = crypto.randomUUID()
       const outraLoja = x.tipo === 'lancamento' && x.loja_id !== lojaAqui
       const acao = { ...x, id, tipo: x.tipo as AcaoIA['tipo'], resumo: x.resumo.slice(0, 200), aviso: outraLoja ? 'É de outra loja: faça pelo app do dono.' : undefined }
       pendentes.set(id, { acao, usuarioId: s.usuario.id, expira: agoraMs + 30 * 60_000 })
-      acoes.push({ id, tipo: acao.tipo, resumo: acao.resumo, aviso: acao.aviso })
+      const detalhe = typeof x.detalhe === 'string' ? x.detalhe.slice(0, 6000) : undefined
+      acoes.push({ id, tipo: acao.tipo, resumo: acao.resumo, aviso: acao.aviso, detalhe })
     }
     return { ok: true, resposta: typeof j.resposta === 'string' ? j.resposta.slice(0, 8000) : '', acoes }
   }
@@ -64,6 +66,18 @@ export function criarIA(db: Banco, auth: Auth, acesso: () => Promise<string | nu
     if (a.tipo === 'lancamento') {
       if (a.loja_id !== lerConfig(db, 'terminal_loja_id')) throw new ErroNegocio('Este lançamento é de outra loja. Faça pelo app do dono.')
       r = deps.salvarLancamento(token, { tipo: a.lancamento_tipo === 'receita' ? 'receita' : 'despesa', categoria: String(a.categoria ?? 'Outros'), descricao: `${String(a.descricao || a.categoria || '')} · pela IA`.slice(0, 120), valorCentavos: Number(a.valor_centavos), data: String(a.data) })
+    } else if (a.tipo === 'estoque') {
+      if (!deps.entradaLote) throw new ErroNegocio('Entrada de estoque indisponível.')
+      const brutos = Array.isArray(a.itens) ? (a.itens as { produto_id?: unknown; nome?: unknown; quantidade?: unknown }[]) : []
+      const faltam: string[] = []
+      const itens = brutos.flatMap((x) => {
+        const p = db.prepare('SELECT id FROM produtos WHERE id = ? AND excluido_em IS NULL').get(String(x.produto_id)) as { id: string } | undefined
+        if (!p) { faltam.push(String(x.nome ?? '?')); return [] }
+        return [{ produtoId: p.id, qtdMilli: Math.round(Number(x.quantidade) * 1000) }]
+      })
+      if (faltam.length) throw new ErroNegocio(`Ainda não chegaram neste computador: ${faltam.slice(0, 5).join(', ')}${faltam.length > 5 ? '…' : ''}. Espere 1 minuto e confirme de novo.`)
+      const res = deps.entradaLote(token, itens, `${String(a.motivo ?? 'Entrada de mercadoria')} · pela IA`.slice(0, 120))
+      r = { ok: true, id: String(res.itens) }
     } else if (a.tipo === 'produto') {
       const cat = typeof a.categoria_id === 'string' && db.prepare('SELECT 1 FROM categorias WHERE id = ?').get(a.categoria_id) ? a.categoria_id : null
       r = deps.salvarProduto(token, { nome: String(a.nome ?? ''), categoriaId: cat, unidade: a.unidade === 'KG' ? 'KG' : 'UN', precoCentavos: Number(a.preco_centavos), custoCentavos: s.permissoes.includes('produtos.custo') ? Number(a.custo_centavos ?? 0) : 0, fornecedor: '', ativo: true, codigos: typeof a.codigo === 'string' && a.codigo ? [a.codigo] : [] } as never)

@@ -141,3 +141,17 @@ describe('estoque rápido', () => {
     expect(s.find((x) => x.produtoId === p2)?.saldoMilli).toBe(5000)
   })
 })
+
+describe('avisar que um produto acabou', () => {
+  it('a funcionária avisa; vira registro que sobe para a nuvem; repetido na mesma hora não duplica', () => {
+    const { db, est, picole, acai, usuario } = ambiente()
+    const op = usuario(7, 'operador', '713529')
+    const r = est.avisarFalta(op, [picole, acai], 'vitrine vazia')
+    expect(r).toEqual({ avisados: 2, repetidos: 0 })
+    const linhas = db.prepare("SELECT detalhe, loja_id FROM auditoria WHERE acao = 'PRODUTO_ACABOU' ORDER BY detalhe").all() as { detalhe: string; loja_id: string }[]
+    expect(linhas.map((l) => l.detalhe)).toEqual(['Açaí — vitrine vazia', 'Picolé — vitrine vazia'])
+    expect(linhas[0].loja_id).toBe(lojaPadrao(db))
+    expect(est.avisarFalta(op, [picole])).toEqual({ avisados: 0, repetidos: 1 })
+    expect(() => est.avisarFalta(op, [])).toThrow(/Escolha/)
+  })
+})

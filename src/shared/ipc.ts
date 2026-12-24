@@ -508,6 +508,7 @@ export interface Canais {
   'estoque:movimentar': { args: [token: string, dados: { produtoId: string; tipo: 'entrada' | 'perda' | 'saida'; qtdMilli: number; motivo: string; lote?: string; validade?: string }]; ret: void }
   'estoque:validades': { args: [token: string]; ret: ValidadeLinha[] }
   'estoque:ajustar': { args: [token: string, dados: { produtoId: string; contadoMilli: number; motivo: string }]; ret: { diferencaMilli: number } }
+  'estoque:avisarFalta': { args: [token: string, produtoIds: string[], obs: string]; ret: { avisados: number; repetidos: number } }
   'estoque:entradaLote': { args: [token: string, itens: { produtoId: string; qtdMilli: number; lote?: string; validade?: string }[], motivo: string]; ret: { itens: number } }
   'estoque:contagemLote': { args: [token: string, itens: { produtoId: string; contadoMilli: number }[]]; ret: { ajustados: number } }
   'estoque:minimo': { args: [token: string, produtoId: string, minimoMilli: number]; ret: void }
@@ -611,6 +612,7 @@ export const CANAIS: readonly Canal[] = [
   'estoque:validades',
   'estoque:ajustar',
   'estoque:entradaLote',
+  'estoque:avisarFalta',
   'estoque:contagemLote',
   'estoque:minimo',
   'estoque:historico',

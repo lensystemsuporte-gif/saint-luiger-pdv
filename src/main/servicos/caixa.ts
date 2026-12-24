@@ -253,23 +253,19 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     })
   }
 
-  /** Sangria (tirar dinheiro), suprimento (pôr troco) e despesa paga pelo caixa. Todos exigem motivo. */
+  /** Sangria (tirar dinheiro), suprimento (pôr troco) e despesa paga pelo caixa. Basta o valor; o motivo é opcional. */
   function movimento(token: string, d: MovimentoCaixaEntrada): string {
     const u = auth.exigirPermissao(token, 'pdv.vender')
     if (!['sangria', 'suprimento', 'despesa'].includes(d.tipo)) throw new ErroNegocio('Tipo de movimento inválido.')
     if (!Number.isInteger(d.valorCentavos) || d.valorCentavos <= 0 || d.valorCentavos > 99_999_999) throw new ErroNegocio('Valor inválido.')
-    const motivo = (d.motivo ?? '').trim().slice(0, 120)
-    if (motivo.length < 3) throw new ErroNegocio('Informe o motivo.')
+    // Motivo é opcional: em branco, fica o nome do movimento.
+    const motivo = (d.motivo ?? '').trim().slice(0, 120) || { sangria: 'Sangria', suprimento: 'Suprimento', despesa: 'Despesa' }[d.tipo]
     // Sangria, suprimento e despesa não pedem PIN de gerente (a loja não tem gerente): fica registrado quem fez e sai o comprovante com assinatura.
     const autorizadoPor = u.usuario.id
     const idMov = novoId()
     transacao(db, () => {
       const s = sessaoAberta()
       if (!s) throw new ErroNegocio('Abra o caixa antes de lançar movimentos.')
-      if (d.tipo !== 'suprimento') {
-        const r = montarResumo(s)
-        if (d.valorCentavos > r.esperadoDinheiroCentavos) throw new ErroNegocio('O valor é maior que o dinheiro que deveria estar na gaveta.')
-      }
       const lojaId = lerConfig(db, 'terminal_loja_id')!
       db.prepare('INSERT INTO caixa_movimentos (id, caixa_sessao_id, loja_id, tipo, valor_centavos, motivo, usuario_id, autorizado_por, criado_em) VALUES (?,?,?,?,?,?,?,?,?)')
         .run(idMov, s.id, lojaId, d.tipo, d.valorCentavos, motivo, u.usuario.id, autorizadoPor === u.usuario.id ? null : autorizadoPor, agora().toISOString())

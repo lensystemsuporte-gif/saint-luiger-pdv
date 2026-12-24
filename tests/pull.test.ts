@@ -8,14 +8,14 @@ const CAT = '22222222-2222-4222-8222-222222222222'
 
 function amb() {
   const { db, relogio } = bancoConfigurado()
-  const nuvem: Record<string, Record<string, unknown>[]> = { categorias: [], produtos: [], produto_codigos_barras: [], clientes: [], chat_mensagens: [], lancamentos: [] }
+  const nuvem: Record<string, Record<string, unknown>[]> = { categorias: [], produtos: [], produto_codigos_barras: [], clientes: [], chat_mensagens: [], lancamentos: [], estoque_movimentos: [] }
   const urls: string[] = []
   const http: Http = async (url) => {
     urls.push(url)
     const tabela = url.split('/rest/v1/')[1].split('?')[0]
     const m = /(?:atualizado_em|criado_em)=gt\.([^&]+)/.exec(url)
     const corte = m ? decodeURIComponent(m[1]) : ''
-    const col = tabela === 'produto_codigos_barras' ? 'criado_em' : 'atualizado_em'
+    const col = ['produto_codigos_barras', 'estoque_movimentos'].includes(tabela) ? 'criado_em' : 'atualizado_em'
     const linhas = nuvem[tabela].filter((l) => String(l[col]) > corte)
     return { status: 200, json: async () => linhas }
   }
@@ -81,5 +81,21 @@ describe('recebimento atualiza sem apagar (upsert)', () => {
     expect((await a.sync.puxar()).erro).toBe('')
     expect(a.db.prepare('SELECT custo_centavos AS c FROM produtos WHERE id = ?').get(ID1)).toMatchObject({ c: 900 })
     expect((a.db.prepare("SELECT COUNT(*) AS n FROM produto_codigos_barras WHERE produto_id = ?").get(ID1) as { n: number }).n).toBe(1)
+  })
+})
+
+describe('estoque lançado pelo app dos donos', () => {
+  it('a entrada feita no app chega no estoque deste computador, uma vez só', async () => {
+    const a = amb()
+    const em = a.db.prepare('SELECT valor FROM config WHERE chave = ?').get('terminal_loja_id') as { valor: string }
+    a.nuvem.categorias.push(cat())
+    a.nuvem.produtos.push(prod(1, 2490, '2026-12-17T10:00:00+00:00'))
+    const agoraIso = new Date().toISOString()
+    a.nuvem.estoque_movimentos.push({ id: '33333333-3333-4333-8333-333333333333', loja_id: em.valor, produto_id: ID1, tipo: 'entrada', qtd_milli: 24000, motivo: 'Cadastro pelo app', usuario_id: null, referencia_id: null, criado_em: agoraIso })
+    expect((await a.sync.puxar()).erro).toBe('')
+    await a.sync.puxar()
+    const s = a.db.prepare('SELECT COUNT(*) n, SUM(qtd_milli) q FROM estoque_movimentos WHERE produto_id = ?').get(ID1)
+    expect(s).toEqual({ n: 1, q: 24000 })
+    expect(a.db.prepare("SELECT COUNT(*) n FROM sync_outbox WHERE entidade = 'estoque_movimentos'").get()).toEqual({ n: 0 })
   })
 })

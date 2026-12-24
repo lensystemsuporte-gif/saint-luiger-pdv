@@ -1,7 +1,7 @@
 {
   "name": "saint-luiger-pdv",
   "productName": "Saint Luiger PDV",
-  "version": "0.34.10",
+  "version": "0.35.2",
   "description": "PDV e gestão da Sorvetes Saint Luiger",
   "private": true,
   "main": "./out/main/index.js",

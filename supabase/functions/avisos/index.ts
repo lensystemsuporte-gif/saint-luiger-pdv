@@ -6,7 +6,7 @@ export interface Aviso { chave: string; tipo: string; titulo: string; texto: str
 type Linha = Record<string, any>
 export interface Dados { vendasCanc: Linha[]; vendasDesc: Linha[]; caixas: Linha[]; movs: Linha[]; audit: Linha[]; usuarios: Linha[]; lojas: Linha[] }
 const R = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const PADRAO = { on: { caixa_diferenca: true, sangria_alta: true, despesa_alta: true, desconto_alto: true, venda_cancelada: true, pin: true, fora_horario: true }, lim: { diferenca: 5, sangria: 200, despesa: 100, desconto: 20, horaIni: 6, horaFim: 22 } }
+const PADRAO = { on: { caixa_diferenca: true, sangria_alta: true, despesa_alta: true, desconto_alto: true, venda_cancelada: true, pin: true, fora_horario: true, produto_acabou: true }, lim: { diferenca: 5, sangria: 200, despesa: 100, desconto: 20, horaIni: 6, horaFim: 22 } }
 
 export function montarAvisos(d: Dados, cfgIn: Linha | null, horaLocal: (iso: string) => number): Aviso[] {
   const on = { ...PADRAO.on, ...(cfgIn?.on ?? {}) } as Record<string, boolean>, L = { ...PADRAO.lim, ...(cfgIn?.lim ?? {}) } as Record<string, number>
@@ -25,7 +25,8 @@ export function montarAvisos(d: Dados, cfgIn: Linha | null, horaLocal: (iso: str
     if (on.sangria_alta && m.tipo === 'sangria' && m.valor_centavos >= L.sangria * 100) out.push({ chave: 'mov:' + m.id, tipo: 'sangria_alta', titulo: 'Sangria alta', texto: `${nome(m.usuario_id)}: ${R(m.valor_centavos)} (${m.motivo})${lj(m.loja_id)}` })
     if (on.despesa_alta && m.tipo === 'despesa' && m.valor_centavos >= L.despesa * 100) out.push({ chave: 'mov:' + m.id, tipo: 'despesa_alta', titulo: 'Despesa alta no caixa', texto: `${nome(m.usuario_id)}: ${R(m.valor_centavos)} (${m.motivo})${lj(m.loja_id)}` })
   }
-  if (on.pin) for (const a of d.audit) out.push({ chave: 'aud:' + a.id, tipo: 'pin', titulo: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', texto: `${nome(a.usuario_id)}${lj(a.loja_id)}` })
+  if (on.produto_acabou) for (const a of d.audit) if (a.acao === 'PRODUTO_ACABOU') out.push({ chave: 'aud:' + a.id, tipo: 'produto_acabou', titulo: 'Acabou: ' + String(a.detalhe || 'produto').slice(0, 60), texto: `Avisado por ${nome(a.usuario_id)}${lj(a.loja_id)}` })
+  if (on.pin) for (const a of d.audit) if (a.acao !== 'PRODUTO_ACABOU') out.push({ chave: 'aud:' + a.id, tipo: 'pin', titulo: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', texto: `${nome(a.usuario_id)}${lj(a.loja_id)}` })
   return out
 }
 
@@ -40,7 +41,7 @@ async function principal(req: Request): Promise<Response> {
     ler(`vendas?select=id,numero,desconto_centavos,operador_id,loja_id&status=eq.concluida&desconto_centavos=gt.0&criada_em=gte.${desde}`),
     ler(`caixa_sessoes?select=id,loja_id,operador_id,aberta_em,fechada_em,diferenca_centavos&aberta_em=gte.${desde}`),
     ler(`caixa_movimentos?select=id,loja_id,tipo,valor_centavos,motivo,usuario_id&criado_em=gte.${desde}`),
-    ler(`auditoria?select=id,usuario_id,loja_id,acao&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO)&data=gte.${desde}`),
+    ler(`auditoria?select=id,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO,PRODUTO_ACABOU)&data=gte.${desde}`),
     ler('usuarios?select=id,nome'), ler('lojas?select=id,nome,ativa'), ler('push_assinaturas'), ler('push_enviados?select=chave&limit=1')
   ])
   const hora = (iso: string) => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'America/Sao_Paulo' }).format(new Date(iso))) % 24

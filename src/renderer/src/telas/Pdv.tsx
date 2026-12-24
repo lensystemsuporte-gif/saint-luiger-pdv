@@ -45,7 +45,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
   const [selecionada, setSelecionada] = useState<number>(-1)
   const [leitura, setLeitura] = useState('')
   const [aviso, setAviso] = useState('')
-  const [janela, setJanela] = useState<null | 'pagar' | 'quantidade' | 'peso' | 'fechar' | 'movimento' | 'vendas' | 'balcao' | 'avulso' | 'consulta'>(null)
+  const [janela, setJanela] = useState<null | 'pagar' | 'quantidade' | 'peso' | 'fechar' | 'movimento' | 'vendas' | 'balcao' | 'avulso' | 'consulta' | 'acabou'>(null)
   const [pesando, setPesando] = useState<ProdutoLinha | null>(null)
   const [concluida, setConcluida] = useState<VendaResultado | null>(null)
   const campo = useRef<HTMLInputElement>(null)
@@ -197,9 +197,10 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
             <button type="button" onClick={() => setJanela('pagar')} disabled={!linhas.length} className="h-12 rounded-lg bg-vermelho text-white hover:bg-vermelho-esc disabled:opacity-40">F3 Pagar</button>
           </div>
           <button type="button" onClick={() => setJanela('balcao')} className="h-11 w-full rounded-lg bg-marinho text-sm font-semibold text-white hover:bg-marinho-esc">F6 Balcão: bola de sorvete e açaí</button>
-          <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-suave">
+          <div className="grid grid-cols-3 gap-2 text-xs font-semibold text-suave">
             <button type="button" onClick={() => setJanela('avulso')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">Ins Item avulso</button>
             <button type="button" onClick={() => setJanela('consulta')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">F5 Consultar preço</button>
+            <button type="button" onClick={() => setJanela('acabou')} className="h-10 rounded-lg text-[#b45309] ring-1 ring-[#f59e0b]/50 hover:bg-fundo">Acabou um produto</button>
           </div>
           <div className="grid grid-cols-4 gap-2 text-xs font-semibold text-suave">
             <button type="button" onClick={() => setJanela('movimento')} className="h-10 rounded-lg ring-1 ring-linha hover:bg-fundo">F4 Caixa</button>
@@ -219,6 +220,7 @@ export function Pdv({ sessao }: { sessao: SessaoInfo }) {
       {janela === 'pagar' && <Pagamento total={total} aoFechar={() => setJanela(null)} token={token} linhas={linhas} aoConcluir={(r) => { setJanela(null); setConcluida(r); limpar() }} />}
       {janela === 'balcao' && <Balcao token={token} aoFechar={() => setJanela(null)} aoAdicionar={(itens) => { for (const i of itens) adicionar(i.produto, i.qtd * 1000); setJanela(null) }} />}
       {janela === 'avulso' && <ItemAvulso aoFechar={() => setJanela(null)} aoConfirmar={(nome, preco, qtd) => { adicionar({ ...AVULSO_BASE, nome: `Avulso: ${nome}`, precoCentavos: preco }, qtd * 1000, { avulso: { nome, precoCentavos: preco } }); setJanela(null) }} />}
+      {janela === 'acabou' && <AvisarAcabou token={token} produtos={produtos} aoFechar={() => setJanela(null)} />}
       {janela === 'consulta' && <ConsultaPreco produtos={produtos} cfg={cfgBalanca} aoFechar={() => setJanela(null)} aoAdicionar={(p) => { setJanela(null); tocarProduto(p) }} />}
       {janela === 'movimento' && <MovimentoCaixa token={token} aoFechar={() => setJanela(null)} aoFeito={() => setJanela(null)} />}
       {janela === 'vendas' && <VendasDoCaixa token={token} aoFechar={() => setJanela(null)} />}
@@ -636,7 +638,7 @@ function MovimentoCaixa({ token, aoFechar, aoFeito, tipoInicial = 'sangria' }: {
         </div>
         <p className="text-sm text-suave">{{ sangria: 'Tirar dinheiro da gaveta (ex.: levar ao cofre).', suprimento: 'Colocar dinheiro na gaveta (ex.: troco).', despesa: 'Pagar algo com o dinheiro do caixa.' }[tipo]}</p>
         <label className="block"><span className="mb-1 block text-sm font-semibold">Valor (R$)</span><input autoFocus value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" aria-label="Valor" className={entrada} /></label>
-        <label className="block"><span className="mb-1 block text-sm font-semibold">Motivo</span><input value={motivo} onChange={(e) => setMotivo(e.target.value)} aria-label="Motivo" className={entrada} /></label>
+        <label className="block"><span className="mb-1 block text-sm font-semibold">Motivo <span className="font-normal text-suave">(opcional)</span></span><input value={motivo} onChange={(e) => setMotivo(e.target.value)} aria-label="Motivo" className={entrada} /></label>
         {precisaPin && <CampoPin valor={pin} aoMudar={setPin} />}
         {erro && <p role="alert" className="text-sm font-medium text-vermelho">{erro}</p>}
         <button type="submit" className="h-12 w-full rounded-lg bg-marinho font-bold text-white">Confirmar</button>
@@ -722,6 +724,46 @@ function ItemAvulso({ aoFechar, aoConfirmar }: { aoFechar: () => void; aoConfirm
 }
 
 /** F5: consulta preço (bipe ou nome) sem colocar na venda. */
+/** A funcionária marca o(s) produto(s) que acabaram; o dono recebe a notificação no celular. */
+function AvisarAcabou({ token, produtos, aoFechar }: { token: string; produtos: ProdutoLinha[]; aoFechar: () => void }) {
+  const [t, setT] = useState('')
+  const [escolhidos, setEscolhidos] = useState<ProdutoLinha[]>([])
+  const [obs, setObs] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState('')
+  const [feito, setFeito] = useState<{ avisados: number; repetidos: number } | null>(null)
+  const sem = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+  const n = sem(t)
+  const achados = !n ? [] : (/^\d+$/.test(n) ? produtos.filter((p) => p.codigos.includes(n)) : produtos.filter((p) => sem(p.nome).includes(n))).filter((p) => !escolhidos.some((e) => e.id === p.id)).slice(0, 6)
+  const escolher = (p: ProdutoLinha) => { setEscolhidos((l) => [...l, p]); setT('') }
+  const enviar = async () => {
+    if (!escolhidos.length || enviando) return
+    setEnviando(true); setErro('')
+    try { setFeito(await window.api.invoke('estoque:avisarFalta', token, escolhidos.map((p) => p.id), obs)) } catch (e) { setErro(mensagemDe(e)) } finally { setEnviando(false) }
+  }
+  if (feito) return (
+    <Janela titulo="Aviso enviado" aoFechar={aoFechar}>
+      <p className="py-2 text-lg font-semibold text-emerald-700">{feito.avisados ? `Pronto! Os donos vão receber o aviso no celular.` : 'Esse produto já foi avisado há pouco.'}</p>
+      {feito.repetidos > 0 && feito.avisados > 0 && <p className="text-sm text-suave">{feito.repetidos} já tinha(m) sido avisado(s) na última hora.</p>}
+      <button type="button" autoFocus onClick={aoFechar} className="mt-4 h-12 w-full rounded-lg bg-marinho font-semibold text-white">Ok</button>
+    </Janela>
+  )
+  return (
+    <Janela titulo="Avisar que um produto acabou" aoFechar={aoFechar}>
+      <input autoFocus value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (achados[0]) escolher(achados[0]); else if (!t && escolhidos.length) void enviar() } }} aria-label="Produto que acabou" placeholder="Digite o nome ou bipe o código" className={entrada} />
+      {achados.length > 0 && <div className="mt-2 space-y-1">{achados.map((p) => <button key={p.id} type="button" onClick={() => escolher(p)} className="block w-full rounded-lg px-3 py-2 text-left ring-1 ring-linha hover:bg-fundo">{p.nome}</button>)}</div>}
+      {n && !achados.length && <p className="py-3 text-center text-sm text-suave">Nenhum produto encontrado.</p>}
+      {escolhidos.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">{escolhidos.map((p) => <span key={p.id} className="inline-flex items-center gap-2 rounded-full bg-[#fef3c7] px-3 py-1 text-sm font-semibold text-[#92400e]">{p.nome}<button type="button" aria-label={`Tirar ${p.nome}`} onClick={() => setEscolhidos((l) => l.filter((x) => x.id !== p.id))}>×</button></span>)}</div>
+      )}
+      <input value={obs} onChange={(e) => setObs(e.target.value)} maxLength={80} aria-label="Observação" placeholder="Observação (opcional). Ex.: só tem 1 na vitrine" className={`${entrada} mt-3`} />
+      {erro && <p role="alert" className="mt-2 text-sm font-medium text-vermelho">{erro}</p>}
+      <button type="button" disabled={!escolhidos.length || enviando} onClick={() => void enviar()} className="mt-4 h-12 w-full rounded-lg bg-[#d97706] font-bold text-white disabled:opacity-50">{enviando ? 'Enviando…' : escolhidos.length > 1 ? `Avisar os donos (${escolhidos.length} produtos)` : 'Avisar os donos'}</button>
+      <p className="mt-2 text-xs text-suave">O aviso chega no celular dos donos em até 2 minutos (com internet).</p>
+    </Janela>
+  )
+}
+
 function ConsultaPreco({ produtos, cfg, aoFechar, aoAdicionar }: { produtos: ProdutoLinha[]; cfg: CfgBalanca; aoFechar: () => void; aoAdicionar: (p: ProdutoLinha) => void }) {
   const [t, setT] = useState('')
   const n = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()

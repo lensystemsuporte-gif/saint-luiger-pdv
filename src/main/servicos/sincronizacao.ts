@@ -8,13 +8,15 @@ import type { Http } from './nuvem'
 const MAX_TENTATIVAS = 5
 
 /** O que vem da nuvem para este computador (alterado em outro computador/loja). Na ordem das referências. */
-const TABELAS_PULL: { nome: string; pk: string; cursor: 'atualizado_em' | 'criado_em'; versao: boolean }[] = [
+const TABELAS_PULL: { nome: string; pk: string; cursor: 'atualizado_em' | 'criado_em'; versao: boolean; soNovos?: boolean; desdeDias?: number }[] = [
   { nome: 'categorias', pk: 'id', cursor: 'atualizado_em', versao: true },
   { nome: 'produtos', pk: 'id', cursor: 'atualizado_em', versao: true },
   { nome: 'produto_codigos_barras', pk: 'codigo', cursor: 'criado_em', versao: false },
   { nome: 'clientes', pk: 'id', cursor: 'atualizado_em', versao: true },
   { nome: 'chat_mensagens', pk: 'id', cursor: 'criado_em', versao: false },
   { nome: 'lancamentos', pk: 'id', cursor: 'atualizado_em', versao: true },
+  // Entradas de estoque lançadas pelo app dos donos (a nuvem só mostra a este PC as da loja dele). Os daqui já existem e são ignorados.
+  { nome: 'estoque_movimentos', pk: 'id', cursor: 'criado_em', versao: false, soNovos: true, desdeDias: 3 },
 ]
 
 class ErroEnvio extends Error {
@@ -195,7 +197,7 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
     if (!token) return { recebidos, erro: 'Sem conexão com a nuvem.' }
     for (const t of TABELAS_PULL) {
       const chaveCursor = `pull_${t.nome}`
-      let cursor = lerConfig(db, chaveCursor) ?? ''
+      let cursor = lerConfig(db, chaveCursor) ?? (t.desdeDias ? new Date(agora().getTime() - t.desdeDias * 864e5).toISOString() : '')
       try {
         for (let pagina = 0; pagina < 40; pagina++) {
           const filtro = cursor ? `&${t.cursor}=gt.${encodeURIComponent(cursor)}` : ''
@@ -243,7 +245,7 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
         const cols = Object.keys(o)
         // UPSERT (não REPLACE): REPLACE apaga a linha antes, o que levaria junto os códigos de barras e travaria em vendas já feitas.
         const upd = cols.filter((c) => c !== t.pk).map((c) => `${c} = excluded.${c}`).join(', ')
-        db.prepare(`INSERT INTO ${t.nome} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON CONFLICT(${t.pk}) DO ${upd ? 'UPDATE SET ' + upd : 'NOTHING'}`).run(...(cols.map((c) => o[c]) as (string | number | null)[]))
+        db.prepare(`INSERT INTO ${t.nome} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON CONFLICT(${t.pk}) DO ${upd && !t.soNovos ? 'UPDATE SET ' + upd : 'NOTHING'}`).run(...(cols.map((c) => o[c]) as (string | number | null)[]))
         n++
       }
       // O que veio da nuvem não precisa voltar para a nuvem.

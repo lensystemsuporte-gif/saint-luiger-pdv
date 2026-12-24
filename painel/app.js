@@ -20,7 +20,7 @@ const fotoHtml = (nome, cls = 'ft') => { const f = foto(nome); return f ? `<img 
 const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
 
 const PADRAO = {
-  on: { caixa_diferenca: true, sangria_alta: true, despesa_alta: true, desconto_alto: true, venda_cancelada: true, pin: true, fora_horario: true, perda: true, meta: true, sem_comunicar: true, estoque: true },
+  on: { caixa_diferenca: true, sangria_alta: true, despesa_alta: true, desconto_alto: true, venda_cancelada: true, pin: true, fora_horario: true, perda: true, meta: true, sem_comunicar: true, estoque: true, produto_acabou: true },
   lim: { diferenca: 5, sangria: 200, despesa: 100, desconto: 20, horaIni: 6, horaFim: 22, horasSemDados: 30 }
 }
 let cfg = { on: { ...PADRAO.on, ...(ls.get('cfg', {}).on || {}) }, lim: { ...PADRAO.lim, ...(ls.get('cfg', {}).lim || {}) } }
@@ -118,7 +118,7 @@ async function carregar() {
       get(`caixa_sessoes?select=id,loja_id,operador_id,aberta_em,fechada_em,diferenca_centavos,atualizado_em&aberta_em=gte.${de}&order=aberta_em.desc`),
       get(`caixa_movimentos?select=id,loja_id,tipo,valor_centavos,motivo,usuario_id,criado_em&criado_em=gte.${de}&order=criado_em.desc`),
       get(`estoque_movimentos?select=id,loja_id,produto_id,qtd_milli,motivo,usuario_id,criado_em&tipo=eq.perda&criado_em=gte.${de}&order=criado_em.desc`),
-      get(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO)&data=gte.${de}&order=data.desc`),
+      get(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO,PRODUTO_ACABOU)&data=gte.${de}&order=data.desc`),
       get('estoque_movimentos?select=loja_id,produto_id,qtd_milli'),
       get('produtos?select=id,nome,ativo,foto,categoria_id,preco_centavos,custo_centavos,unidade,versao&excluido_em=is.null'),
       get('categorias?select=id,nome&excluido_em=is.null'),
@@ -167,7 +167,8 @@ function alertas() {
     if (on.venda_cancelada && v.status === 'cancelada') out.push({ t: v.criada_em, g: 'g', ti: 'Venda cancelada', tx: `${esc(nomeL(v.loja_id))} · venda ${v.numero} de ${R(v.total_centavos)}${v.motivo_cancelamento ? ' — ' + esc(v.motivo_cancelamento) : ''}` })
     if (on.desconto_alto && v.status === 'concluida' && v.desconto_centavos >= L.desconto * 100) out.push({ t: v.criada_em, g: '', ti: 'Desconto alto', tx: `${esc(nomeL(v.loja_id))} · ${esc(nomeU(v.operador_id))}: ${R(v.desconto_centavos)} na venda ${v.numero}` })
   }
-  if (on.pin) for (const a of d.audit) if (noLoja(a) && rec(a.data)) out.push({ t: a.data, g: a.acao === 'LOGIN_BLOQUEADO' ? 'g' : '', ti: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', tx: `${esc(nomeL(a.loja_id))} · ${esc(nomeU(a.usuario_id))}` })
+  if (on.produto_acabou) for (const a of d.audit) if (a.acao === 'PRODUTO_ACABOU' && noLoja(a) && rec(a.data)) out.push({ t: a.data, g: 'g', ti: 'Acabou: ' + esc(a.detalhe), tx: `${esc(nomeL(a.loja_id))} · avisado por ${esc(nomeU(a.usuario_id))}` })
+  if (on.pin) for (const a of d.audit) if (a.acao !== 'PRODUTO_ACABOU' && noLoja(a) && rec(a.data)) out.push({ t: a.data, g: a.acao === 'LOGIN_BLOQUEADO' ? 'g' : '', ti: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', tx: `${esc(nomeL(a.loja_id))} · ${esc(nomeU(a.usuario_id))}` })
   if (on.perda) for (const p of d.perdas) if (noLoja(p) && rec(p.criado_em)) out.push({ t: p.criado_em, g: '', ti: 'Perda de estoque registrada', tx: `${esc(nomeL(p.loja_id))} · ${esc(nomeU(p.usuario_id))}: ${Math.abs(p.qtd_milli) / 1000} un. ${esc(p.motivo)}` })
   if (on.estoque) {
     const nome = new Map(d.prods.filter((p) => p.ativo).map((p) => [p.id, p.nome])), minimo = new Map(d.pLoja.map((x) => [x.loja_id + '|' + x.produto_id, x.estoque_minimo_milli]))
@@ -258,7 +259,7 @@ function viewAlertas() {
   const a = alertas()
   return `<h2>Alertas dos últimos 7 dias</h2>${a.length ? a.map((x) => `<div class="al ${x.g}"><div><b>${esc(x.ti)}</b><span>${x.tx}</span><span>${hhmm(x.t)}</span></div></div>`).join('') : '<div class="cart vazio">Tudo certo. Nenhum alerta no período.</div>'}`
 }
-const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', sangria_alta: 'Sangria acima do limite', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', pin: 'PIN errado / bloqueio', fora_horario: 'Caixa aberto fora do horário', perda: 'Perda de estoque', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados', estoque: 'Estoque baixo ou zerado' }
+const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', sangria_alta: 'Sangria acima do limite', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', pin: 'PIN errado / bloqueio', fora_horario: 'Caixa aberto fora do horário', perda: 'Perda de estoque', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados', estoque: 'Estoque baixo ou zerado', produto_acabou: 'Funcionária avisou que acabou' }
 function viewAjustes() {
   const nomeH = `<h2>Seu nome</h2><div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:8px">Usado para te cumprimentar no app.</p><div class="g2"><input class="busca" style="margin:0" id="mn" maxlength="40" value="${esc(meuNome())}" placeholder="Seu primeiro nome"><button class="btn s" id="salvaN" style="margin:0">Salvar</button></div></div>`
   const L = cfg.lim, lim = { caixa_diferenca: ['diferenca', 'R$'], sangria_alta: ['sangria', 'R$'], despesa_alta: ['despesa', 'R$'], desconto_alto: ['desconto', 'R$'], sem_comunicar: ['horasSemDados', 'horas'] }
@@ -304,6 +305,151 @@ function sheetCusto(id) {
   ${E.shErro ? `<div class="erro">${esc(E.shErro)}</div>` : ''}
   <button class="btn ent" id="salvaC">Salvar custo</button>
   <p class="peq" style="text-align:center;margin-top:10px">O custo fica só com os donos. As funcionárias não veem.</p></div>`
+}
+
+// ---------- Cadastrar produto (vai para o caixa das lojas pela nuvem) ----------
+function sheetProduto() {
+  const cats = [...(E.dados.cats || [])].sort((a, b) => a.nome.localeCompare(b.nome))
+  const v = E.np || {}, lojas = E.dados.lojas.filter((l) => l.ativa), lj = v.loja || (E.loja !== 'todas' ? E.loja : lojas[0]?.id)
+  return `<div class="ov" data-fecha="1"></div><div class="sheet"><div class="gr"></div><h3>Cadastrar produto</h3>
+  <label class="fl">Nome<input id="pn" maxlength="80" placeholder="Ex.: Pote 2L Napolitano" value="${esc(v.nome || '')}" autofocus></label>
+  <div class="g2"><label class="fl">Preço de venda<input id="pp" inputmode="decimal" placeholder="0,00" value="${esc(v.preco || '')}"></label><label class="fl">Quanto vocês pagam<input id="pc" inputmode="decimal" placeholder="0,00 (opcional)" value="${esc(v.custo || '')}"></label></div>
+  <div class="res" id="pres"></div>
+  <label class="fl">Categoria<select id="pk"><option value="">Sem categoria</option>${cats.map((c) => `<option value="${c.id}" ${v.cat === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}<option value="+" ${v.cat === '+' ? 'selected' : ''}>+ Nova categoria…</option></select></label>
+  <label class="fl" id="pkn" style="${v.cat === '+' ? '' : 'display:none'}">Nome da nova categoria<input id="pkt" maxlength="40" value="${esc(v.catNova || '')}"></label>
+  <label class="fl">Vende por<select id="pu"><option value="UN">Unidade</option><option value="KG" ${v.un === 'KG' ? 'selected' : ''}>Quilo (balança)</option></select></label>
+  <label class="fl">Código de barras</label><div class="bipl"><input id="pb" inputmode="numeric" maxlength="14" placeholder="opcional" value="${esc(v.cod || '')}" aria-label="Código de barras"><button type="button" class="bipb" id="bipar">${ICB}<span>Bipar</span></button></div><div id="pbinfo" class="peq" style="margin-top:6px"></div>
+  <div class="g2"><label class="fl">Quantidade em estoque<input id="pq" inputmode="decimal" placeholder="opcional" value="${esc(v.qtd || '')}"></label>${lojas.length > 1 ? `<label class="fl">Em qual loja<select id="pl">${lojas.map((l) => `<option value="${l.id}" ${l.id === lj ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></label>` : ''}</div>
+  <p class="peq" style="margin-top:4px">Unidades (ou quilos, se vende por quilo). Entra no estoque da loja e aparece no caixa.</p>
+  ${E.shErro ? `<div class="erro">${esc(E.shErro)}</div>` : ''}
+  <button class="btn ent" id="salvaP">Cadastrar</button>
+  <p class="peq" style="text-align:center;margin-top:8px">Em até 1 minuto aparece no caixa de todas as lojas. O custo só os donos veem.</p></div>`
+}
+// ---------- Bipar código de barras com a câmera do celular ----------
+const ICB = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>'
+const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf']
+let _zx = null
+function carregarZXing() {
+  if (window.ZXing) return Promise.resolve(window.ZXing)
+  if (_zx) return _zx
+  _zx = new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'vendor/zxing.min.js'; sc.onload = () => ok(window.ZXing); sc.onerror = () => { _zx = null; erro(new Error('Sem internet para abrir o leitor.')) }; document.head.appendChild(sc) })
+  return _zx
+}
+function bipe() {
+  try { navigator.vibrate?.(80) } catch {}
+  try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1750; g.gain.value = 0.15; o.connect(g); g.connect(a.destination); o.start(); setTimeout(() => { o.stop(); a.close() }, 120) } catch {}
+}
+/** Abre a câmera traseira e devolve o código lido (ou null se cancelar). Usa o leitor do próprio celular quando existe; senão, o ZXing. */
+function biparCodigo() {
+  return new Promise((resolve) => {
+    if (!navigator.mediaDevices?.getUserMedia) { alert('Este celular não deixa usar a câmera aqui. Digite o código.'); return resolve(null) }
+    const ov = document.createElement('div'); ov.className = 'scan'
+    ov.innerHTML = '<video playsinline muted autoplay></video><div class="scmira"><i></i></div><p class="sctx">Aponte para o código de barras</p><button type="button" class="scx">Cancelar</button>'
+    document.body.appendChild(ov)
+    const video = ov.querySelector('video'), tx = ov.querySelector('.sctx')
+    let fim = false, stream = null, timer = 0
+    const acabar = (cod) => {
+      if (fim) return; fim = true
+      clearTimeout(timer)
+      try { stream?.getTracks().forEach((t) => t.stop()) } catch {}
+      ov.remove(); resolve(cod)
+    }
+    ov.querySelector('.scx').onclick = () => acabar(null)
+    const achou = (bruto) => { const c = String(bruto || '').replace(/\D/g, ''); if (c.length >= 6 && c.length <= 14) { bipe(); acabar(c) } }
+    const falhou = (e) => { if (fim) return; const n = e?.name || ''; alert(n === 'NotAllowedError' ? 'A câmera não foi liberada. Libere a câmera para este app nas configurações do celular e tente de novo.' : n === 'NotFoundError' ? 'Não achei a câmera deste celular.' : 'Não consegui abrir a câmera: ' + (e?.message || e)); acabar(null) }
+    const cam = { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }
+    ;(async () => {
+      try {
+        const nativo = 'BarcodeDetector' in window ? await window.BarcodeDetector.getSupportedFormats().catch(() => []) : []
+        const fmts = FORMATOS.filter((f) => nativo.includes(f))
+        let ler
+        if (fmts.length) {
+          const det = new window.BarcodeDetector({ formats: fmts })
+          ler = async () => (await det.detect(video))[0]?.rawValue
+        } else {
+          tx.textContent = 'Abrindo o leitor…'
+          const Z = await carregarZXing()
+          const r = new Z.MultiFormatReader()
+          r.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.CODE_39, Z.BarcodeFormat.ITF]], [Z.DecodeHintType.TRY_HARDER, true]]))
+          const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true })
+          ler = async () => {
+            const w = video.videoWidth, h = video.videoHeight; if (!w || !h) return null
+            // Lê a faixa do meio da imagem (onde fica a mira), em tamanho reduzido: mais rápido no celular.
+            const esc2 = Math.min(1, 960 / w), sh = Math.round(h * 0.6), sy = Math.round(h * 0.2)
+            cv.width = Math.round(w * esc2); cv.height = Math.round(sh * esc2)
+            cx.drawImage(video, 0, sy, w, sh, 0, 0, cv.width, cv.height)
+            try { return r.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText() } catch { return null }
+          }
+        }
+        if (fim) return
+        stream = await navigator.mediaDevices.getUserMedia(cam); if (fim) return acabar(null)
+        video.srcObject = stream; await video.play().catch(() => {})
+        tx.textContent = 'Aponte para o código de barras'
+        const passo = async () => { if (fim) return; try { if (video.readyState >= 2) { const c = await ler(); if (c) return achou(c) } } catch {} timer = setTimeout(passo, 150) }
+        passo()
+      } catch (e) { falhou(e) }
+    })()
+  })
+}
+async function conferirCodigo(cod) {
+  const info = $('#pbinfo'); if (!info) return
+  if (!cod) { info.textContent = ''; return }
+  info.textContent = 'Conferindo o código…'
+  try {
+    const j = await get(`produto_codigos_barras?select=produto_id&codigo=eq.${encodeURIComponent(cod)}`, false)
+    const p = j[0] && E.dados.prods.find((x) => x.id === j[0].produto_id)
+    info.innerHTML = j.length ? `<b style="color:#C8202F">Esse código já é do produto "${esc(p?.nome || 'outro produto')}".</b>` : '<span style="color:#17845A">Código livre ✓</span>'
+  } catch { info.textContent = '' }
+}
+
+function ligarProduto(app) {
+  const ab = () => { E.np = {}; abrirSheet('produto', null) }
+  const b1 = $('#novoP'), b2 = $('#novoP2'); if (b1) b1.onclick = ab; if (b2) b2.onclick = ab
+  const sv = $('#salvaP'); if (!sv) return
+  const ler = () => ({ nome: $('#pn').value, preco: $('#pp').value, custo: $('#pc').value, cat: $('#pk').value, catNova: $('#pkt').value, un: $('#pu').value, cod: $('#pb').value, qtd: $('#pq').value, loja: $('#pl')?.value || '' })
+  const calc = () => { const pr = lerR($('#pp').value), c = lerR($('#pc').value), res = $('#pres'); res.innerHTML = pr && c ? `<div><small>Ganho por ${$('#pu').value === 'KG' ? 'quilo' : 'unidade'}</small><b>${R(pr - c)}</b></div><div style="text-align:right"><small>Margem</small><b>${Math.round(((pr - c) / pr) * 100)}%</b></div>` : '<div><small>Com o preço e o custo, mostro a margem.</small></div>'; res.className = 'res' + (pr && c && pr - c < 0 ? ' neg' : '') }
+  $('#pp').oninput = calc; $('#pc').oninput = calc; $('#pu').onchange = calc; calc()
+  const bb = $('#bipar')
+  if (bb) bb.onclick = async () => { const c = await biparCodigo(); if (c) { $('#pb').value = c; conferirCodigo(c) } }
+  $('#pb').onchange = () => conferirCodigo($('#pb').value.replace(/\D/g, ''))
+  $('#pk').onchange = () => { $('#pkn').style.display = $('#pk').value === '+' ? '' : 'none'; if ($('#pk').value === '+') $('#pkt').focus() }
+  const semA = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+  sv.onclick = async () => {
+    E.np = ler()
+    const nome = E.np.nome.replace(/\s+/g, ' ').trim(), preco = lerR(E.np.preco), custo = E.np.custo.trim() ? lerR(E.np.custo) : 0, cod = E.np.cod.replace(/\D/g, '')
+    if (nome.length < 2) { E.shErro = 'Digite o nome do produto.'; return desenhar() }
+    if (!preco) { E.shErro = 'Digite o preço de venda. Ex.: 24,90'; return desenhar() }
+    if (custo === null) { E.shErro = 'Custo inválido. Ex.: 13,90'; return desenhar() }
+    if (cod && (cod.length < 3 || cod.length > 14)) { E.shErro = 'Código de barras inválido.'; return desenhar() }
+    const qTxt = E.np.qtd.trim().replace(',', '.'), q = qTxt ? Number(qTxt) : 0
+    if (!(q >= 0 && q <= 99999) || (E.np.un !== 'KG' && !Number.isInteger(q))) { E.shErro = E.np.un === 'KG' ? 'Quantidade inválida. Ex.: 2,5' : 'Quantidade inválida: use um número inteiro.'; return desenhar() }
+    const lojaEst = E.np.loja || (E.loja !== 'todas' ? E.loja : E.dados.lojas.find((l) => l.ativa)?.id)
+    if (E.dados.prods.some((x) => semA(x.nome) === semA(nome))) { E.shErro = 'Já existe um produto com esse nome.'; return desenhar() }
+    sv.disabled = true; sv.textContent = 'Cadastrando…'
+    try {
+      const t = new Date().toISOString()
+      if (cod) { const j = await get(`produto_codigos_barras?select=codigo&codigo=eq.${cod}`, false); if (j.length) throw new Error('Esse código de barras já é de outro produto.') }
+      let catId = E.np.cat && E.np.cat !== '+' ? E.np.cat : null
+      if (E.np.cat === '+') {
+        const cn = E.np.catNova.replace(/\s+/g, ' ').trim().slice(0, 40)
+        if (cn.length < 2) throw new Error('Digite o nome da nova categoria.')
+        const ja = (E.dados.cats || []).find((c) => semA(c.nome) === semA(cn))
+        if (ja) catId = ja.id
+        else { const c = { id: crypto.randomUUID(), nome: cn, ordem: 0, criado_em: t, atualizado_em: t, versao: 1 }; await alterar('categorias', c, 'POST'); E.dados.cats.push({ id: c.id, nome: c.nome }); catId = c.id }
+      }
+      const novo = { id: crypto.randomUUID(), nome, categoria_id: catId, unidade: E.np.un === 'KG' ? 'KG' : 'UN', preco_centavos: preco, custo_centavos: custo, fornecedor: '', ativo: true, criado_em: t, atualizado_em: t, versao: 1 }
+      await alterar('produtos', novo, 'POST')
+      E.dados.prods.push({ ...novo, foto: null })
+      let avisoEst = '', avisoCod = ''
+      if (cod) { try { await alterar('produto_codigos_barras', { codigo: cod, produto_id: novo.id, criado_em: t }, 'POST') } catch { avisoCod = ' O código de barras não foi salvo: cadastre pelo computador da loja.' } }
+      if (q > 0 && lojaEst) {
+        const m = { id: crypto.randomUUID(), loja_id: lojaEst, produto_id: novo.id, tipo: 'entrada', qtd_milli: Math.round(q * 1000), motivo: `Cadastro pelo app${meuNome() ? ` (${meuNome()})` : ''}`.slice(0, 120), usuario_id: null, referencia_id: null, criado_em: new Date().toISOString() }
+        try { await alterar('estoque_movimentos', m, 'POST'); const k = lojaEst + '|' + novo.id; E.dados.saldo.set(k, (E.dados.saldo.get(k) || 0) + m.qtd_milli); avisoEst = ` com ${String(q).replace('.', ',')} em estoque` }
+        catch { avisoEst = ', mas o estoque não foi salvo (falta ativar o passo 18 no Supabase). Dê entrada pelo computador da loja' }
+      }
+      E.np = {}; fecharSheet(); setTimeout(() => alert(`"${nome}" cadastrado${avisoEst}. Em até 1 minuto aparece no caixa das lojas.${avisoCod}`), 50)
+    } catch (e) { E.shErro = e.message; sv.disabled = false; desenhar() }
+  }
 }
 
 // ---------- Despesas ----------
@@ -443,7 +589,9 @@ function viewEstoque() {
   const f = E.filtroEst || 'todos'
   const vis = linhas.filter((x) => f === 'todos' || (f === 'baixo' ? x.baixo && !x.zero : x.zero))
   const row = (x) => `<div class="mgi est" data-n="${esc(sem(x.p.nome))}">${fotoHtml(x.p.nome, 'ft')}<div class="tx"><b>${esc(x.p.nome)}</b><span>${lojas.length > 1 ? x.porLoja.map((y) => `${esc(y.l.nome.split('·')[0].split('*')[0].trim())}: <b class="${y.s <= 0 ? 'zr' : ''}">${qt(y.s, x.p.unidade)}</b>`).join(' · ') : (x.porLoja[0]?.min ? `Mínimo ${qt(x.porLoja[0].min, x.p.unidade)}` : (custoDe(x.p) ? `Paga ${R(custoDe(x.p))} cada` : ''))}</span></div><div class="mg"><b class="${x.zero ? 'zr' : x.baixo ? 'ac' : ''}">${qt(x.tot, x.p.unidade)}</b><small>${x.zero ? 'zerado' : x.baixo ? 'acabando' : 'em estoque'}</small></div></div>`
-  return `<div class="mgbox"><div><small>Valor em estoque</small><b>${R(valor)}</b></div><div><small>Acabando</small><b class="ac">${acabando}</b></div><div><small>Zerados</small><b class="zr">${zerados}</b></div></div>
+  const faltas = d.audit.filter((a) => a.acao === 'PRODUTO_ACABOU' && noLoja(a) && new Date(a.data).getTime() >= Date.now() - 3 * 864e5).slice(0, 12)
+  const avFalta = faltas.length ? `<div class="sec"><h2>Avisos de falta (3 dias)</h2></div><div class="cart" style="padding:4px 12px">${faltas.map((a) => `<div class="item"><div class="av" style="background:#FDECEE;color:#C8202F">!</div><div style="flex:1"><b>${esc(a.detalhe)}</b><span>${esc(nomeL(a.loja_id))} · ${esc(nomeU(a.usuario_id))} · ${hhmm(a.data)}</span></div></div>`).join('')}</div>` : ''
+  return `<button class="btn ent" id="novoP" style="margin:0 0 12px">+ Cadastrar produto</button>${avFalta}<div class="mgbox"><div><small>Valor em estoque</small><b>${R(valor)}</b></div><div><small>Acabando</small><b class="ac">${acabando}</b></div><div><small>Zerados</small><b class="zr">${zerados}</b></div></div>
   <p class="nota">Atualiza sozinho com o que as lojas vendem e dão entrada${d.em ? ` · ${hhmm(d.em)}` : ''}. Valor pelo custo informado.</p>
   <div class="segE">${[['todos', 'Todos'], ['baixo', 'Acabando'], ['zero', 'Zerados']].map(([k, t]) => `<button data-fe="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   <input class="busca" id="buscaE" placeholder="Buscar produto…">
@@ -458,7 +606,7 @@ function ligarEstoque(app) {
 // ---------- Mais ----------
 function viewMais() {
   const it = (k, i, t, s2) => `<button class="mai" data-a="${k}"><span class="ki az">${ic(i)}</span><div class="tx"><b>${t}</b><span>${s2}</span></div><span class="chev">›</span></button>`
-  return `<div class="cart" style="padding:4px 12px">${it('estoque', 'box', 'Estoque', 'Quanto tem de cada produto em cada loja')}${it('ia', 'ia', 'Assistente IA', 'Pergunte qualquer coisa da sorveteria')}${it('equipe', 'users', 'Equipe', 'Vendas por funcionária')}${it('lojas', 'store', 'Lojas', 'Metas e resultado de cada loja')}${it('ajustes', 'cog', 'Ajustes', 'Avisos, seu nome e sair')}</div>
+  return `<div class="cart" style="padding:4px 12px">${it('estoque', 'box', 'Estoque', 'Quanto tem de cada produto em cada loja')}<button class="mai" id="novoP2"><span class="ki az">${ic('tag')}</span><div class="tx"><b>Cadastrar produto</b><span>Aparece sozinho no caixa das lojas</span></div><span class="chev">›</span></button>${it('ia', 'ia', 'Assistente IA', 'Pergunte qualquer coisa da sorveteria')}${it('equipe', 'users', 'Equipe', 'Vendas por funcionária')}${it('lojas', 'store', 'Lojas', 'Metas e resultado de cada loja')}${it('ajustes', 'cog', 'Ajustes', 'Avisos, seu nome e sair')}</div>
   <div class="sec"><h2>Donos do app</h2></div>
   <div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:10px">Conectado como <b>${esc(meuNome() || sess?.email || '')}</b>.</p><button class="btn s" id="conv">Convidar outro dono(a)</button></div>
   <div class="sec"><h2>Suporte técnico</h2></div>
@@ -596,7 +744,7 @@ function desenhar() {
   app.innerHTML = `<header class="hd2"><img class="lg" src="icones/logo.png" alt="Saint Luiger"><div class="t"><b>${titulo}</b><small id="rec" role="button">${sub2}</small></div><button class="ib2" data-a="vivo" data-alerta="1" aria-label="Alertas">${ic('bell')}${nAl ? '<i></i>' : ''}</button><button class="ib2" data-a="ajustes" aria-label="Ajustes">${ic('cog')}</button></header>
   ${lojas.length > 1 && E.aba !== 'ajustes' && E.aba !== 'lojas' && E.aba !== 'ia' ? `<div class="chips"><button class="chip ${E.loja === 'todas' ? 'on' : ''}" data-l="todas">Todas as lojas</button>${lojas.map((l) => `<button class="chip ${E.loja === l.id ? 'on' : ''}" data-l="${l.id}">${esc(l.nome)}</button>`).join('')}</div>` : ''}
   ${chipsP ? `<div class="seg2">${[['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(([k, n]) => `<button class="${E.periodo === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>` : ''}
-  <div class="corpo">${corpo}</div>${E.sheet && E.dados ? `<div class="shw">${{ custo: () => sheetCusto(E.sheet.id), despesa: () => sheetDespesa(E.sheet.id), convite: sheetConvite }[E.sheet.tipo]()}</div>` : ''}
+  <div class="corpo">${corpo}</div>${E.sheet && E.dados ? `<div class="shw">${{ custo: () => sheetCusto(E.sheet.id), despesa: () => sheetDespesa(E.sheet.id), convite: sheetConvite, produto: sheetProduto }[E.sheet.tipo]()}</div>` : ''}
   ${E.dados && E.aba !== 'ia' && E.aba !== 'despesas' ? `<button class="fabia" data-a="ia" aria-label="Assistente IA">${ic('ia')}<span>Pergunte à IA</span></button>` : ''}
   <nav class="nav"><div>${[['inicio', ic('home'), 'Início'], ['vivo', ic('live'), 'Ao vivo'], ['margem', ic('tag'), 'Margem'], ['despesas', ic('cash'), 'Despesas'], ['mais', ic('menu'), 'Mais']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k || (k === 'mais' && { equipe: 1, lojas: 1, ajustes: 1 }[E.aba]) ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('')}</div></nav>`
   app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; if (b.dataset.alerta) E.filtro = 'alertas'; if (E.aba === 'vivo') { ls.set('vistoAntes', ls.get('visto', 0)); ls.set('visto', Date.now()) } desenhar(); scrollTo(0, 0) }))
@@ -613,6 +761,7 @@ function desenhar() {
   ligarNovos(app)
   ligarIA(app)
   ligarEstoque(app)
+  ligarProduto(app)
 }
 function abrirSheet(tipo, id) { E.sheet = { tipo, id }; E.shErro = ''; E.convite = null; desenhar() }
 function fecharSheet() { E.sheet = null; E.shErro = ''; E.convite = null; desenhar() }

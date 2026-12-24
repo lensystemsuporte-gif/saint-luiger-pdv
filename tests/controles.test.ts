@@ -117,11 +117,10 @@ describe('movimentos de caixa', () => {
     expect(r.esperadoDinheiroCentavos).toBe(10_000 + 2000 + 5000 - 8000 - 1500)
     expect(caixa.fechar(adm, 7500).diferencaCentavos).toBe(0)
   })
-  it('operador faz sangria sem PIN; exige motivo e não deixa tirar mais do que tem na gaveta', () => {
+  it('operador faz sangria só com o valor: sem PIN, sem motivo e sem limite da gaveta', () => {
     const { caixa, adm, op } = ambiente()
     expect(typeof caixa.movimento(op.token, { tipo: 'sangria', valorCentavos: 100, motivo: 'cofre' })).toBe('string')
-    expect(() => caixa.movimento(adm, { tipo: 'sangria', valorCentavos: 100, motivo: '' })).toThrow(/motivo/)
-    expect(() => caixa.movimento(adm, { tipo: 'sangria', valorCentavos: 10_001, motivo: 'cofre' })).toThrow(/maior que o dinheiro/)
+    expect(typeof caixa.movimento(op.token, { tipo: 'sangria', valorCentavos: 50_250, motivo: '' })).toBe('string')
     expect(() => caixa.movimento(adm, { tipo: 'sangria', valorCentavos: 0, motivo: 'cofre' })).toThrow(/inválido/)
   })
   it('precisaAutorizacao: operador sim, gerente não', () => {

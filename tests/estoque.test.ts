@@ -143,13 +143,17 @@ describe('estoque rápido', () => {
 })
 
 describe('avisar que um produto acabou', () => {
-  it('a funcionária avisa; vira registro que sobe para a nuvem; repetido na mesma hora não duplica', () => {
-    const { db, est, picole, acai, usuario } = ambiente()
+  it('a funcionária avisa: o estoque vai a 0 na hora, vira aviso para a nuvem; repetido na mesma hora não duplica o aviso', () => {
+    const { db, est, picole, acai, adm, usuario } = ambiente()
+    est.movimentar(adm, { produtoId: picole, tipo: 'entrada', qtdMilli: 28000, motivo: 'nota' })
     const op = usuario(7, 'operador', '713529')
-    const r = est.avisarFalta(op, [picole, acai], 'vitrine vazia')
+    const r = est.avisarFalta(op, [picole, acai])
     expect(r).toEqual({ avisados: 2, repetidos: 0 })
+    const saldo = (id: string) => (db.prepare('SELECT COALESCE(SUM(qtd_milli),0) q FROM estoque_movimentos WHERE produto_id = ?').get(id) as { q: number }).q
+    expect(saldo(picole)).toBe(0)
+    expect((db.prepare("SELECT motivo FROM estoque_movimentos WHERE produto_id = ? AND tipo = 'ajuste'").get(picole) as { motivo: string }).motivo).toMatch(/^Esgotado/)
     const linhas = db.prepare("SELECT detalhe, loja_id FROM auditoria WHERE acao = 'PRODUTO_ACABOU' ORDER BY detalhe").all() as { detalhe: string; loja_id: string }[]
-    expect(linhas.map((l) => l.detalhe)).toEqual(['Açaí — vitrine vazia', 'Picolé — vitrine vazia'])
+    expect(linhas.map((l) => l.detalhe)).toEqual(['Açaí', 'Picolé'])
     expect(linhas[0].loja_id).toBe(lojaPadrao(db))
     expect(est.avisarFalta(op, [picole])).toEqual({ avisados: 0, repetidos: 1 })
     expect(() => est.avisarFalta(op, [])).toThrow(/Escolha/)

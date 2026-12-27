@@ -2,7 +2,7 @@
 // Usa apenas a URL e a chave PÚBLICA. Nunca coloque aqui a service_role nem senha do banco.
 const URL_BASE = 'https://edmtrzyjveslhaqbwsor.supabase.co'
 const CHAVE = 'sb_publishable_fQpXxdDzWyQXpsbuP3elnA_VAcQf9zv'
-const ICO = {'box': '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>','ia': '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', 'send': '<path d="M4 12l16-8-6 16-2.5-6.5z"/>','menu': '<path d="M4 6h16M4 12h16M4 18h16"/>', 'live': '<path d="M3 12h4l3-8 4 16 3-8h4"/>', 'store': '<path d="M3 9 5 3h14l2 6M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 'alert': '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'ok': '<path d="M20 6 9 17l-5-5"/>', 'ticket': '<path d="M3 7v3a2 2 0 0 1 0 4v3h18v-3a2 2 0 0 1 0-4V7z"/>', 'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
+const ICO = {'pdf': '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 14h6M9 17h4"/>','plus': '<path d="M12 5v14M5 12h14"/>','help': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>','out': '<path d="M12 2v10M5.6 6.6a8 8 0 1 0 12.8 0"/>','box': '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>','ia': '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', 'send': '<path d="M4 12l16-8-6 16-2.5-6.5z"/>','menu': '<path d="M4 6h16M4 12h16M4 18h16"/>', 'live': '<path d="M3 12h4l3-8 4 16 3-8h4"/>', 'store': '<path d="M3 9 5 3h14l2 6M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>', 'cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 'alert': '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', 'ok': '<path d="M20 6 9 17l-5-5"/>', 'ticket': '<path d="M3 7v3a2 2 0 0 1 0 4v3h18v-3a2 2 0 0 1 0-4V7z"/>', 'cart': '<path d="M3 4h2l2 11h10l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>', 'tag': '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', 'x': '<path d="M6 6l12 12M18 6L6 18"/>', 'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>', 'home': '<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>', 'bell': '<path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21h4"/>', 'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4.500a3.500 3.500 0 010 7M18 14c2.500.6 4 2.500 4 6"/>', 'cog': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'ref': '<path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/>'}
 const ic = (n) => `<svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICO[n]}</svg>`
 const VAPID_PUBLICA = 'BJI_lup0eG9mQcuQym7rsi2MQkI_zSjINpV22x9Sp1JmWjrQVFgbDZBxaI-o6gzKfN2BWjB20YPBNMMukyN9X1Y' // chave pública (a privada fica só no Supabase)
 const $ = (s) => document.querySelector(s)
@@ -58,8 +58,8 @@ async function escrever(caminho, corpo, prefer = 'resolution=merge-duplicates,re
   if (r.status === 401) { await renovar(); r = await f() }
   if (!r.ok) throw new Error(`Falha ao salvar (${r.status})`)
 }
-async function alterar(caminho, corpo, metodo = 'PATCH') {
-  const f = () => fetch(`${URL_BASE}/rest/v1/${caminho}`, { method: metodo, headers: { apikey: CHAVE, Authorization: `Bearer ${sess.access}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(corpo) })
+async function alterar(caminho, corpo, metodo = 'PATCH', prefer = '') {
+  const f = () => fetch(`${URL_BASE}/rest/v1/${caminho}`, { method: metodo, headers: { apikey: CHAVE, Authorization: `Bearer ${sess.access}`, 'Content-Type': 'application/json', Prefer: prefer + 'return=minimal' }, body: JSON.stringify(corpo) })
   let r = await f()
   if (r.status === 401) { await renovar(); r = await f() }
   if (!r.ok) throw new Error(`Não consegui salvar (${r.status}). Verifique a internet.`)
@@ -109,24 +109,25 @@ async function carregar() {
     const deV = somaDias(hoje, -62).toISOString()
     const emb = `vendas!inner(criada_em,status,loja_id)&vendas.criada_em=gte.${de}&vendas.status=eq.concluida`
     const anoIni = new Date(hoje.getFullYear(), 0, 1), dIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, estMov, prods, cats, pLoja, lancs, contas] = await Promise.all([
+    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, estMov, estSt, prods, cats, pLoja, lancs, contas] = await Promise.all([
       get('lojas?select=id,nome,meta_mensal_centavos,ativa&excluido_em=is.null'),
       get('usuarios?select=id,nome,perfil_id,loja_id,ativo'),
       get(`vendas?select=id,loja_id,operador_id,criada_em,total_centavos,desconto_centavos,status,numero,motivo_cancelamento,atualizado_em&criada_em=gte.${deV}&order=criada_em.desc`),
       get(`venda_pagamentos?select=venda_id,forma,valor_centavos,${emb}`),
       get(`venda_itens?select=venda_id,nome,qtd_milli,total_centavos,${emb}`),
-      get(`caixa_sessoes?select=id,loja_id,operador_id,aberta_em,fechada_em,diferenca_centavos,atualizado_em&aberta_em=gte.${de}&order=aberta_em.desc`),
+      get(`caixa_sessoes?select=id,numero,loja_id,operador_id,aberta_em,fechada_em,fechada_por,valor_inicial_centavos,esperado_centavos,contado_centavos,diferenca_centavos,atualizado_em&aberta_em=gte.${de}&order=aberta_em.desc`),
       get(`caixa_movimentos?select=id,loja_id,tipo,valor_centavos,motivo,usuario_id,criado_em&criado_em=gte.${de}&order=criado_em.desc`),
       get(`estoque_movimentos?select=id,loja_id,produto_id,qtd_milli,motivo,usuario_id,criado_em&tipo=eq.perda&criado_em=gte.${de}&order=criado_em.desc`),
       get(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO,PRODUTO_ACABOU)&data=gte.${de}&order=data.desc`),
-      get('estoque_movimentos?select=loja_id,produto_id,qtd_milli'),
+      get('estoque_movimentos?select=loja_id,produto_id,qtd_milli,tipo,motivo,criado_em'),
+      get(`esgotados_status?select=chave,oculto_ate,qtd,unidade&atualizado_em=gte.${de}`).catch(() => null),
       get('produtos?select=id,nome,ativo,foto,categoria_id,preco_centavos,custo_centavos,unidade,versao&excluido_em=is.null'),
       get('categorias?select=id,nome&excluido_em=is.null'),
       get('produto_loja?select=produto_id,loja_id,estoque_minimo_milli'),
       get(`lancamentos?select=id,loja_id,tipo,categoria,descricao,valor_centavos,data,usuario_id,criado_em,versao&tipo=eq.despesa&excluido_em=is.null&data=gte.${dIso(anoIni)}&order=data.desc,criado_em.desc`),
       get('contas_pagar?select=id,loja_id,descricao,fornecedor,valor_centavos,vencimento&pago_em=is.null&excluido_em=is.null&order=vencimento.asc')
     ])
-    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, prods, cats, pLoja, lancs, contas, saldo: saldos(estMov), em: new Date() }
+    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, prods, cats, pLoja, lancs, contas, saldo: saldos(estMov), estMov, esgStatus: estSt ? Object.fromEntries(estSt.map((x) => [x.chave, x])) : ls.get('esgStatus', {}), em: new Date() }
     ls.set('ultimaCarga', Date.now())
   } catch (e) { E.erro = e.message === 'sessao' ? 'sessao' : e.message || 'Erro ao carregar.' }
   E.carregando = false; desenhar(); avisarNovos()
@@ -167,10 +168,10 @@ function alertas() {
     if (on.venda_cancelada && v.status === 'cancelada') out.push({ t: v.criada_em, g: 'g', ti: 'Venda cancelada', tx: `${esc(nomeL(v.loja_id))} · venda ${v.numero} de ${R(v.total_centavos)}${v.motivo_cancelamento ? ' — ' + esc(v.motivo_cancelamento) : ''}` })
     if (on.desconto_alto && v.status === 'concluida' && v.desconto_centavos >= L.desconto * 100) out.push({ t: v.criada_em, g: '', ti: 'Desconto alto', tx: `${esc(nomeL(v.loja_id))} · ${esc(nomeU(v.operador_id))}: ${R(v.desconto_centavos)} na venda ${v.numero}` })
   }
-  if (on.produto_acabou) for (const a of d.audit) if (a.acao === 'PRODUTO_ACABOU' && noLoja(a) && rec(a.data)) out.push({ t: a.data, g: 'g', ti: 'Acabou: ' + esc(a.detalhe), tx: `${esc(nomeL(a.loja_id))} · avisado por ${esc(nomeU(a.usuario_id))}` })
-  if (on.pin) for (const a of d.audit) if (a.acao !== 'PRODUTO_ACABOU' && noLoja(a) && rec(a.data)) out.push({ t: a.data, g: a.acao === 'LOGIN_BLOQUEADO' ? 'g' : '', ti: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', tx: `${esc(nomeL(a.loja_id))} · ${esc(nomeU(a.usuario_id))}` })
-  if (on.perda) for (const p of d.perdas) if (noLoja(p) && rec(p.criado_em)) out.push({ t: p.criado_em, g: '', ti: 'Perda de estoque registrada', tx: `${esc(nomeL(p.loja_id))} · ${esc(nomeU(p.usuario_id))}: ${Math.abs(p.qtd_milli) / 1000} un. ${esc(p.motivo)}` })
-  if (on.estoque) {
+  // Só alertas de dinheiro no app (sem PIN, perdas e estoque, a pedido da loja).
+  if (false) for (const a of d.audit) if (a.acao !== 'PRODUTO_ACABOU' && noLoja(a) && rec(a.data)) out.push({ t: a.data, g: a.acao === 'LOGIN_BLOQUEADO' ? 'g' : '', ti: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', tx: `${esc(nomeL(a.loja_id))} · ${esc(nomeU(a.usuario_id))}` })
+  if (false) for (const p of d.perdas) if (noLoja(p) && rec(p.criado_em)) out.push({ t: p.criado_em, g: '', ti: 'Perda de estoque registrada', tx: `${esc(nomeL(p.loja_id))} · ${esc(nomeU(p.usuario_id))}: ${Math.abs(p.qtd_milli) / 1000} un. ${esc(p.motivo)}` })
+  if (false) {
     const nome = new Map(d.prods.filter((p) => p.ativo).map((p) => [p.id, p.nome])), minimo = new Map(d.pLoja.map((x) => [x.loja_id + '|' + x.produto_id, x.estoque_minimo_milli]))
     const un = (m) => { const q = m / 1000; return Number.isInteger(q) ? q : q.toFixed(2) }
     for (const [k, saldo] of d.saldo) {
@@ -234,7 +235,9 @@ function viewInicio() {
   const share = c1 && r.total ? Math.round((c1[1].t / r.total) * 100) : 0
   const NP2 = { hoje: 'hoje', semana: 'em 7 dias', mes: 'no mês' }[E.periodo]
   const mx2 = top[1]?.[1].t || 1
-  return `${c1 ? `<div class="hero2"><span class="bdg"><b>#1</b> Campeão de vendas</span><h2>${esc(c1[0])}</h2><p class="q">${qt(c1[1])} vendidos ${NP2}</p><p class="v" data-cont="${c1[1].t}" data-din="1">${R(c1[1].t)}</p>${share ? `<p class="sh">${share}% das vendas ${NP2 === 'hoje' ? 'do dia' : 'do período'}</p>` : ''}${fotoHtml(c1[0], 'hp')}</div>` : `<div class="hero2 vz"><h2>Nenhuma venda ${NP2}</h2><p class="q">Assim que a loja vender, o campeão aparece aqui com a foto.</p></div>`}
+  const esgL = listaEsgotados(), esgN = esgL.length
+  const esgBox = esgN ? `<button class="esgBan" data-a="esgotados"><span class="eb">${ic('bell')}</span><div><b>${esgN} ${esgN === 1 ? 'produto esgotado' : 'produtos esgotados'}</b><small>${esc(esgL.slice(0, 3).map((x) => x.nome).join(', '))}${esgN > 3 ? '…' : ''}</small></div><em>Ver ›</em></button>` : ''
+  return `${esgBox}${c1 ? `<div class="hero2"><span class="bdg"><b>#1</b> Campeão de vendas</span><h2>${esc(c1[0])}</h2><p class="q">${qt(c1[1])} vendidos ${NP2}</p><p class="v" data-cont="${c1[1].t}" data-din="1">${R(c1[1].t)}</p>${share ? `<p class="sh">${share}% das vendas ${NP2 === 'hoje' ? 'do dia' : 'do período'}</p>` : ''}${fotoHtml(c1[0], 'hp')}</div>` : `<div class="hero2 vz"><h2>Nenhuma venda ${NP2}</h2><p class="q">Assim que a loja vender, o campeão aparece aqui com a foto.</p></div>`}
   ${top.length > 1 ? `<div class="sec"><h2>Mais vendidos</h2></div><div class="gradep">${top.slice(1).map(([n, o], i) => `<div class="pcard"><span class="rk ${['s', 'b'][i] || ''}">${i + 2}</span><div class="im">${fotoHtml(n, 'gp')}</div><b>${esc(n)}</b><div class="ln"><small>${qt(o)} un.</small><strong>${R(o.t)}</strong></div>${i < 2 ? `<div class="br"><i style="width:${Math.round((o.t / mx2) * 100)}%"></i></div>` : ''}</div>`).join('')}</div>` : ''}
   <div class="sec"><h2>Resumo ${{ hoje: 'do dia', semana: 'da semana', mes: 'do mês' }[E.periodo]}</h2></div>
   <div class="kp2"><div class="k"><div class="ki az">${ic('cash')}</div><small>Vendido</small><b data-cont="${r.total}" data-din="1">${R(r.total)}</b><em>${delta(r.total, ant.total)}</em></div>
@@ -259,7 +262,7 @@ function viewAlertas() {
   const a = alertas()
   return `<h2>Alertas dos últimos 7 dias</h2>${a.length ? a.map((x) => `<div class="al ${x.g}"><div><b>${esc(x.ti)}</b><span>${x.tx}</span><span>${hhmm(x.t)}</span></div></div>`).join('') : '<div class="cart vazio">Tudo certo. Nenhum alerta no período.</div>'}`
 }
-const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', sangria_alta: 'Sangria acima do limite', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', pin: 'PIN errado / bloqueio', fora_horario: 'Caixa aberto fora do horário', perda: 'Perda de estoque', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados', estoque: 'Estoque baixo ou zerado', produto_acabou: 'Funcionária avisou que acabou' }
+const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', sangria_alta: 'Sangria acima do limite', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', fora_horario: 'Caixa aberto fora do horário', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados', produto_acabou: 'Produto esgotado (aviso da funcionária)' }
 function viewAjustes() {
   const nomeH = `<h2>Seu nome</h2><div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:8px">Usado para te cumprimentar no app.</p><div class="g2"><input class="busca" style="margin:0" id="mn" maxlength="40" value="${esc(meuNome())}" placeholder="Seu primeiro nome"><button class="btn s" id="salvaN" style="margin:0">Salvar</button></div></div>`
   const L = cfg.lim, lim = { caixa_diferenca: ['diferenca', 'R$'], sangria_alta: ['sangria', 'R$'], despesa_alta: ['despesa', 'R$'], desconto_alto: ['desconto', 'R$'], sem_comunicar: ['horasSemDados', 'horas'] }
@@ -589,9 +592,7 @@ function viewEstoque() {
   const f = E.filtroEst || 'todos'
   const vis = linhas.filter((x) => f === 'todos' || (f === 'baixo' ? x.baixo && !x.zero : x.zero))
   const row = (x) => `<div class="mgi est" data-n="${esc(sem(x.p.nome))}">${fotoHtml(x.p.nome, 'ft')}<div class="tx"><b>${esc(x.p.nome)}</b><span>${lojas.length > 1 ? x.porLoja.map((y) => `${esc(y.l.nome.split('·')[0].split('*')[0].trim())}: <b class="${y.s <= 0 ? 'zr' : ''}">${qt(y.s, x.p.unidade)}</b>`).join(' · ') : (x.porLoja[0]?.min ? `Mínimo ${qt(x.porLoja[0].min, x.p.unidade)}` : (custoDe(x.p) ? `Paga ${R(custoDe(x.p))} cada` : ''))}</span></div><div class="mg"><b class="${x.zero ? 'zr' : x.baixo ? 'ac' : ''}">${qt(x.tot, x.p.unidade)}</b><small>${x.zero ? 'zerado' : x.baixo ? 'acabando' : 'em estoque'}</small></div></div>`
-  const faltas = d.audit.filter((a) => a.acao === 'PRODUTO_ACABOU' && noLoja(a) && new Date(a.data).getTime() >= Date.now() - 3 * 864e5).slice(0, 12)
-  const avFalta = faltas.length ? `<div class="sec"><h2>Avisos de falta (3 dias)</h2></div><div class="cart" style="padding:4px 12px">${faltas.map((a) => `<div class="item"><div class="av" style="background:#FDECEE;color:#C8202F">!</div><div style="flex:1"><b>${esc(a.detalhe)}</b><span>${esc(nomeL(a.loja_id))} · ${esc(nomeU(a.usuario_id))} · ${hhmm(a.data)}</span></div></div>`).join('')}</div>` : ''
-  return `<button class="btn ent" id="novoP" style="margin:0 0 12px">+ Cadastrar produto</button>${avFalta}<div class="mgbox"><div><small>Valor em estoque</small><b>${R(valor)}</b></div><div><small>Acabando</small><b class="ac">${acabando}</b></div><div><small>Zerados</small><b class="zr">${zerados}</b></div></div>
+  return `<button class="btn ent" id="novoP" style="margin:0 0 12px">+ Cadastrar produto</button><div class="mgbox"><div><small>Valor em estoque</small><b>${R(valor)}</b></div><div><small>Acabando</small><b class="ac">${acabando}</b></div><div><small>Zerados</small><b class="zr">${zerados}</b></div></div>
   <p class="nota">Atualiza sozinho com o que as lojas vendem e dão entrada${d.em ? ` · ${hhmm(d.em)}` : ''}. Valor pelo custo informado.</p>
   <div class="segE">${[['todos', 'Todos'], ['baixo', 'Acabando'], ['zero', 'Zerados']].map(([k, t]) => `<button data-fe="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   <input class="busca" id="buscaE" placeholder="Buscar produto…">
@@ -603,12 +604,159 @@ function ligarEstoque(app) {
   q.oninput = () => { const t = q.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); app.querySelectorAll('#lest .est').forEach((r) => { r.style.display = !t || r.dataset.n.includes(t) ? '' : 'none' }) }
 }
 
+// ---------- Produtos esgotados (avisos das funcionárias) ----------
+// Separado do estoque ao vivo. Daqui o dono zera o estoque só dos produtos avisados e exporta a lista em PDF para o pedido.
+const esgSt = () => E.dados?.esgStatus || ls.get('esgStatus', {})
+const esgOcultos = () => { const o = {}; for (const [k, v] of Object.entries(esgSt())) if (v.oculto_ate) o[k] = v.oculto_ate; return o }
+function listaEsgotados() {
+  const d = E.dados; if (!d) return []
+  const ocultos = esgOcultos(), grupos = new Map()
+  for (const a of d.audit) {
+    if (a.acao !== 'PRODUTO_ACABOU' || !noLoja(a) || new Date(a.data).getTime() < Date.now() - 15 * 864e5) continue
+    const det = String(a.detalhe || ''), i = det.indexOf(' — '), nome = i >= 0 ? det.slice(0, i) : det
+    const p = d.prods.find((x) => x.nome === nome)
+    const k = a.loja_id + '|' + (p?.id || nome)
+    const g = grupos.get(k)
+    if (!g) grupos.set(k, { k, p, nome, loja: a.loja_id, ultimo: a.data, quem: [nomeU(a.usuario_id)], n: 1 })
+    else { g.n++; if (a.data > g.ultimo) g.ultimo = a.data; const q = nomeU(a.usuario_id); if (!g.quem.includes(q)) g.quem.push(q) }
+  }
+  const ordem = new Map(d.lojas.map((l, n) => [l.id, n]))
+  return [...grupos.values()].filter((g) => !(ocultos[g.k] && ocultos[g.k] >= g.ultimo)).sort((a, b) => ((ordem.get(a.loja) ?? 99) - (ordem.get(b.loja) ?? 99)) || (b.ultimo > a.ultimo ? 1 : -1))
+}
+const esgQtd = () => { const o = {}; for (const [k, v] of Object.entries(esgSt())) if (v.qtd) o[k] = { n: Number(v.qtd), u: v.unidade || 'cx' }; return o }
+const curtoL = (id) => nomeL(id).replace(/^loja\s+/i, '')
+const txQtd = (q) => (q && q.n ? `${String(q.n).replace('.', ',')} ${q.u === 'un' ? (q.n == 1 ? 'unidade' : 'unidades') : q.n == 1 ? 'caixa' : 'caixas'}` : '')
+function porLojaEsg(l) { const out = []; for (const x of l) { let g = out.find((y) => y.loja === x.loja); if (!g) out.push((g = { loja: x.loja, itens: [] })); g.itens.push(x) } return out }
+function viewEsgotados() {
+  const l = listaEsgotados(), qs = esgQtd()
+  if (!l.length) return '<div class="cart vazio">Nenhum produto esgotado avisado nos últimos 15 dias. 🎉</div>'
+  const grupos = porLojaEsg(l)
+  return `<p class="nota" style="margin-top:0">Toque no produto para anotar quanto vão pedir (opcional). O estoque já foi zerado quando a funcionária avisou.</p>
+  ${grupos.map((g) => `<div class="esgL"><div class="esgH"><h2>${esc(nomeL(g.loja))}</h2><span>${g.itens.length} ${g.itens.length === 1 ? 'produto' : 'produtos'}</span></div>
+  ${g.itens.map((x) => { const q = qs[x.k]; return `<button class="esgC" data-qt="${esc(x.k)}"><div class="tx"><b>${esc(x.nome)}</b><span>Avisado por <strong>${esc(x.quem.join(', '))}</strong> · ${quando(new Date(x.ultimo).getTime())}${x.n > 1 ? ` · ${x.n} avisos` : ''}</span></div><div class="ped ${q?.n ? 'on' : ''}">${q?.n ? `<small>Pedir</small><b>${txQtd(q)}</b>` : '<small>Qtd.</small><b>+</b>'}</div></button>` }).join('')}
+  <button class="btn ent esgPdf" data-pdf="${esc(g.loja)}">${ic('pdf')} Salvar lista de ${esc(curtoL(g.loja))}</button>
+  <button class="lk esgLimpa" data-limpa="${esc(g.loja)}">Excluir todos os avisos de ${esc(curtoL(g.loja))}</button></div>`).join('')}
+  <p class="nota" style="text-align:center">Para excluir um aviso (ex.: teste), toque no produto e use "Excluir aviso".</p>`
+}
+function sheetQtdEsg() {
+  const x = listaEsgotados().find((y) => y.k === E.sheet.id); if (!x) return ''
+  const q = esgQtd()[x.k] || { n: '', u: 'cx' }
+  return `<div class="ov" data-fecha="1"></div><div class="sheet"><div class="gr"></div>
+  <p class="peq" style="margin:0">${esc(nomeL(x.loja))}</p><h3 style="font-size:24px;margin:2px 0 4px">${esc(x.nome)}</h3>
+  <p class="peq">Avisado por <b>${esc(x.quem.join(', '))}</b> · ${quando(new Date(x.ultimo).getTime())}</p>
+  <label class="fl" style="margin-top:14px">Quantidade a pedir <span style="font-weight:400;color:#8A90A6">(opcional)</span></label>
+  <div class="qtdl"><button type="button" class="qb" id="qm">−</button><input id="qn" inputmode="decimal" placeholder="0" value="${esc(String(q.n || ''))}"><button type="button" class="qb" id="qp">+</button></div>
+  <div class="segE" style="margin-top:10px"><button data-qu="cx" class="${q.u !== 'un' ? 'on' : ''}">Caixas</button><button data-qu="un" class="${q.u === 'un' ? 'on' : ''}">Unidades</button></div>
+  <button class="btn ent" id="qok" style="margin-top:14px">Salvar</button>
+  <button class="lk" id="qtira" style="display:block;margin:14px auto 0;color:#C8202F">Excluir aviso (teste ou já resolvido)</button></div>`
+}
+let _pdf = null
+function carregarPdf() { if (window.jspdf) return Promise.resolve(window.jspdf); if (_pdf) return _pdf; _pdf = new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'vendor/jspdf.min.js'; sc.onload = () => ok(window.jspdf); sc.onerror = () => { _pdf = null; erro(new Error('Sem internet para gerar o PDF.')) }; document.head.appendChild(sc) }); return _pdf }
+async function exportarEsgotadosPdf(lojaId) {
+  const itens = listaEsgotados().filter((x) => x.loja === lojaId), qs = esgQtd()
+  if (!itens.length) throw new Error('não há produtos na lista desta loja.')
+  const { jsPDF } = await carregarPdf()
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  const W = 210, M = 16, AZ = [30, 42, 110], VM = [200, 32, 47]
+  let logo = null
+  try { const b = await fetch('icones/logo.png').then((r) => r.blob()); logo = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b) }) } catch {}
+  const hoje = new Date(), loja = nomeL(lojaId)
+  const topo = (primeira) => {
+    doc.setFillColor(...AZ); doc.rect(0, 0, W, primeira ? 46 : 22, 'F')
+    doc.setFillColor(...VM); doc.rect(0, primeira ? 46 : 22, W, 1.6, 'F')
+    if (primeira) {
+      doc.setFillColor(255, 255, 255); doc.roundedRect(M, 8, 31, 31, 5, 5, 'F')
+      if (logo) doc.addImage(logo, 'PNG', M + 2.5, 10.5, 26, 26)
+      doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(21); doc.text('Pedido de reposição', M + 39, 20)
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(12.5); doc.text(`Sorvetes Saint Luiger · ${loja}`, M + 39, 28)
+      doc.setFontSize(10); doc.setTextColor(200, 206, 235)
+      const dt = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
+      doc.text(`${dt[0].toUpperCase() + dt.slice(1)} · ${hoje.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`, M + 39, 35)
+    } else { doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(`Pedido de reposição · ${loja} (continuação)`, M, 14) }
+  }
+  const cols = [['#', 12], ['Produto', 108], ['Avisado', 26], ['Qtd. a pedir', 32]]
+  let y
+  const cab = () => { doc.setFillColor(238, 241, 250); doc.rect(M, y, W - 2 * M, 9, 'F'); doc.setTextColor(...AZ); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); let x = M + 3; for (const [t, w] of cols) { doc.text(t.toUpperCase(), x, y + 6); x += w } y += 9 }
+  topo(true); y = 58
+  doc.setTextColor(60); doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5)
+  const comQ = itens.filter((x) => qs[x.k]?.n).length
+  doc.text(`${itens.length} ${itens.length === 1 ? 'produto esgotado' : 'produtos esgotados'}${comQ ? ` · ${comQ} com quantidade definida` : ''}`, M, y); y += 5
+  cab()
+  itens.forEach((it, i) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5)
+    const linhas = doc.splitTextToSize(it.nome, 104)
+    const h = Math.max(13, linhas.length * 5 + 8)
+    if (y + h > 270) { doc.addPage(); topo(false); y = 32; cab(); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5) }
+    if (i % 2) { doc.setFillColor(248, 249, 252); doc.rect(M, y, W - 2 * M, h, 'F') }
+    const meio = y + h / 2 + 1.6 - (linhas.length - 1) * 2.5
+    doc.setTextColor(160); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(String(i + 1).padStart(2, '0'), M + 3, y + h / 2 + 1.6)
+    doc.setTextColor(15, 21, 51); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.text(linhas, M + 15, meio)
+    doc.setTextColor(110); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(new Date(it.ultimo).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), M + 123, y + h / 2 + 1.6)
+    const bx = M + 148, bw = 30, q = qs[it.k]
+    doc.setDrawColor(...(q?.n ? AZ : [190, 194, 208])); doc.setLineWidth(q?.n ? 0.5 : 0.3); doc.roundedRect(bx, y + 2.2, bw, h - 4.4, 1.5, 1.5, 'S')
+    if (q?.n) { doc.setTextColor(...AZ); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text(txQtd(q), bx + bw / 2, y + h / 2 + 1.6, { align: 'center' }) }
+    y += h; doc.setDrawColor(230); doc.setLineWidth(0.2); doc.line(M, y, W - M, y)
+  })
+  if (y > 245) { doc.addPage(); topo(false); y = 32 }
+  y += 18; doc.setDrawColor(170); doc.setLineWidth(0.3)
+  doc.line(M, y, M + 72, y); doc.line(W - M - 72, y, W - M, y)
+  doc.setFontSize(9); doc.setTextColor(120); doc.setFont('helvetica', 'normal'); doc.text('Responsável pelo pedido', M, y + 5); doc.text('Fornecedor / recebido por', W - M - 72, y + 5)
+  const pags = doc.getNumberOfPages()
+  for (let n = 1; n <= pags; n++) { doc.setPage(n); doc.setFontSize(8.5); doc.setTextColor(150); doc.text(`Saint Luiger · ${loja} · página ${n} de ${pags}`, W / 2, 289, { align: 'center' }) }
+  const nome = `Pedido ${curtoL(lojaId)} ${hoje.toLocaleDateString('pt-BR').replace(/\//g, '-')}.pdf`
+  const blob = doc.output('blob'), arq = new File([blob], nome, { type: 'application/pdf' })
+  if (navigator.canShare && navigator.canShare({ files: [arq] })) { try { await navigator.share({ files: [arq], title: `Pedido ${loja}` }); return } catch (e) { if (e?.name === 'AbortError') return } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 4000)
+}
+// Situação de cada aviso (quantidade a pedir, excluído) fica na nuvem para os donos verem igual; sem o passo 19, fica só neste celular.
+async function salvarStatusEsg(chave, dados) {
+  const st = E.dados.esgStatus || (E.dados.esgStatus = {})
+  st[chave] = { ...(st[chave] || {}), ...dados }
+  ls.set('esgStatus', st)
+  const { chave: _c, ...resto } = st[chave]
+  try { await alterar('esgotados_status?on_conflict=chave', { chave, oculto_ate: resto.oculto_ate ?? null, qtd: resto.qtd ?? null, unidade: resto.unidade ?? null, atualizado_em: new Date().toISOString() }, 'POST', 'resolution=merge-duplicates,') } catch {}
+}
+function ligarEsgotados(app) {
+  app.querySelectorAll('[data-pdf]').forEach((b) => (b.onclick = async () => { const t = b.innerHTML; b.disabled = true; b.textContent = 'Gerando PDF…'; try { await exportarEsgotadosPdf(b.dataset.pdf) } catch (e) { alert('Não consegui gerar o PDF: ' + e.message) } b.disabled = false; b.innerHTML = t }))
+  app.querySelectorAll('[data-qt]').forEach((b) => (b.onclick = () => abrirSheet('qtdEsg', b.dataset.qt)))
+  app.querySelectorAll('[data-limpa]').forEach((b) => (b.onclick = async () => {
+    const itens = listaEsgotados().filter((x) => x.loja === b.dataset.limpa)
+    if (!confirm(`Excluir os ${itens.length} avisos de ${nomeL(b.dataset.limpa)}?\n\nUse para apagar testes ou quando o pedido já foi feito.`)) return
+    for (const x of itens) await salvarStatusEsg(x.k, { oculto_ate: x.ultimo, qtd: null, unidade: null })
+    desenhar()
+  }))
+  const ok = $('#qok'); if (!ok) return
+  let u = esgQtd()[E.sheet.id]?.u || 'cx'
+  app.querySelectorAll('[data-qu]').forEach((b) => (b.onclick = () => { u = b.dataset.qu; app.querySelectorAll('[data-qu]').forEach((c) => c.classList.toggle('on', c === b)) }))
+  const inp = $('#qn'), val = () => Number(String(inp.value).replace(',', '.')) || 0
+  $('#qm').onclick = () => { inp.value = String(Math.max(0, val() - 1)).replace('.', ',') }
+  $('#qp').onclick = () => { inp.value = String(val() + 1).replace('.', ',') }
+  ok.onclick = async () => { const n = val(); ok.disabled = true; await salvarStatusEsg(E.sheet.id, n > 0 ? { qtd: Math.round(n * 100) / 100, unidade: u } : { qtd: null, unidade: null }); fecharSheet() }
+  $('#qtira').onclick = async () => { const x = listaEsgotados().find((y) => y.k === E.sheet.id); if (x) await salvarStatusEsg(x.k, { oculto_ate: x.ultimo, qtd: null, unidade: null }); fecharSheet() }
+}
+
 // ---------- Mais ----------
 function viewMais() {
-  const it = (k, i, t, s2) => `<button class="mai" data-a="${k}"><span class="ki az">${ic(i)}</span><div class="tx"><b>${t}</b><span>${s2}</span></div><span class="chev">›</span></button>`
-  return `<div class="cart" style="padding:4px 12px">${it('estoque', 'box', 'Estoque', 'Quanto tem de cada produto em cada loja')}<button class="mai" id="novoP2"><span class="ki az">${ic('tag')}</span><div class="tx"><b>Cadastrar produto</b><span>Aparece sozinho no caixa das lojas</span></div><span class="chev">›</span></button>${it('ia', 'ia', 'Assistente IA', 'Pergunte qualquer coisa da sorveteria')}${it('equipe', 'users', 'Equipe', 'Vendas por funcionária')}${it('lojas', 'store', 'Lojas', 'Metas e resultado de cada loja')}${it('ajustes', 'cog', 'Ajustes', 'Avisos, seu nome e sair')}</div>
-  <div class="sec"><h2>Donos do app</h2></div>
-  <div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:10px">Conectado como <b>${esc(meuNome() || sess?.email || '')}</b>.</p><button class="btn s" id="conv">Convidar outro dono(a)</button></div>
+  // Menu em blocos grandes, separado por assunto, para achar tudo fácil.
+  const t = (k, i, cor, tit, sub, extra = '') => `<button class="tile" ${k.startsWith('#') ? `id="${k.slice(1)}"` : `data-a="${k}"`}><span class="ti ${cor}">${ic(i)}</span><b>${tit}${extra}</b><small>${sub}</small></button>`
+  const nEsg = listaEsgotados().length
+  return `<div class="sec"><h2>Produtos</h2></div><div class="tiles">
+    ${t('esgotados', 'bell', 'vm', 'Esgotados', 'Avisos das lojas e pedido', nEsg ? ` <i class="bdg">${nEsg}</i>` : '')}
+    ${t('estoque', 'box', 'az', 'Estoque', 'Quanto tem em cada loja')}
+    ${t('#novoP2', 'plus', 'vd', 'Cadastrar produto', 'Com bipe do código')}
+    ${t('margem', 'tag', 'lj', 'Preços e margem', 'Custo, preço e lucro')}
+  </div>
+  <div class="sec"><h2>Dinheiro e lojas</h2></div><div class="tiles">
+    ${t('despesas', 'cash', 'vm', 'Despesas', 'Contas do mês')}
+    ${t('lojas', 'store', 'az', 'Lojas e metas', 'Resultado de cada loja')}
+    ${t('equipe', 'users', 'vd', 'Equipe', 'Vendas por funcionária')}
+    ${t('ia', 'ia', 'lj', 'Assistente IA', 'Pergunte qualquer coisa')}
+  </div>
+  <div class="sec"><h2>Configurações</h2></div><div class="tiles">
+    ${t('ajustes', 'cog', 'az', 'Ajustes e avisos', 'Notificações, seu nome, sair')}
+    ${t('#conv', 'users', 'vd', 'Convidar dono(a)', 'Dar acesso ao app')}
+  </div>
+  <p class="peq" style="text-align:center;margin:10px 0 4px">Conectado como <b>${esc(meuNome() || sess?.email || '')}</b></p>
   <div class="sec"><h2>Suporte técnico</h2></div>
   <div class="cart" style="padding:14px;display:flex;gap:12px;align-items:center"><img src="icones/lencode.png" alt="" style="width:40px;height:40px;border-radius:10px"><div><b style="font-size:14px">Suporte LenCode</b><p class="peq" style="margin-top:2px">A LenCode, que desenvolveu o sistema, acompanha se os computadores das lojas estão funcionando e enviando dados (versão, conexão e erros). Ela <b>não vê valores de venda</b> por esse acesso.</p></div></div>`
 }
@@ -660,7 +808,7 @@ const diaRot = (t) => { const d = ini(t).getTime(), h = ini(new Date()).getTime(
 function viewVivo() {
   const al = alertas(), visto = ls.get('vistoAntes', 0), novos = al.filter((x) => new Date(x.t).getTime() > visto).length
   const alHtml = (x) => `<div class="al2 ${x.g === 'o' ? 'ok' : x.g === 'g' ? 'gr' : ''}"><span class="ai">${ic(x.g === 'o' ? 'ok' : 'alert')}</span><div style="flex:1;min-width:0"><b>${esc(x.ti)}</b><span>${x.tx}</span></div><em>${quando(x.t)}</em></div>`
-  if (E.filtro === 'alertas') return `<div class="sec"><h2>Alertas dos últimos 7 dias</h2><button class="lk" data-f="tudo">‹ Voltar</button></div>${al.length ? al.map(alHtml).join('') : '<div class="cart vazio">Tudo certo. Nenhum alerta.</div>'}`
+  if (E.filtro === 'alertas') return `<div class="sec"><h2>Alertas de dinheiro (7 dias)</h2><button class="lk" data-f="tudo">‹ Voltar</button></div>${al.length ? al.map(alHtml).join('') : '<div class="cart vazio">Tudo certo. Nenhum alerta.</div>'}`
   const d = E.dados, lim7 = somaDias(ini(new Date()), -6).getTime()
   const vs = d.vendas.filter((v) => noLoja(v) && v.status === 'concluida' && new Date(v.criada_em).getTime() >= lim7).slice(0, 30)
   const NF = { dinheiro: ['Dinheiro', 'din'], pix: ['Pix', 'pix'], cartao_debito: ['Débito', 'deb'], cartao_credito: ['Crédito', 'cre'], fiado: ['Fiado', 'fia'] }
@@ -675,8 +823,24 @@ function viewVivo() {
     const nomes = its.map((x) => x.nome)
     return `<div class="vd"><div class="st">${nomes.slice(0, 2).map((n) => fotoHtml(n, 'sp')).join('') || '<span class="sp sem">🛒</span>'}</div><div class="tx"><b>Venda nº ${v.numero}</b><span>${esc(nomes.slice(0, 2).join(' + ') || 'Venda')}${nomes.length > 2 ? ` + ${nomes.length - 2}` : ''}</span><div class="pgs">${fs.map((f) => `<i class="pg ${NF[f]?.[1] || ''}">${NF[f]?.[0] || esc(f)}</i>`).join('')}${multi ? `<i class="pg">${esc(nomeL(v.loja_id))}</i>` : ''}</div></div><div class="vl"><b>${R(v.total_centavos)}</b><small>${quando(v.criada_em)}</small><small>${esc(nomeU(v.operador_id).split(' ')[0])}</small></div></div>`
   }
+  // Só o que mexe com dinheiro: abrir e fechar caixa, sangria, suprimento e despesa.
+  const hoje0 = ini(new Date()).getTime(), lj = (id) => (multi ? ` · ${esc(nomeL(id))}` : '')
+  const ev = []
+  for (const c of d.caixas) {
+    if (!noLoja(c)) continue
+    if (new Date(c.aberta_em).getTime() >= lim7) ev.push({ t: c.aberta_em, k: 'ab', ti: 'Caixa aberto', tx: `${esc(nomeU(c.operador_id))}${lj(c.loja_id)}`, v: c.valor_inicial_centavos ? `troco ${R(c.valor_inicial_centavos)}` : '' })
+    if (c.fechada_em && new Date(c.fechada_em).getTime() >= lim7) ev.push({ t: c.fechada_em, k: 'fe', ti: 'Caixa fechado', tx: `${esc(nomeU(c.fechada_por || c.operador_id))}${lj(c.loja_id)}`, v: c.esperado_centavos != null ? `gaveta ${R(c.esperado_centavos)}` : '' })
+  }
+  const TM = { sangria: ['sg', 'Sangria'], suprimento: ['sp', 'Suprimento'], despesa: ['dp', 'Despesa no caixa'] }
+  for (const m of d.movs) if (noLoja(m) && new Date(m.criado_em).getTime() >= lim7 && TM[m.tipo]) ev.push({ t: m.criado_em, k: TM[m.tipo][0], ti: TM[m.tipo][1], tx: `${esc(nomeU(m.usuario_id))}${lj(m.loja_id)}${m.motivo && !/^(Sangria|Suprimento|Despesa)$/.test(m.motivo) ? ' · ' + esc(m.motivo) : ''}`, v: (m.tipo === 'suprimento' ? '+ ' : '− ') + R(m.valor_centavos) })
+  ev.sort((a, b) => (a.t < b.t ? 1 : -1))
+  const IK = { ab: 'ok', fe: 'cash', sg: 'cash', sp: 'cash', dp: 'ticket' }
+  const evHtml = (x) => `<div class="mv mv-${x.k}"><span class="mi">${ic(IK[x.k])}</span><div class="tx"><b>${x.ti}</b><span>${x.tx}</span></div><div class="vl"><b>${x.v}</b><small>${quando(x.t)}</small></div></div>`
+  const evHoje = ev.filter((x) => new Date(x.t).getTime() >= hoje0), evAnt = ev.filter((x) => new Date(x.t).getTime() < hoje0).slice(0, 15)
   return `${lojasV}
-  ${al.length ? `<div class="sec"><h2>Alertas</h2><button class="lk" data-f="alertas">${novos ? novos + (novos > 1 ? ' novos' : ' novo') : 'Ver todos'} ›</button></div>${al.slice(0, 2).map(alHtml).join('')}` : ''}
+  ${al.length ? `<button class="alt" data-f="alertas">${ic('alert')}<span>${al.length} alerta(s) de dinheiro nos últimos 7 dias</span>${novos ? `<i>${novos} novo(s)</i>` : ''}<em>›</em></button>` : ''}
+  <div class="sec"><h2>Movimentações do caixa</h2></div>
+  <div class="cart" style="padding:4px 12px">${evHoje.length ? evHoje.map(evHtml).join('') : '<p class="peq" style="padding:12px 0">Nada hoje ainda.</p>'}${evAnt.length ? `<p class="ddv">Dias anteriores</p>${evAnt.map(evHtml).join('')}` : ''}</div>
   <div class="sec"><h2>Últimas vendas</h2></div>
   ${vs.length ? vs.map(vHtml).join('') : '<div class="cart vazio">Nenhuma venda nos últimos 7 dias.</div>'}`
 }
@@ -707,6 +871,11 @@ function contar() {
   })
 }
 let ultimaAba = ''
+// Toque na notificação de esgotado: abre a tela de Esgotados.
+try {
+  if (location.hash === '#esgotados') { E.aba = 'esgotados'; history.replaceState(null, '', location.pathname) }
+  navigator.serviceWorker?.addEventListener('message', (ev) => { if (ev.data?.abrir === 'esgotados') { E.aba = 'esgotados'; desenhar(); carregar() } })
+} catch {}
 function desenhar() {
   if (Date.now() < SPLASH_ATE || (sess && !E.dados && !E.erro)) { $('#app').innerHTML = viewSplash(); if (Date.now() < SPLASH_ATE) setTimeout(desenhar, SPLASH_ATE - Date.now() + 20); return }
   const app = $('#app')
@@ -717,13 +886,13 @@ function desenhar() {
     return
   }
   if (!sess) { app.innerHTML = viewLogin(E.msg || ''); $('#ent').onclick = entrar; $('#se').onkeydown = (e) => e.key === 'Enter' && entrar(); $('#temConv').onclick = () => { E.telaConv = true; E.msg = ''; desenhar() }; return }
-  const tit = { vivo: 'Ao vivo', inicio: 'Início', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes', margem: 'Custos e margem', despesas: 'Despesas', mais: 'Mais', ia: 'Assistente IA', estoque: 'Estoque' }[E.aba]
+  const tit = { vivo: 'Ao vivo', inicio: 'Início', equipe: 'Equipe', lojas: 'Lojas', ajustes: 'Ajustes', margem: 'Custos e margem', despesas: 'Despesas', mais: 'Menu', ia: 'Assistente IA', estoque: 'Estoque', esgotados: 'Esgotados' }[E.aba]
   const nAl = E.dados ? alertas().filter((x) => new Date(x.t).getTime() > ls.get('visto', 0)).length : 0
   let corpo = ''
   if (E.erro === 'sessao') { sess = null; ls.set('sess', null); E.msg = 'Sua sessão expirou. Entre de novo.'; return desenhar() }
   if (E.erro) corpo = `<div class="cart"><div class="erro">${esc(E.erro)}</div><button class="btn" id="re">Tentar de novo</button></div>`
   else if (!E.dados) corpo = '<div class="cart vazio">Carregando…</div>'
-  else corpo = ({ equipe: 1, lojas: 1, ajustes: 1, estoque: 1 }[E.aba] ? '<button class="lk volta" data-a="mais">‹ Mais</button>' : '') + { vivo: viewVivo, inicio: viewInicio, equipe: viewEquipe, lojas: viewLojas, ajustes: viewAjustes, margem: viewMargem, ia: viewIA, estoque: viewEstoque, despesas: viewDespesas, mais: viewMais }[E.aba]()
+  else corpo = ({ equipe: 1, lojas: 1, ajustes: 1, estoque: 1, margem: 1, ia: 1 }[E.aba] ? '<button class="lk volta" data-a="mais">‹ Menu</button>' : '') + { vivo: viewVivo, inicio: viewInicio, equipe: viewEquipe, lojas: viewLojas, ajustes: viewAjustes, margem: viewMargem, ia: viewIA, estoque: viewEstoque, esgotados: viewEsgotados, despesas: viewDespesas, mais: viewMais }[E.aba]()
   const lojas = E.dados?.lojas.filter((l) => l.ativa) || []
   let tot = ''
   if (E.dados) { const r = resumo(vendasPeriodo('hoje')); tot = `<div class="tots"><div><small>VENDAS HOJE</small><b>${R(r.total)}</b></div><div><small>PEDIDOS</small><b>${r.n}</b></div><div><small>TICKET</small><b>${R(r.ticket)}</b></div></div>` }
@@ -744,10 +913,10 @@ function desenhar() {
   app.innerHTML = `<header class="hd2"><img class="lg" src="icones/logo.png" alt="Saint Luiger"><div class="t"><b>${titulo}</b><small id="rec" role="button">${sub2}</small></div><button class="ib2" data-a="vivo" data-alerta="1" aria-label="Alertas">${ic('bell')}${nAl ? '<i></i>' : ''}</button><button class="ib2" data-a="ajustes" aria-label="Ajustes">${ic('cog')}</button></header>
   ${lojas.length > 1 && E.aba !== 'ajustes' && E.aba !== 'lojas' && E.aba !== 'ia' ? `<div class="chips"><button class="chip ${E.loja === 'todas' ? 'on' : ''}" data-l="todas">Todas as lojas</button>${lojas.map((l) => `<button class="chip ${E.loja === l.id ? 'on' : ''}" data-l="${l.id}">${esc(l.nome)}</button>`).join('')}</div>` : ''}
   ${chipsP ? `<div class="seg2">${[['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(([k, n]) => `<button class="${E.periodo === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>` : ''}
-  <div class="corpo">${corpo}</div>${E.sheet && E.dados ? `<div class="shw">${{ custo: () => sheetCusto(E.sheet.id), despesa: () => sheetDespesa(E.sheet.id), convite: sheetConvite, produto: sheetProduto }[E.sheet.tipo]()}</div>` : ''}
-  ${E.dados && E.aba !== 'ia' && E.aba !== 'despesas' ? `<button class="fabia" data-a="ia" aria-label="Assistente IA">${ic('ia')}<span>Pergunte à IA</span></button>` : ''}
-  <nav class="nav"><div>${[['inicio', ic('home'), 'Início'], ['vivo', ic('live'), 'Ao vivo'], ['margem', ic('tag'), 'Margem'], ['despesas', ic('cash'), 'Despesas'], ['mais', ic('menu'), 'Mais']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k || (k === 'mais' && { equipe: 1, lojas: 1, ajustes: 1 }[E.aba]) ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('')}</div></nav>`
-  app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; if (b.dataset.alerta) E.filtro = 'alertas'; if (E.aba === 'vivo') { ls.set('vistoAntes', ls.get('visto', 0)); ls.set('visto', Date.now()) } desenhar(); scrollTo(0, 0) }))
+  <div class="corpo">${corpo}</div>${E.sheet && E.dados ? `<div class="shw">${{ custo: () => sheetCusto(E.sheet.id), despesa: () => sheetDespesa(E.sheet.id), convite: sheetConvite, produto: sheetProduto, qtdEsg: sheetQtdEsg }[E.sheet.tipo]()}</div>` : ''}
+  ${E.dados && E.aba !== 'ia' && E.aba !== 'despesas' && E.aba !== 'esgotados' ? `<button class="fabia" data-a="ia" aria-label="Assistente IA">${ic('ia')}<span>Pergunte à IA</span></button>` : ''}
+  <nav class="nav"><div>${[['inicio', ic('home'), 'Início'], ['vivo', ic('live'), 'Ao vivo'], ['esgotados', ic('bell'), 'Esgotados'], ['despesas', ic('cash'), 'Despesas'], ['mais', ic('menu'), 'Menu']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k || (k === 'mais' && { equipe: 1, lojas: 1, ajustes: 1, estoque: 1, margem: 1, ia: 1 }[E.aba]) ? 'on' : ''}"><b>${i}${k === 'esgotados' && E.dados && listaEsgotados().length ? `<i class="nbd">${listaEsgotados().length}</i>` : ''}</b>${n}</button>`).join('')}</div></nav>`
+  app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; E.filtro = b.dataset.alerta ? 'alertas' : b.dataset.f || 'tudo'; if (E.aba === 'vivo') { ls.set('vistoAntes', ls.get('visto', 0)); ls.set('visto', Date.now()) } desenhar(); scrollTo(0, 0) }))
   app.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { E.filtro = b.dataset.f; desenhar() }))
   app.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { E.periodo = b.dataset.p; desenhar() }))
   app.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { E.loja = b.dataset.l; desenhar() }))
@@ -761,6 +930,7 @@ function desenhar() {
   ligarNovos(app)
   ligarIA(app)
   ligarEstoque(app)
+  ligarEsgotados(app)
   ligarProduto(app)
 }
 function abrirSheet(tipo, id) { E.sheet = { tipo, id }; E.shErro = ''; E.convite = null; desenhar() }
@@ -870,11 +1040,19 @@ async function entrar() {
   catch (e) { E.msg = e.message; desenhar() }
 }
 function avisarNovos() {
+  avisarEsgotadosLocal()
   if (ls.get('pushAtivo', false)) return // os avisos já chegam pelo servidor
   if (!E.dados || !('Notification' in window) || Notification.permission !== 'granted') return
   const visto = ls.get('avisado', 0), novos = alertas().filter((x) => new Date(x.t).getTime() > visto && x.ti !== 'Loja sem enviar dados' && !x.ti.startsWith('Meta') && !x.ti.startsWith('Estoque'))
   if (visto && novos.length) novos.slice(0, 3).forEach((x) => new Notification(x.ti, { body: x.tx.replace(/&[a-z#0-9]+;/g, ''), icon: 'icones/notif.png', badge: 'icones/badge.png' }))
   ls.set('avisado', Date.now())
+}
+// Com o app aberto e sem os avisos do servidor ativos, o próprio app avisa os esgotados novos.
+function avisarEsgotadosLocal() {
+  if (ls.get('pushAtivo', false) || !E.dados || !('Notification' in window) || Notification.permission !== 'granted') return
+  const visto = ls.get('esgAvisado', 0), novos = listaEsgotados().filter((x) => new Date(x.ultimo).getTime() > visto)
+  if (visto) novos.slice(0, 5).forEach((x) => { try { navigator.serviceWorker?.ready.then((reg) => reg.showNotification('🍦 ' + x.nome.toUpperCase(), { body: `ESGOTOU · avisado por ${x.quem[0]} às ${new Date(x.ultimo).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · ${nomeL(x.loja)}`, icon: 'icones/notif.png', badge: 'icones/badge.png', tag: 'esg:' + x.k, data: { abrir: 'esgotados' } })) } catch {} })
+  ls.set('esgAvisado', Date.now())
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
 desenhar(); if (sess) carregar()

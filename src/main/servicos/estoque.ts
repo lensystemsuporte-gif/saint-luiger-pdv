@@ -175,14 +175,13 @@ export function criarEstoque(db: Banco, auth: Auth, agora: Relogio) {
   }
 
   /**
-   * A funcionária avisa que um produto acabou. Vira um registro na auditoria, que sobe para a nuvem;
-   * de lá a função "avisos" manda a notificação para o celular dos donos. Não mexe no estoque.
+   * A funcionária avisa que um produto acabou: o estoque dele nesta loja vai para 0 na hora (ajuste)
+   * e vira um registro na auditoria, que sobe para a nuvem; de lá os donos recebem a notificação no celular.
    */
-  function avisarFalta(token: string, produtoIds: string[], obsBruta = ''): { avisados: number; repetidos: number } {
+  function avisarFalta(token: string, produtoIds: string[], _obs = ''): { avisados: number; repetidos: number } {
     const s = auth.exigirPermissao(token, 'pdv.vender')
     const ids = [...new Set((Array.isArray(produtoIds) ? produtoIds : []).map(String))].slice(0, 30)
     if (!ids.length) throw new ErroNegocio('Escolha o produto que acabou.')
-    const obs = String(obsBruta ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
     const lojaId = lerConfig(db, 'terminal_loja_id')
     const umaHora = new Date(agora().getTime() - 3600_000).toISOString()
     let avisados = 0, repetidos = 0
@@ -190,7 +189,10 @@ export function criarEstoque(db: Banco, auth: Auth, agora: Relogio) {
       for (const id of ids) {
         const p = db.prepare('SELECT nome FROM produtos WHERE id = ? AND excluido_em IS NULL').get(id) as { nome: string } | undefined
         if (!p) continue
-        const detalhe = (obs ? `${p.nome} — ${obs}` : p.nome).slice(0, 140)
+        const detalhe = p.nome.slice(0, 140)
+        // Zera o estoque deste produto na loja (se ainda não estiver em 0).
+        const saldo = saldoDe(lojaId!, id)
+        if (saldo !== 0) db.prepare('INSERT INTO estoque_movimentos (id, loja_id, produto_id, tipo, qtd_milli, motivo, usuario_id, criado_em) VALUES (?,?,?,?,?,?,?,?)').run(novoId(), lojaId, id, 'ajuste', -saldo, `Esgotado (avisado por ${s.usuario.nome})`.slice(0, 120), s.usuario.id, agora().toISOString())
         // O mesmo produto avisado há menos de 1 hora não manda de novo (evita notificação repetida).
         if (db.prepare("SELECT 1 FROM auditoria WHERE acao = 'PRODUTO_ACABOU' AND data >= ? AND (detalhe = ? OR detalhe LIKE ?)").get(umaHora, p.nome, p.nome + ' — %')) { repetidos++; continue }
         auditar(db, agora, { usuarioId: s.usuario.id, lojaId, acao: 'PRODUTO_ACABOU', detalhe })

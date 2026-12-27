@@ -8,6 +8,7 @@ export interface Dados { vendasCanc: Linha[]; vendasDesc: Linha[]; caixas: Linha
 const R = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const PADRAO = { on: { caixa_diferenca: true, sangria_alta: true, despesa_alta: true, desconto_alto: true, venda_cancelada: true, pin: true, fora_horario: true, produto_acabou: true }, lim: { diferenca: 5, sangria: 200, despesa: 100, desconto: 20, horaIni: 6, horaFim: 22 } }
 
+const hm = (iso: string) => new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(iso))
 export function montarAvisos(d: Dados, cfgIn: Linha | null, horaLocal: (iso: string) => number): Aviso[] {
   const on = { ...PADRAO.on, ...(cfgIn?.on ?? {}) } as Record<string, boolean>, L = { ...PADRAO.lim, ...(cfgIn?.lim ?? {}) } as Record<string, number>
   const nome = (id: string) => d.usuarios.find((u) => u.id === id)?.nome ?? 'Funcionário'
@@ -25,7 +26,8 @@ export function montarAvisos(d: Dados, cfgIn: Linha | null, horaLocal: (iso: str
     if (on.sangria_alta && m.tipo === 'sangria' && m.valor_centavos >= L.sangria * 100) out.push({ chave: 'mov:' + m.id, tipo: 'sangria_alta', titulo: 'Sangria alta', texto: `${nome(m.usuario_id)}: ${R(m.valor_centavos)} (${m.motivo})${lj(m.loja_id)}` })
     if (on.despesa_alta && m.tipo === 'despesa' && m.valor_centavos >= L.despesa * 100) out.push({ chave: 'mov:' + m.id, tipo: 'despesa_alta', titulo: 'Despesa alta no caixa', texto: `${nome(m.usuario_id)}: ${R(m.valor_centavos)} (${m.motivo})${lj(m.loja_id)}` })
   }
-  if (on.produto_acabou) for (const a of d.audit) if (a.acao === 'PRODUTO_ACABOU') out.push({ chave: 'aud:' + a.id, tipo: 'produto_acabou', titulo: 'Acabou: ' + String(a.detalhe || 'produto').slice(0, 60), texto: `Avisado por ${nome(a.usuario_id)}${lj(a.loja_id)}` })
+  // Esgotado: o produto em destaque no título; no texto, quem avisou, a hora e a loja.
+  if (on.produto_acabou) for (const a of d.audit) if (a.acao === 'PRODUTO_ACABOU') out.push({ chave: 'aud:' + a.id, tipo: 'produto_acabou', titulo: '🍦 ' + String(a.detalhe || 'Produto').split(' — ')[0].toUpperCase().slice(0, 60), texto: `ESGOTOU · avisado por ${nome(a.usuario_id)}${a.data ? ' às ' + hm(a.data) : ''}${lj(a.loja_id)}` })
   if (on.pin) for (const a of d.audit) if (a.acao !== 'PRODUTO_ACABOU') out.push({ chave: 'aud:' + a.id, tipo: 'pin', titulo: a.acao === 'LOGIN_BLOQUEADO' ? 'Tentativa durante bloqueio de PIN' : 'PIN errado', texto: `${nome(a.usuario_id)}${lj(a.loja_id)}` })
   return out
 }
@@ -41,7 +43,7 @@ async function principal(req: Request): Promise<Response> {
     ler(`vendas?select=id,numero,desconto_centavos,operador_id,loja_id&status=eq.concluida&desconto_centavos=gt.0&criada_em=gte.${desde}`),
     ler(`caixa_sessoes?select=id,loja_id,operador_id,aberta_em,fechada_em,diferenca_centavos&aberta_em=gte.${desde}`),
     ler(`caixa_movimentos?select=id,loja_id,tipo,valor_centavos,motivo,usuario_id&criado_em=gte.${desde}`),
-    ler(`auditoria?select=id,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO,PRODUTO_ACABOU)&data=gte.${desde}`),
+    ler(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO,PRODUTO_ACABOU)&data=gte.${desde}`),
     ler('usuarios?select=id,nome'), ler('lojas?select=id,nome,ativa'), ler('push_assinaturas'), ler('push_enviados?select=chave&limit=1')
   ])
   const hora = (iso: string) => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'America/Sao_Paulo' }).format(new Date(iso))) % 24
@@ -55,7 +57,9 @@ async function principal(req: Request): Promise<Response> {
   if (!primeiraVez && novos.length && subs.length) {
     const webpush = (await import('npm:web-push@3.6.7')).default
     webpush.setVapidDetails(env('VAPID_ASSUNTO') || 'mailto:contato@exemplo.com', env('VAPID_PUBLIC'), env('VAPID_PRIVATE'))
-    const msgs = novos.length > 3 ? [{ titulo: `${novos.length} avisos novos`, texto: novos.slice(0, 3).map((a) => a.titulo).join(', ') + '…', tag: 'resumo' }] : novos.map((a) => ({ titulo: a.titulo, texto: a.texto, tag: a.chave }))
+    // Esgotados vão sempre um por um (separados); os outros avisos se juntam num resumo quando são muitos.
+    const esg = novos.filter((a) => a.tipo === 'produto_acabou'), outros = novos.filter((a) => a.tipo !== 'produto_acabou')
+    const msgs = [...esg.map((a) => ({ titulo: a.titulo, texto: a.texto, tag: a.chave, abrir: 'esgotados' })), ...(outros.length > 3 ? [{ titulo: `${outros.length} avisos novos`, texto: outros.slice(0, 3).map((a) => a.titulo).join(', ') + '…', tag: 'resumo' }] : outros.map((a) => ({ titulo: a.titulo, texto: a.texto, tag: a.chave })))]
     for (const s of subs) for (const m of msgs) {
       try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(m)); enviados++ }
       catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) { await fetch(base + 'push_assinaturas?id=eq.' + s.id, { method: 'DELETE', headers: h }); break } }

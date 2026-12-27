@@ -728,7 +728,6 @@ function ItemAvulso({ aoFechar, aoConfirmar }: { aoFechar: () => void; aoConfirm
 function AvisarAcabou({ token, produtos, aoFechar }: { token: string; produtos: ProdutoLinha[]; aoFechar: () => void }) {
   const [t, setT] = useState('')
   const [escolhidos, setEscolhidos] = useState<ProdutoLinha[]>([])
-  const [obs, setObs] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
   const [feito, setFeito] = useState<{ avisados: number; repetidos: number } | null>(null)
@@ -739,7 +738,7 @@ function AvisarAcabou({ token, produtos, aoFechar }: { token: string; produtos: 
   const enviar = async () => {
     if (!escolhidos.length || enviando) return
     setEnviando(true); setErro('')
-    try { setFeito(await window.api.invoke('estoque:avisarFalta', token, escolhidos.map((p) => p.id), obs)) } catch (e) { setErro(mensagemDe(e)) } finally { setEnviando(false) }
+    try { setFeito(await window.api.invoke('estoque:avisarFalta', token, escolhidos.map((p) => p.id), '')) } catch (e) { setErro(mensagemDe(e)) } finally { setEnviando(false) }
   }
   if (feito) return (
     <Janela titulo="Aviso enviado" aoFechar={aoFechar}>
@@ -756,10 +755,9 @@ function AvisarAcabou({ token, produtos, aoFechar }: { token: string; produtos: 
       {escolhidos.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">{escolhidos.map((p) => <span key={p.id} className="inline-flex items-center gap-2 rounded-full bg-[#fef3c7] px-3 py-1 text-sm font-semibold text-[#92400e]">{p.nome}<button type="button" aria-label={`Tirar ${p.nome}`} onClick={() => setEscolhidos((l) => l.filter((x) => x.id !== p.id))}>×</button></span>)}</div>
       )}
-      <input value={obs} onChange={(e) => setObs(e.target.value)} maxLength={80} aria-label="Observação" placeholder="Observação (opcional). Ex.: só tem 1 na vitrine" className={`${entrada} mt-3`} />
       {erro && <p role="alert" className="mt-2 text-sm font-medium text-vermelho">{erro}</p>}
       <button type="button" disabled={!escolhidos.length || enviando} onClick={() => void enviar()} className="mt-4 h-12 w-full rounded-lg bg-[#d97706] font-bold text-white disabled:opacity-50">{enviando ? 'Enviando…' : escolhidos.length > 1 ? `Avisar os donos (${escolhidos.length} produtos)` : 'Avisar os donos'}</button>
-      <p className="mt-2 text-xs text-suave">O aviso chega no celular dos donos em até 2 minutos (com internet).</p>
+      <p className="mt-2 text-xs text-suave">O estoque desse produto vai para 0 e os donos recebem o aviso no celular.</p>
     </Janela>
   )
 }

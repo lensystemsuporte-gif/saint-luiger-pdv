@@ -1,7 +1,7 @@
 -- Passo 19:
 -- 1) Nomes das lojas: Loja Praia Grande (código 01) e Loja Cubatão (código 02).
-UPDATE lojas SET nome = 'Loja Praia Grande', atualizado_em = now() WHERE codigo = '01';
-UPDATE lojas SET nome = 'Loja Cubatão',      atualizado_em = now() WHERE codigo = '02';
+UPDATE lojas SET nome = 'Loja Praia Grande', atualizado_em = now(), versao = versao + 1 WHERE codigo = '01';
+UPDATE lojas SET nome = 'Loja Cubatão',      atualizado_em = now(), versao = versao + 1 WHERE codigo = '02';
 
 -- 2) Situação dos avisos de "produto esgotado" no app dos donos: quantidade a pedir e avisos excluídos (testes).
 --    Fica na nuvem para todos os donos verem igual. Só os donos leem e gravam.

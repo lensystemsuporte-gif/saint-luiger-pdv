@@ -519,6 +519,8 @@ export interface Canais {
   'caixa:reabrir': { args: [token: string, numero: number, motivo: string, pinGerente?: string]; ret: void }
   'caixa:fiado': { args: [token: string]; ret: boolean }
   'caixa:contagem': { args: [token: string]; ret: boolean }
+  'caixa:movimentos': { args: [token: string]; ret: { id: string; tipo: string; valorCentavos: number; motivo: string; usuario: string; criadoEm: string; desfeito: boolean; estorno: boolean }[] }
+  'caixa:desfazerMovimento': { args: [token: string, id: string]; ret: void }
   'caixa:definirContagem': { args: [token: string, sim: boolean]; ret: void }
   'caixa:fecharSemContagem': { args: [token: string]; ret: ResultadoFechamento }
   'caixa:definirFiado': { args: [token: string, sim: boolean]; ret: void }
@@ -622,6 +624,8 @@ export const CANAIS: readonly Canal[] = [
   'caixa:conferir',
   'caixa:fiado',
   'caixa:contagem',
+  'caixa:movimentos',
+  'caixa:desfazerMovimento',
   'caixa:definirContagem',
   'caixa:fecharSemContagem',
   'caixa:definirFiado',

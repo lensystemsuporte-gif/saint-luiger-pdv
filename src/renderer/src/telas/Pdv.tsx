@@ -504,7 +504,16 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
   const campo = useRef<HTMLInputElement>(null)
   const [contar, setContar] = useState<boolean | null>(null)
   const [fechando, setFechando] = useState(false)
-  useEffect(() => { void window.api.invoke('caixa:resumo', token).then(setR); void window.api.invoke('caixa:contagem', token).then(setContar).catch(() => setContar(false)) }, [token])
+  const [movs, setMovs] = useState<{ id: string; tipo: string; valorCentavos: number; motivo: string; usuario: string; criadoEm: string; desfeito: boolean; estorno: boolean }[]>([])
+  const [desfazendo, setDesfazendo] = useState('')
+  const recarregar = () => { void window.api.invoke('caixa:resumo', token).then(setR); void window.api.invoke('caixa:movimentos', token).then(setMovs).catch(() => setMovs([])) }
+  useEffect(() => { recarregar(); void window.api.invoke('caixa:contagem', token).then(setContar).catch(() => setContar(false)) }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
+  const desfazer = async (id: string) => {
+    if (desfazendo) return
+    setDesfazendo(id); setErro('')
+    try { await window.api.invoke('caixa:desfazerMovimento', token, id); recarregar() } catch (e) { setErro(mensagemDe(e)) } finally { setDesfazendo('') }
+  }
+  const NOME_MOV: Record<string, string> = { sangria: 'Sangria', suprimento: 'Suprimento', despesa: 'Despesa' }
   const imprimirFechamento = (numero: number) => {
     setImpresso('Imprimindo o comprovante…')
     window.api.invoke('impressao:caixa', token, numero).then(() => setImpresso('Comprovante enviado para a impressora.'), (e) => setImpresso(`Não imprimiu: ${mensagemDe(e)} Use "Imprimir de novo".`))
@@ -559,9 +568,10 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
     )
   }
   // Sangria antes de fechar: abre a janela de sangria e, ao terminar, volta com o resumo atualizado.
-  if (sangria) return <MovimentoCaixa token={token} tipoInicial="sangria" aoFechar={() => setSangria(false)} aoFeito={() => { setSangria(false); setAviso('Sangria lançada. O comprovante foi para a impressora.'); void window.api.invoke('caixa:resumo', token).then(setR) }} />
+  if (sangria) return <MovimentoCaixa token={token} tipoInicial="sangria" aoFechar={() => setSangria(false)} aoFeito={() => { setSangria(false); setAviso('Sangria lançada. O comprovante foi para a impressora.'); recarregar() }} />
   return (
     <Janela titulo="Fechar caixa" aoFechar={aoFechar}>
+      {r && (() => { const ab = new Date(r.sessao.abertaEm), outroDia = ab.toDateString() !== new Date().toDateString(); return <p className={`mb-3 rounded-lg px-3 py-2 text-sm ${outroDia ? 'bg-amber-50 font-medium text-amber-800' : 'bg-fundo text-suave'}`}>Caixa nº {r.sessao.numero} aberto por {r.sessao.operadorNome} em {ab.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às {ab.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{outroDia ? ' — ele não foi fechado nesse dia, então as vendas desde então estão somadas aqui.' : ''}</p> })()}
       <button type="button" onClick={() => { setAviso(''); setSangria(true) }} disabled={naoBateu} className="mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-lg font-bold text-marinho ring-1 ring-marinho/30 hover:bg-fundo disabled:opacity-40">− Fazer sangria antes de fechar</button>
       {aviso && <p role="status" className="mb-3 text-sm font-semibold text-ok">{aviso}</p>}
       {r && (
@@ -576,7 +586,22 @@ function FecharCaixa({ token, aoFechar, aoFechado }: { token: string; aoFechar: 
       )}
       {contar === false && (
         <div className="mt-4">
-          {r && <div className="flex items-baseline justify-between rounded-xl bg-fundo px-4 py-3"><span className="font-semibold">Dinheiro na gaveta</span><span className="text-2xl font-bold tabular-nums">{formatarReais(r.esperadoDinheiroCentavos)}</span></div>}
+          {movs.filter((m) => !m.estorno).length > 0 && (
+            <div className="mb-3 rounded-xl ring-1 ring-linha">
+              <p className="px-3 pt-2 text-xs font-bold uppercase tracking-wide text-suave">Lançados neste caixa</p>
+              <ul className="max-h-40 overflow-auto px-3 pb-2">
+                {movs.filter((m) => !m.estorno).map((m) => (
+                  <li key={m.id} className={`flex items-center gap-2 border-b border-linha py-1.5 text-sm last:border-0 ${m.desfeito ? 'opacity-50' : ''}`}>
+                    <span className="flex-1"><b>{NOME_MOV[m.tipo] ?? m.tipo}</b> <span className="text-suave">· {m.usuario} · {new Date(m.criadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></span>
+                    <span className={`tabular-nums font-semibold ${m.desfeito ? 'line-through' : ''}`}>{m.tipo === 'suprimento' ? '+' : '−'} {formatarReais(m.valorCentavos)}</span>
+                    {m.desfeito ? <span className="w-20 text-right text-xs text-suave">desfeito</span> : <button type="button" disabled={!!desfazendo} onClick={() => void desfazer(m.id)} className="w-20 rounded-md px-2 py-1 text-xs font-semibold text-vermelho ring-1 ring-vermelho/40 hover:bg-vermelho/5 disabled:opacity-50">{desfazendo === m.id ? '…' : 'Desfazer'}</button>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {r && r.esperadoDinheiroCentavos < 0 && <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">A sangria ficou maior que o dinheiro do caixa. Se foi lançada errada, toque em <b>Desfazer</b> e lance de novo com o valor certo.</p>}
+          {r && <div className="flex items-baseline justify-between rounded-xl bg-fundo px-4 py-3"><span className="font-semibold">Dinheiro na gaveta</span><span className={`text-2xl font-bold tabular-nums ${r.esperadoDinheiroCentavos < 0 ? 'text-vermelho' : ''}`}>{formatarReais(r.esperadoDinheiroCentavos)}</span></div>}
           {erro && <p role="alert" className="mt-2 text-sm font-medium text-vermelho">{erro}</p>}
           <button type="button" autoFocus disabled={fechando || !r} onClick={() => void fecharDireto()} className="mt-4 h-14 w-full rounded-lg bg-vermelho text-lg font-bold text-white disabled:opacity-60">{fechando ? 'Fechando…' : 'Fechar caixa e imprimir'}</button>
         </div>

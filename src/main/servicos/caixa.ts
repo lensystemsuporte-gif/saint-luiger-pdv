@@ -76,7 +76,7 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
       )
       .all(sessao.id) as { forma: string; v: number }[]) porForma[r.forma] = r.v
     const mov = { sangria: 0, suprimento: 0, despesa: 0 }
-    for (const r of db.prepare('SELECT tipo, SUM(valor_centavos) AS v FROM caixa_movimentos WHERE caixa_sessao_id = ? GROUP BY tipo').all(sessao.id) as { tipo: keyof typeof mov; v: number }[]) mov[r.tipo] = r.v
+    for (const r of db.prepare(`SELECT tipo, SUM(valor_centavos) AS v FROM caixa_movimentos WHERE motivo NOT GLOB '*#????????-????-????-????-????????????' AND id NOT IN (SELECT substr(motivo, -36) FROM caixa_movimentos WHERE motivo GLOB '*#????????-????-????-????-????????????') AND caixa_sessao_id = ? GROUP BY tipo`).all(sessao.id) as { tipo: keyof typeof mov; v: number }[]) mov[r.tipo] = r.v
     return {
       sessao: paraSessao(sessao),
       vendas: vendas.n,
@@ -109,9 +109,10 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     return { bateu: dif === 0 }
   }
 
-  function fechar(token: string, contado: number): ResultadoFechamento {
+  function fechar(token: string, contado: number, semContagem = false): ResultadoFechamento {
     const u = auth.exigirPermissao(token, 'caixa.fechar')
-    if (!Number.isInteger(contado) || contado < 0 || contado > 99_999_999) throw new ErroNegocio('Valor contado inválido.')
+    // Sem contagem o valor é o do próprio sistema e pode até ficar negativo (sangria maior que o dinheiro): fecha mesmo assim.
+    if (!Number.isInteger(contado) || (!semContagem && contado < 0) || Math.abs(contado) > 99_999_999) throw new ErroNegocio('Valor contado inválido.')
     return transacao(db, () => {
       const s = sessaoAberta()
       if (!s) throw new ErroNegocio('Não há caixa aberto neste computador.')
@@ -274,6 +275,39 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     return idMov
   }
 
+  /** Movimentos (sangria, suprimento, despesa) do caixa aberto, do mais novo para o mais antigo, dizendo se já foram desfeitos. */
+  function movimentosAbertos(token: string): { id: string; tipo: string; valorCentavos: number; motivo: string; usuario: string; criadoEm: string; desfeito: boolean; estorno: boolean }[] {
+    auth.exigirPermissao(token, 'pdv.vender')
+    const s = sessaoAberta()
+    if (!s) return []
+    const l = db.prepare('SELECT m.id, m.tipo, m.valor_centavos, m.motivo, m.criado_em, u.nome FROM caixa_movimentos m LEFT JOIN usuarios u ON u.id = m.usuario_id WHERE m.caixa_sessao_id = ? ORDER BY m.criado_em DESC').all(s.id) as { id: string; tipo: string; valor_centavos: number; motivo: string; criado_em: string; nome: string | null }[]
+    const desfeitos = new Set(l.map((m) => /#([0-9a-f-]{36})$/.exec(m.motivo)?.[1]).filter(Boolean))
+    return l.map((m) => ({ id: m.id, tipo: m.tipo, valorCentavos: m.valor_centavos, motivo: m.motivo.replace(/\s*#[0-9a-f-]{36}$/, ''), usuario: m.nome ?? '', criadoEm: m.criado_em, desfeito: desfeitos.has(m.id), estorno: /#[0-9a-f-]{36}$/.test(m.motivo) }))
+  }
+
+  /**
+   * Desfaz uma sangria/despesa/suprimento lançada errado no caixa aberto. Não apaga: lança o movimento contrário
+   * (ex.: sangria errada vira um suprimento "Desfeito: sangria …"), que fica no histórico e sobe para a nuvem.
+   */
+  function desfazerMovimento(token: string, movId: string): void {
+    const u = auth.exigirPermissao(token, 'pdv.vender')
+    transacao(db, () => {
+      const s = sessaoAberta()
+      if (!s) throw new ErroNegocio('Não há caixa aberto neste computador.')
+      const m = db.prepare('SELECT id, tipo, valor_centavos, motivo, caixa_sessao_id FROM caixa_movimentos WHERE id = ?').get(String(movId)) as { id: string; tipo: string; valor_centavos: number; motivo: string; caixa_sessao_id: string } | undefined
+      if (!m || m.caixa_sessao_id !== s.id) throw new ErroNegocio('Só dá para desfazer movimentos do caixa aberto.')
+      if (/#[0-9a-f-]{36}$/.test(m.motivo)) throw new ErroNegocio('Esse lançamento já é uma correção.')
+      if (db.prepare('SELECT 1 FROM caixa_movimentos WHERE caixa_sessao_id = ? AND motivo LIKE ?').get(s.id, `%#${m.id}`)) throw new ErroNegocio('Esse movimento já foi desfeito.')
+      const nomeT = { sangria: 'sangria', suprimento: 'suprimento', despesa: 'despesa' }[m.tipo] ?? m.tipo
+      const tipoContra = m.tipo === 'suprimento' ? 'sangria' : 'suprimento'
+      const lojaId = lerConfig(db, 'terminal_loja_id')!
+      const motivo = `Desfeito: ${nomeT} de R$ ${(m.valor_centavos / 100).toFixed(2).replace('.', ',')} #${m.id}`
+      db.prepare('INSERT INTO caixa_movimentos (id, caixa_sessao_id, loja_id, tipo, valor_centavos, motivo, usuario_id, autorizado_por, criado_em) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(novoId(), s.id, lojaId, tipoContra, m.valor_centavos, motivo, u.usuario.id, null, agora().toISOString())
+      auditar(db, agora, { usuarioId: u.usuario.id, lojaId, acao: 'CAIXA_MOVIMENTO_DESFEITO', detalhe: `${nomeT} ${m.valor_centavos} centavos (${m.motivo})` })
+    })
+  }
+
   /**
    * Desfaz um fechamento feito errado: o caixa volta a ficar aberto para contar e fechar de novo.
    * Não apaga nada (as vendas continuam). Qualquer caixa deste computador, desde que não haja outro caixa aberto,
@@ -318,7 +352,7 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     if (contagemAtiva()) throw new ErroNegocio('Este caixa precisa da contagem do dinheiro para fechar.')
     const s = sessaoAberta()
     if (!s) throw new ErroNegocio('Não há caixa aberto neste computador.')
-    return fechar(token, montarResumo(s).esperadoDinheiroCentavos)
+    return fechar(token, montarResumo(s).esperadoDinheiroCentavos, true)
   }
 
   function precisaAutorizacao(token: string, permissao: string): boolean {
@@ -327,5 +361,5 @@ export function criarCaixa(db: Banco, auth: Auth, agora: Relogio) {
     return autor.necessaria(s, permissao)
   }
 
-  return { atual, abrir, resumo, conferir, fechar, reabrir, fiadoAtivo, definirFiado, contagemAtiva, definirContagem, fecharSemContagem, registrarVenda, vendasDoCaixa, cancelarVenda, movimento, precisaAutorizacao }
+  return { atual, abrir, resumo, conferir, fechar, reabrir, fiadoAtivo, definirFiado, contagemAtiva, definirContagem, fecharSemContagem, movimentosAbertos, desfazerMovimento, registrarVenda, vendasDoCaixa, cancelarVenda, movimento, precisaAutorizacao }
 }

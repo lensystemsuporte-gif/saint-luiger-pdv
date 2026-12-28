@@ -63,7 +63,7 @@ export function relatorioPeriodo(db: Banco, lojaId: string, tipo: TipoPeriodo, r
 
   const mov = { sangria: 0, suprimento: 0, despesa: 0 }
   for (const r of db
-    .prepare('SELECT tipo, SUM(valor_centavos) AS v FROM caixa_movimentos WHERE loja_id = ? AND criado_em >= ? AND criado_em < ? GROUP BY tipo')
+    .prepare(`SELECT tipo, SUM(valor_centavos) AS v FROM caixa_movimentos WHERE motivo NOT GLOB '*#????????-????-????-????-????????????' AND id NOT IN (SELECT substr(motivo, -36) FROM caixa_movimentos WHERE motivo GLOB '*#????????-????-????-????-????????????') AND loja_id = ? AND criado_em >= ? AND criado_em < ? GROUP BY tipo`)
     .all(lojaId, ini, fim) as { tipo: keyof typeof mov; v: number }[]) mov[r.tipo] = r.v
 
   const caixas = (db
@@ -200,7 +200,7 @@ export function criarFechamentos(db: Banco, auth: Auth, agora: Relogio, impresso
       const porForma: Record<string, number> = {}
       for (const r of db.prepare("SELECT p.forma, SUM(p.valor_centavos) AS v FROM venda_pagamentos p JOIN vendas x ON x.id = p.venda_id WHERE x.caixa_sessao_id = ? AND x.status = 'concluida' GROUP BY p.forma").all(c.id) as { forma: string; v: number }[]) porForma[r.forma] = r.v
       const mov = { sangria: 0, suprimento: 0, despesa: 0 }
-      for (const r of db.prepare('SELECT tipo, SUM(valor_centavos) AS v FROM caixa_movimentos WHERE caixa_sessao_id = ? GROUP BY tipo').all(c.id) as { tipo: keyof typeof mov; v: number }[]) mov[r.tipo] = r.v
+      for (const r of db.prepare(`SELECT tipo, SUM(valor_centavos) AS v FROM caixa_movimentos WHERE motivo NOT GLOB '*#????????-????-????-????-????????????' AND id NOT IN (SELECT substr(motivo, -36) FROM caixa_movimentos WHERE motivo GLOB '*#????????-????-????-????-????????????') AND caixa_sessao_id = ? GROUP BY tipo`).all(c.id) as { tipo: keyof typeof mov; v: number }[]) mov[r.tipo] = r.v
       dados.fechada = { em: c.fechada_em, vendas: v.n, totalCentavos: v.t, porForma, suprimentoCentavos: mov.suprimento, sangriaCentavos: mov.sangria, despesaCentavos: mov.despesa, esperadoCentavos: c.esperado_centavos ?? 0, contadoCentavos: c.contado_centavos ?? 0, diferencaCentavos: c.diferenca_centavos ?? 0 }
     }
     await mandar(() => linhasCaixa(dados, empresa()), `Saint Luiger - Caixa ${c.numero}`)
@@ -218,7 +218,7 @@ export function criarFechamentos(db: Banco, auth: Auth, agora: Relogio, impresso
       )
       .get(String(id), loja()) as { tipo: 'sangria' | 'suprimento' | 'despesa'; valor_centavos: number; motivo: string; criado_em: string; numero: number; operador: string; autorizou: string | null } | undefined
     if (!m) throw new ErroNegocio('Movimento não encontrado.')
-    const d = { tipo: m.tipo, caixaNumero: m.numero, operador: m.operador, autorizadoPor: m.autorizou, em: m.criado_em, valorCentavos: m.valor_centavos, motivo: m.motivo }
+    const d = { tipo: m.tipo, caixaNumero: m.numero, operador: m.operador, autorizadoPor: m.autorizou, em: m.criado_em, valorCentavos: m.valor_centavos, motivo: m.motivo.replace(/\s*#[0-9a-f-]{36}$/, '') }
     await mandar(() => linhasMovimento(d, empresa()), `Saint Luiger - ${m.tipo}`)
     auditar(db, agora, { usuarioId: s.usuario.id, lojaId: loja(), acao: 'IMPRESSAO_MOVIMENTO', detalhe: `${m.tipo} caixa ${m.numero}` })
   }

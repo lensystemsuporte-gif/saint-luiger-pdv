@@ -118,7 +118,7 @@ async function carregar() {
       get(`caixa_sessoes?select=id,numero,loja_id,operador_id,aberta_em,fechada_em,fechada_por,valor_inicial_centavos,esperado_centavos,contado_centavos,diferenca_centavos,atualizado_em&aberta_em=gte.${de}&order=aberta_em.desc`),
       get(`caixa_movimentos?select=id,loja_id,tipo,valor_centavos,motivo,usuario_id,criado_em&criado_em=gte.${de}&order=criado_em.desc`),
       get(`estoque_movimentos?select=id,loja_id,produto_id,qtd_milli,motivo,usuario_id,criado_em&tipo=eq.perda&criado_em=gte.${de}&order=criado_em.desc`),
-      get(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO,PRODUTO_ACABOU)&data=gte.${de}&order=data.desc`),
+      get(`auditoria?select=id,data,usuario_id,loja_id,acao,detalhe&acao=in.(LOGIN_FALHA,LOGIN_BLOQUEADO,PRODUTO_ACABOU)&data=gte.${new Date(Math.min(new Date(de).getTime(), Date.now() - 15 * 864e5)).toISOString()}&order=data.desc`),
       get('estoque_movimentos?select=loja_id,produto_id,qtd_milli,tipo,motivo,criado_em'),
       get(`esgotados_status?select=chave,oculto_ate,qtd,unidade&atualizado_em=gte.${de}`).catch(() => null),
       get('produtos?select=id,nome,ativo,foto,categoria_id,preco_centavos,custo_centavos,unidade,versao&excluido_em=is.null'),
@@ -832,7 +832,8 @@ function viewVivo() {
     if (c.fechada_em && new Date(c.fechada_em).getTime() >= lim7) ev.push({ t: c.fechada_em, k: 'fe', ti: 'Caixa fechado', tx: `${esc(nomeU(c.fechada_por || c.operador_id))}${lj(c.loja_id)}`, v: c.esperado_centavos != null ? `gaveta ${R(c.esperado_centavos)}` : '' })
   }
   const TM = { sangria: ['sg', 'Sangria'], suprimento: ['sp', 'Suprimento'], despesa: ['dp', 'Despesa no caixa'] }
-  for (const m of d.movs) if (noLoja(m) && new Date(m.criado_em).getTime() >= lim7 && TM[m.tipo]) ev.push({ t: m.criado_em, k: TM[m.tipo][0], ti: TM[m.tipo][1], tx: `${esc(nomeU(m.usuario_id))}${lj(m.loja_id)}${m.motivo && !/^(Sangria|Suprimento|Despesa)$/.test(m.motivo) ? ' · ' + esc(m.motivo) : ''}`, v: (m.tipo === 'suprimento' ? '+ ' : '− ') + R(m.valor_centavos) })
+  const desfeitos = new Set(d.movs.map((m) => /#([0-9a-f-]{36})$/.exec(m.motivo || '')?.[1]).filter(Boolean))
+  for (const m of d.movs) if (noLoja(m) && new Date(m.criado_em).getTime() >= lim7 && TM[m.tipo] && !desfeitos.has(m.id) && !/#[0-9a-f-]{36}$/.test(m.motivo || '')) ev.push({ t: m.criado_em, k: TM[m.tipo][0], ti: TM[m.tipo][1], tx: `${esc(nomeU(m.usuario_id))}${lj(m.loja_id)}${m.motivo && !/^(Sangria|Suprimento|Despesa)$/.test(m.motivo) ? ' · ' + esc(String(m.motivo).replace(/\s*#[0-9a-f-]{36}$/, '')) : ''}`, v: (m.tipo === 'suprimento' ? '+ ' : '− ') + R(m.valor_centavos) })
   ev.sort((a, b) => (a.t < b.t ? 1 : -1))
   const IK = { ab: 'ok', fe: 'cash', sg: 'cash', sp: 'cash', dp: 'ticket' }
   const evHtml = (x) => `<div class="mv mv-${x.k}"><span class="mi">${ic(IK[x.k])}</span><div class="tx"><b>${x.ti}</b><span>${x.tx}</span></div><div class="vl"><b>${x.v}</b><small>${quando(x.t)}</small></div></div>`

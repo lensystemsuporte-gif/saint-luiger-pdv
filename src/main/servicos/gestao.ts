@@ -22,7 +22,7 @@ export function criarGestao(db: Banco, auth: Auth, agora: Relogio) {
     const itens = db.prepare(`SELECT i.qtd_milli, i.custo_unit_centavos FROM venda_itens i JOIN vendas x ON x.id = i.venda_id
       WHERE x.loja_id = ? AND x.status = 'concluida' AND x.criada_em >= ? AND x.criada_em < ?`).all(lojaId, f.ini, f.fim) as { qtd_milli: number; custo_unit_centavos: number }[]
     const custo = itens.reduce((a, i) => a + arred(i.qtd_milli, i.custo_unit_centavos), 0)
-    const dc = db.prepare("SELECT COALESCE(SUM(valor_centavos),0) AS t FROM caixa_movimentos WHERE loja_id = ? AND tipo = 'despesa' AND criado_em >= ? AND criado_em < ?").get(lojaId, f.ini, f.fim) as { t: number }
+    const dc = db.prepare("SELECT COALESCE(SUM(valor_centavos),0) AS t FROM caixa_movimentos WHERE motivo NOT GLOB '*#????????-????-????-????-????????????' AND id NOT IN (SELECT substr(motivo, -36) FROM caixa_movimentos WHERE motivo GLOB '*#????????-????-????-????-????????????') AND loja_id = ? AND tipo = 'despesa' AND criado_em >= ? AND criado_em < ?").get(lojaId, f.ini, f.fim) as { t: number }
     const lancs = listarLancamentos(lojaId, f.de, f.ate)
     const receitas = lancs.filter((l) => l.tipo === 'receita').reduce((a, l) => a + l.valorCentavos, 0)
     const despesas = lancs.filter((l) => l.tipo === 'despesa').reduce((a, l) => a + l.valorCentavos, 0)
@@ -140,7 +140,7 @@ export function criarGestao(db: Banco, auth: Auth, agora: Relogio) {
       .all(lojaId, ini.toISOString(), fim.toISOString()) as { forma: string; t: number }[]
     const top = db.prepare(`SELECT i.nome, SUM(i.qtd_milli) AS q, SUM(i.total_centavos) AS t FROM venda_itens i JOIN vendas x ON x.id = i.venda_id WHERE x.loja_id = ? AND x.status = 'concluida' AND x.criada_em >= ? AND x.criada_em < ? GROUP BY i.produto_id, i.nome ORDER BY t DESC LIMIT 6`)
       .all(lojaId, ini.toISOString(), fim.toISOString()) as { nome: string; q: number; t: number }[]
-    const desp = (db.prepare("SELECT COALESCE(SUM(valor_centavos),0) AS t FROM caixa_movimentos WHERE loja_id = ? AND tipo = 'despesa' AND criado_em >= ? AND criado_em < ?").get(lojaId, ini.toISOString(), fim.toISOString()) as { t: number }).t
+    const desp = (db.prepare("SELECT COALESCE(SUM(valor_centavos),0) AS t FROM caixa_movimentos WHERE motivo NOT GLOB '*#????????-????-????-????-????????????' AND id NOT IN (SELECT substr(motivo, -36) FROM caixa_movimentos WHERE motivo GLOB '*#????????-????-????-????-????????????') AND loja_id = ? AND tipo = 'despesa' AND criado_em >= ? AND criado_em < ?").get(lojaId, ini.toISOString(), fim.toISOString()) as { t: number }).t
     const lanc = listarLancamentos(lojaId, ymd(ini), ymd(dia(0)))
     const despL = lanc.filter((l) => l.tipo === 'despesa').reduce((a, l) => a + l.valorCentavos, 0)
     const recL = lanc.filter((l) => l.tipo === 'receita').reduce((a, l) => a + l.valorCentavos, 0)

@@ -194,3 +194,23 @@ describe('permissões do caixa', () => {
     expect(caixa.resumo(adm)?.vendas).toBe(1)
   })
 })
+
+describe('fechar com sangria errada', () => {
+  it('fecha mesmo com a gaveta negativa e deixa desfazer a sangria lançada errado', () => {
+    const { caixa, adm, picole } = ambiente()
+    caixa.abrir(adm, 5000)
+    caixa.registrarVenda(adm, venda([{ produtoId: picole, qtdMilli: 10000 }], [{ forma: 'dinheiro', valorCentavos: 2000 }]))
+    const idErrado = caixa.movimento(adm, { tipo: 'sangria', valorCentavos: 217248, motivo: '' })
+    expect(caixa.resumo(adm)!.esperadoDinheiroCentavos).toBe(5000 + 1990 - 217248)
+    caixa.desfazerMovimento(adm, idErrado)
+    expect(() => caixa.desfazerMovimento(adm, idErrado)).toThrow(/já foi desfeito/)
+    expect(caixa.resumo(adm)!.esperadoDinheiroCentavos).toBe(5000 + 1990)
+    const l = caixa.movimentosAbertos(adm)
+    expect(l.find((m) => m.id === idErrado)?.desfeito).toBe(true)
+    expect(l.filter((m) => m.estorno)).toHaveLength(1)
+    caixa.movimento(adm, { tipo: 'sangria', valorCentavos: 900000, motivo: '' })
+    const f = caixa.fecharSemContagem(adm)
+    expect(f.diferencaCentavos).toBe(0)
+    expect(f.contadoCentavos).toBeLessThan(0)
+  })
+})

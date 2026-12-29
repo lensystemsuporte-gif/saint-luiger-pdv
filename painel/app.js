@@ -591,14 +591,80 @@ function viewEstoque() {
   }).sort((a, b) => (b.zero - a.zero) || (b.baixo - a.baixo) || a.p.nome.localeCompare(b.p.nome))
   const f = E.filtroEst || 'todos'
   const vis = linhas.filter((x) => f === 'todos' || (f === 'baixo' ? x.baixo && !x.zero : x.zero))
-  const row = (x) => `<div class="mgi est" data-n="${esc(sem(x.p.nome))}">${fotoHtml(x.p.nome, 'ft')}<div class="tx"><b>${esc(x.p.nome)}</b><span>${lojas.length > 1 ? x.porLoja.map((y) => `${esc(y.l.nome.split('·')[0].split('*')[0].trim())}: <b class="${y.s <= 0 ? 'zr' : ''}">${qt(y.s, x.p.unidade)}</b>`).join(' · ') : (x.porLoja[0]?.min ? `Mínimo ${qt(x.porLoja[0].min, x.p.unidade)}` : (custoDe(x.p) ? `Paga ${R(custoDe(x.p))} cada` : ''))}</span></div><div class="mg"><b class="${x.zero ? 'zr' : x.baixo ? 'ac' : ''}">${qt(x.tot, x.p.unidade)}</b><small>${x.zero ? 'zerado' : x.baixo ? 'acabando' : 'em estoque'}</small></div></div>`
+  const row = (x) => `<button class="mgi est" data-est="${x.p.id}" data-n="${esc(sem(x.p.nome))}">${fotoHtml(x.p.nome, 'ft')}<div class="tx"><b>${esc(x.p.nome)}</b><span>${lojas.length > 1 ? x.porLoja.map((y) => `${esc(y.l.nome.split('·')[0].split('*')[0].trim().replace(/^loja\s+/i, ''))}: <i class="q ${y.s <= 0 ? 'zr' : ''}">${qt(y.s, x.p.unidade)}</i>`).join(' · ') : (x.porLoja[0]?.min ? `Mínimo ${qt(x.porLoja[0].min, x.p.unidade)}` : (custoDe(x.p) ? `Paga ${R(custoDe(x.p))} cada` : ''))}</span></div><div class="mg"><b class="${x.zero ? 'zr' : x.baixo ? 'ac' : ''}">${qt(x.tot, x.p.unidade)}</b><small>${x.zero ? (x.tot > 0 ? 'zerou em ' + esc(x.porLoja.filter((y) => y.s <= 0).map((y) => y.l.nome.replace(/^loja\s+/i, '')).join(', ')) : 'zerado') : x.baixo ? 'acabando' : 'em estoque'}</small></div></button>`
   return `<button class="btn ent" id="novoP" style="margin:0 0 12px">+ Cadastrar produto</button><div class="mgbox"><div><small>Valor em estoque</small><b>${R(valor)}</b></div><div><small>Acabando</small><b class="ac">${acabando}</b></div><div><small>Zerados</small><b class="zr">${zerados}</b></div></div>
-  <p class="nota">Atualiza sozinho com o que as lojas vendem e dão entrada${d.em ? ` · ${hhmm(d.em)}` : ''}. Valor pelo custo informado.</p>
+  <p class="nota">Toque no produto para corrigir o estoque de cada loja. Atualiza sozinho com o que as lojas vendem e dão entrada${d.em ? ` · ${hhmm(d.em)}` : ''}.</p>
   <div class="segE">${[['todos', 'Todos'], ['baixo', 'Acabando'], ['zero', 'Zerados']].map(([k, t]) => `<button data-fe="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   <input class="busca" id="buscaE" placeholder="Buscar produto…">
   <div id="lest">${vis.map(row).join('') || '<div class="cart vazio">Nenhum produto aqui.</div>'}</div>`
 }
+// Corrigir o estoque de um produto já cadastrado, loja por loja. O dono digita quanto TEM agora;
+// o app grava só a diferença como "ajuste" e o caixa daquela loja recebe pela nuvem.
+const qtdTxt = (m, u) => (u === 'KG' ? String(Math.round(m) / 1000).replace('.', ',') : String(Math.round(m / 1000)))
+function sheetEstoque(id) {
+  const d = E.dados, p = d.prods.find((x) => x.id === id); if (!p) return ''
+  const lojas = d.lojas.filter((l) => l.ativa), kg = p.unidade === 'KG', v = E.ajEst || {}
+  const linha = (l) => {
+    const atual = d.saldo.get(l.id + '|' + p.id) || 0, val = v[l.id] ?? qtdTxt(Math.max(0, atual), p.unidade)
+    return `<div class="ajl"><div class="ajn"><b>${esc(l.nome)}</b><small>Agora: <b class="${atual <= 0 ? 'zr' : ''}">${qtdTxt(atual, p.unidade)}${kg ? ' kg' : ''}</b></small></div>
+    <div class="ajq"><button type="button" data-aj="${l.id}" data-d="-1" aria-label="Menos">−</button><input data-ajv="${l.id}" data-atual="${atual}" inputmode="decimal" value="${esc(val)}" aria-label="Estoque em ${esc(l.nome)}"><button type="button" data-aj="${l.id}" data-d="1" aria-label="Mais">+</button></div>
+    <div class="ajd" id="ajd-${l.id}"></div></div>`
+  }
+  return `<div class="ov" data-fecha="1"></div><div class="sheet"><div class="gr"></div><div class="shp">${fotoHtml(p.nome, 'ft')}<div><b>${esc(p.nome)}</b><small>Estoque por loja${kg ? ' (em quilos)' : ''}</small></div></div>
+  <p class="peq" style="margin:2px 0 10px">Digite <b>quanto tem agora</b> em cada loja. O app ajusta a diferença sozinho.</p>
+  ${lojas.map(linha).join('')}
+  ${E.shErro ? `<div class="erro">${esc(E.shErro)}</div>` : ''}
+  <button class="btn ent" id="salvaE">Salvar estoque</button>
+  <p class="peq" style="text-align:center;margin-top:8px">Em até 1 minuto o caixa de cada loja recebe o estoque novo.</p></div>`
+}
+function ligarAjusteEstoque() {
+  const sv = $('#salvaE'); if (!sv) return
+  const p = E.dados.prods.find((x) => x.id === E.sheet.id), kg = p.unidade === 'KG'
+  const ler = (t) => { const x = String(t).trim().replace(/\./g, '').replace(',', '.'); if (x === '') return null; const n = Number(x); return Number.isFinite(n) ? n : NaN }
+  const mostra = (inp) => {
+    const n = ler(inp.value), atual = Number(inp.dataset.atual) / 1000, el = $('#ajd-' + inp.dataset.ajv)
+    E.ajEst = { ...(E.ajEst || {}), [inp.dataset.ajv]: inp.value }
+    if (n === null || Number.isNaN(n)) { el.textContent = ''; return }
+    const dif = Math.round((n - Math.max(0, atual)) * 1000) / 1000
+    el.innerHTML = dif ? `<span class="${dif > 0 ? 'mais' : 'menos'}">${dif > 0 ? '+' : '−'}${String(Math.abs(dif)).replace('.', ',')} ${kg ? 'kg' : dif === 1 || dif === -1 ? 'unidade' : 'unidades'}</span>` : '<span>sem mudança</span>'
+  }
+  document.querySelectorAll('[data-ajv]').forEach((i) => { i.oninput = () => mostra(i); mostra(i) })
+  document.querySelectorAll('[data-aj]').forEach((b) => (b.onclick = () => {
+    const i = document.querySelector(`[data-ajv="${b.dataset.aj}"]`), n = ler(i.value) || 0
+    i.value = String(Math.max(0, Math.round((n + Number(b.dataset.d)) * 1000) / 1000)).replace('.', ','); mostra(i)
+  }))
+  sv.onclick = async () => {
+    const mudar = []
+    for (const i of document.querySelectorAll('[data-ajv]')) {
+      const n = ler(i.value); if (n === null) continue
+      if (Number.isNaN(n) || n < 0 || n > 99999 || (!kg && !Number.isInteger(n))) { E.shErro = kg ? 'Quantidade inválida. Ex.: 2,5' : 'Quantidade inválida: use um número inteiro.'; return desenhar() }
+      mudar.push({ loja: i.dataset.ajv, novo: Math.round(n * 1000) })
+    }
+    sv.disabled = true; sv.textContent = 'Salvando…'
+    try {
+      const feito = []
+      for (const m of mudar) {
+        // Confere o saldo na nuvem na hora de salvar (as lojas podem ter vendido enquanto a tela estava aberta).
+        const mv = await get(`estoque_movimentos?select=qtd_milli&loja_id=eq.${m.loja}&produto_id=eq.${p.id}`)
+        const atual = mv.reduce((t, x) => t + x.qtd_milli, 0), dif = m.novo - atual
+        if (!dif) continue
+        const k = m.loja + '|' + p.id
+        const mov = { id: crypto.randomUUID(), loja_id: m.loja, produto_id: p.id, tipo: 'ajuste', qtd_milli: dif, motivo: `Ajuste pelo app${meuNome() ? ` (${meuNome()})` : ''}`.slice(0, 120), usuario_id: null, referencia_id: null, criado_em: new Date().toISOString() }
+        await alterar('estoque_movimentos', mov, 'POST')
+        E.dados.saldo.set(k, m.novo); E.dados.estMov.push(mov)
+        feito.push(`${nomeL(m.loja)}: ${qtdTxt(m.novo, p.unidade)}`)
+      }
+      E.ajEst = null; fecharSheet()
+      setTimeout(() => alert(feito.length ? `Estoque de "${p.nome}" salvo.\n${feito.join('\n')}` : 'Nada mudou no estoque.'), 50)
+    } catch (e) {
+      E.shErro = /42501|row-level|permission/i.test(String(e.message)) ? 'Falta ativar o passo 20 no Supabase para corrigir estoque pelo app.' : e.message
+      sv.disabled = false; desenhar()
+    }
+  }
+}
 function ligarEstoque(app) {
+  app.querySelectorAll('[data-est]').forEach((b) => (b.onclick = () => { E.ajEst = null; abrirSheet('estoque', b.dataset.est) }))
+  ligarAjusteEstoque()
   app.querySelectorAll('[data-fe]').forEach((b) => (b.onclick = () => { E.filtroEst = b.dataset.fe; desenhar() }))
   const q = $('#buscaE'); if (!q) return
   q.oninput = () => { const t = q.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); app.querySelectorAll('#lest .est').forEach((r) => { r.style.display = !t || r.dataset.n.includes(t) ? '' : 'none' }) }
@@ -914,7 +980,7 @@ function desenhar() {
   app.innerHTML = `<header class="hd2"><img class="lg" src="icones/logo.png" alt="Saint Luiger"><div class="t"><b>${titulo}</b><small id="rec" role="button">${sub2}</small></div><button class="ib2" data-a="vivo" data-alerta="1" aria-label="Alertas">${ic('bell')}${nAl ? '<i></i>' : ''}</button><button class="ib2" data-a="ajustes" aria-label="Ajustes">${ic('cog')}</button></header>
   ${lojas.length > 1 && E.aba !== 'ajustes' && E.aba !== 'lojas' && E.aba !== 'ia' ? `<div class="chips"><button class="chip ${E.loja === 'todas' ? 'on' : ''}" data-l="todas">Todas as lojas</button>${lojas.map((l) => `<button class="chip ${E.loja === l.id ? 'on' : ''}" data-l="${l.id}">${esc(l.nome)}</button>`).join('')}</div>` : ''}
   ${chipsP ? `<div class="seg2">${[['hoje', 'Hoje'], ['semana', '7 dias'], ['mes', 'Mês']].map(([k, n]) => `<button class="${E.periodo === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>` : ''}
-  <div class="corpo">${corpo}</div>${E.sheet && E.dados ? `<div class="shw">${{ custo: () => sheetCusto(E.sheet.id), despesa: () => sheetDespesa(E.sheet.id), convite: sheetConvite, produto: sheetProduto, qtdEsg: sheetQtdEsg }[E.sheet.tipo]()}</div>` : ''}
+  <div class="corpo">${corpo}</div>${E.sheet && E.dados ? `<div class="shw">${{ custo: () => sheetCusto(E.sheet.id), despesa: () => sheetDespesa(E.sheet.id), convite: sheetConvite, produto: sheetProduto, qtdEsg: sheetQtdEsg, estoque: () => sheetEstoque(E.sheet.id) }[E.sheet.tipo]()}</div>` : ''}
   ${E.dados && E.aba !== 'ia' && E.aba !== 'despesas' && E.aba !== 'esgotados' ? `<button class="fabia" data-a="ia" aria-label="Assistente IA">${ic('ia')}<span>Pergunte à IA</span></button>` : ''}
   <nav class="nav"><div>${[['inicio', ic('home'), 'Início'], ['vivo', ic('live'), 'Ao vivo'], ['esgotados', ic('bell'), 'Esgotados'], ['despesas', ic('cash'), 'Despesas'], ['mais', ic('menu'), 'Menu']].map(([k, i, n]) => `<button data-a="${k}" class="${E.aba === k || (k === 'mais' && { equipe: 1, lojas: 1, ajustes: 1, estoque: 1, margem: 1, ia: 1 }[E.aba]) ? 'on' : ''}"><b>${i}${k === 'esgotados' && E.dados && listaEsgotados().length ? `<i class="nbd">${listaEsgotados().length}</i>` : ''}</b>${n}</button>`).join('')}</div></nav>`
   app.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { E.aba = b.dataset.a; E.filtro = b.dataset.alerta ? 'alertas' : b.dataset.f || 'tudo'; if (E.aba === 'vivo') { ls.set('vistoAntes', ls.get('visto', 0)); ls.set('visto', Date.now()) } desenhar(); scrollTo(0, 0) }))

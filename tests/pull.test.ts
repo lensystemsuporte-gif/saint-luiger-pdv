@@ -98,4 +98,20 @@ describe('estoque lançado pelo app dos donos', () => {
     expect(s).toEqual({ n: 1, q: 24000 })
     expect(a.db.prepare("SELECT COUNT(*) n FROM sync_outbox WHERE entidade = 'estoque_movimentos'").get()).toEqual({ n: 0 })
   })
+  it('ajuste do app com horário um pouco anterior à última venda ainda chega, e não repete', async () => {
+    const a = amb()
+    const em = a.db.prepare('SELECT valor FROM config WHERE chave = ?').get('terminal_loja_id') as { valor: string }
+    a.nuvem.categorias.push(cat())
+    a.nuvem.produtos.push(prod(1, 2490, '2026-12-17T10:00:00+00:00'))
+    const t0 = Date.now()
+    const mov = (id: string, q: number, ms: number, tipo = 'ajuste') => ({ id, loja_id: em.valor, produto_id: ID1, tipo, qtd_milli: q, motivo: 'x', usuario_id: null, referencia_id: null, criado_em: new Date(t0 + ms).toISOString() })
+    a.nuvem.estoque_movimentos.push(mov('44444444-4444-4444-8444-444444444444', -1000, 0, 'venda'))
+    await a.sync.puxar()
+    // chega depois, mas com horário 2 minutos antes da venda que já foi recebida
+    a.nuvem.estoque_movimentos.push(mov('55555555-5555-4555-8555-555555555555', 6000, -120000))
+    a.nuvem.estoque_movimentos.sort((x, y) => String(x.criado_em).localeCompare(String(y.criado_em)))
+    expect((await a.sync.puxar()).recebidos).toBe(1)
+    expect((await a.sync.puxar()).recebidos).toBe(0)
+    expect(a.db.prepare('SELECT COUNT(*) n, SUM(qtd_milli) q FROM estoque_movimentos WHERE produto_id = ?').get(ID1)).toEqual({ n: 2, q: 5000 })
+  })
 })

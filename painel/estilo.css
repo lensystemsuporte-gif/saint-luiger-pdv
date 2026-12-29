@@ -451,3 +451,11 @@ h2{font-weight:800}
 .esgBan .eb .sv{width:22px;height:22px}
 .esgBan div{flex:1;min-width:0;display:flex;flex-direction:column}.esgBan b{font-size:17px}.esgBan small{font-size:13px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .esgBan em{font-style:normal;font-weight:700;font-size:14px;background:#fff;color:#C8202F;border-radius:999px;padding:6px 12px}
+
+.mgi.est{width:100%;text-align:left;font:inherit;color:inherit}
+.ajl{background:#f6f7fb;border-radius:14px;padding:12px;margin-bottom:10px}
+.ajn{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.ajn>b{font-size:14.5px}.ajn small{font-size:12px;color:#6b7190}.ajn small b.zr{color:#C8202F}
+.ajq{display:flex;gap:8px;align-items:center}.ajq button{width:48px;height:48px;border-radius:12px;border:0;background:#1E2A6E;color:#fff;font-size:24px;font-weight:800;flex:none}
+.ajq input{flex:1;min-width:0;height:48px;border-radius:12px;border:2px solid #d9dcea;text-align:center;font-size:22px;font-weight:800;font-family:inherit;color:#141c4f;background:#fff}
+.ajd{font-size:12.5px;font-weight:700;margin-top:6px;min-height:16px;color:#6b7190}.ajd .mais{color:#17845A}.ajd .menos{color:#C8202F}
+.mgi .tx span i.q{font-style:normal;font-weight:800;color:#141c4f}.mgi .tx span i.q.zr{color:#C8202F}

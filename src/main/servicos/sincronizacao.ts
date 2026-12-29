@@ -200,7 +200,10 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
       let cursor = lerConfig(db, chaveCursor) ?? (t.desdeDias ? new Date(agora().getTime() - t.desdeDias * 864e5).toISOString() : '')
       try {
         for (let pagina = 0; pagina < 40; pagina++) {
-          const filtro = cursor ? `&${t.cursor}=gt.${encodeURIComponent(cursor)}` : ''
+          // Tabelas só de inclusão (estoque): na 1ª página relê os últimos 10 minutos, porque uma linha feita pelo
+          // app do dono pode chegar com horário um pouco anterior ao da última venda já recebida. Repetidas são ignoradas.
+          const desde = cursor && t.soNovos && pagina === 0 ? new Date(new Date(cursor).getTime() - 10 * 60000).toISOString() : cursor
+          const filtro = desde ? `&${t.cursor}=gt.${encodeURIComponent(desde)}` : ''
           const r = await op.http(`${op.url}/rest/v1/${t.nome}?select=*&order=${t.cursor}.asc,${t.pk}.asc&limit=500${filtro}`, {
             method: 'GET', headers: { apikey: op.chavePublica, Authorization: `Bearer ${token}` },
           })
@@ -245,8 +248,8 @@ export function criarSincronizacao(db: Banco, acesso: () => Promise<string | nul
         const cols = Object.keys(o)
         // UPSERT (não REPLACE): REPLACE apaga a linha antes, o que levaria junto os códigos de barras e travaria em vendas já feitas.
         const upd = cols.filter((c) => c !== t.pk).map((c) => `${c} = excluded.${c}`).join(', ')
-        db.prepare(`INSERT INTO ${t.nome} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON CONFLICT(${t.pk}) DO ${upd && !t.soNovos ? 'UPDATE SET ' + upd : 'NOTHING'}`).run(...(cols.map((c) => o[c]) as (string | number | null)[]))
-        n++
+        const r = db.prepare(`INSERT INTO ${t.nome} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON CONFLICT(${t.pk}) DO ${upd && !t.soNovos ? 'UPDATE SET ' + upd : 'NOTHING'}`).run(...(cols.map((c) => o[c]) as (string | number | null)[]))
+        if (!t.soNovos || Number(r.changes) > 0) n++
       }
       // O que veio da nuvem não precisa voltar para a nuvem.
       db.prepare('DELETE FROM sync_outbox WHERE id > ? AND entidade = ?').run(antes, t.nome)

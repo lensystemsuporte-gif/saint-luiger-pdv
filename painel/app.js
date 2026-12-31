@@ -109,7 +109,7 @@ async function carregar() {
     const deV = somaDias(hoje, -62).toISOString()
     const emb = `vendas!inner(criada_em,status,loja_id)&vendas.criada_em=gte.${de}&vendas.status=eq.concluida`
     const anoIni = new Date(hoje.getFullYear(), 0, 1), dIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, estMov, estSt, prods, cats, pLoja, lancs, contas] = await Promise.all([
+    const [lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, estMov, estSt, prods, cats, pLoja, lancs, contas, tStatus] = await Promise.all([
       get('lojas?select=id,nome,meta_mensal_centavos,ativa&excluido_em=is.null'),
       get('usuarios?select=id,nome,perfil_id,loja_id,ativo'),
       get(`vendas?select=id,loja_id,operador_id,criada_em,total_centavos,desconto_centavos,status,numero,motivo_cancelamento,atualizado_em&criada_em=gte.${deV}&order=criada_em.desc`),
@@ -125,15 +125,30 @@ async function carregar() {
       get('categorias?select=id,nome&excluido_em=is.null'),
       get('produto_loja?select=produto_id,loja_id,estoque_minimo_milli'),
       get(`lancamentos?select=id,loja_id,tipo,categoria,descricao,valor_centavos,data,usuario_id,criado_em,versao&tipo=eq.despesa&excluido_em=is.null&data=gte.${dIso(anoIni)}&order=data.desc,criado_em.desc`),
-      get('contas_pagar?select=id,loja_id,descricao,fornecedor,valor_centavos,vencimento&pago_em=is.null&excluido_em=is.null&order=vencimento.asc')
+      get('contas_pagar?select=id,loja_id,descricao,fornecedor,valor_centavos,vencimento&pago_em=is.null&excluido_em=is.null&order=vencimento.asc'),
+      get('terminal_status?select=loja_id,ultimo_contato').catch(() => null)
     ])
-    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, prods, cats, pLoja, lancs, contas, saldo: saldos(estMov), estMov, esgStatus: estSt ? Object.fromEntries(estSt.map((x) => [x.chave, x])) : ls.get('esgStatus', {}), em: new Date() }
+    E.dados = { lojas, usuarios, vendas, pagtos, itens, caixas, movs, perdas, audit, prods, cats, pLoja, lancs, contas, saldo: saldos(estMov), estMov, tStatus, esgStatus: estSt ? Object.fromEntries(estSt.map((x) => [x.chave, x])) : ls.get('esgStatus', {}), em: new Date() }
     ls.set('ultimaCarga', Date.now())
   } catch (e) { E.erro = e.message === 'sessao' ? 'sessao' : e.message || 'Erro ao carregar.' }
   E.carregando = false; desenhar(); avisarNovos()
 }
 
 // ---------- cálculo ----------
+// Loja com caixa aberto cujo computador não fala com a nuvem há mais de 15 minutos (sem internet ou desligado).
+function lojasSemConexao() {
+  const d = E.dados; if (!d.tStatus) return []
+  return d.lojas.filter((l) => l.ativa && noLoja({ loja_id: l.id }) && d.caixas.some((c) => c.loja_id === l.id && !c.fechada_em)).map((l) => {
+    const u = d.tStatus.filter((t) => t.loja_id === l.id).reduce((m, t) => Math.max(m, new Date(t.ultimo_contato).getTime()), 0)
+    return { l, u }
+  }).filter((x) => !x.u || Date.now() - x.u > 15 * 60000)
+}
+function semConexaoHtml() {
+  return lojasSemConexao().map(({ l, u }) => {
+    const min = u ? Math.round((Date.now() - u) / 60000) : 0, ha = min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${Math.floor(min / 1440)} dia(s)`
+    return `<div class="offBan"><span class="ob">${ic('alert')}</span><div><b>${esc(l.nome)} sem conexão${u ? ` desde ${hhmm(new Date(u).toISOString())} (há ${ha})` : ''}</b><small>As vendas ficam guardadas no computador da loja e aparecem aqui quando a internet voltar. Peça para conferir a internet ou reiniciar o roteador.</small></div></div>`
+  }).join('')
+}
 function saldos(mov) { const m = new Map(); for (const x of mov) { const k = x.loja_id + '|' + x.produto_id; m.set(k, (m.get(k) || 0) + x.qtd_milli) } return m }
 const nomeU = (id) => E.dados.usuarios.find((u) => u.id === id)?.nome || 'Funcionário'
 const nomeL = (id) => E.dados.lojas.find((l) => l.id === id)?.nome || 'Loja'
@@ -237,7 +252,7 @@ function viewInicio() {
   const mx2 = top[1]?.[1].t || 1
   const esgL = listaEsgotados(), esgN = esgL.length
   const esgBox = esgN ? `<button class="esgBan" data-a="esgotados"><span class="eb">${ic('bell')}</span><div><b>${esgN} ${esgN === 1 ? 'produto esgotado' : 'produtos esgotados'}</b><small>${esc(esgL.slice(0, 3).map((x) => x.nome).join(', '))}${esgN > 3 ? '…' : ''}</small></div><em>Ver ›</em></button>` : ''
-  return `${esgBox}${c1 ? `<div class="hero2"><span class="bdg"><b>#1</b> Campeão de vendas</span><h2>${esc(c1[0])}</h2><p class="q">${qt(c1[1])} vendidos ${NP2}</p><p class="v" data-cont="${c1[1].t}" data-din="1">${R(c1[1].t)}</p>${share ? `<p class="sh">${share}% das vendas ${NP2 === 'hoje' ? 'do dia' : 'do período'}</p>` : ''}${fotoHtml(c1[0], 'hp')}</div>` : `<div class="hero2 vz"><h2>Nenhuma venda ${NP2}</h2><p class="q">Assim que a loja vender, o campeão aparece aqui com a foto.</p></div>`}
+  return `${semConexaoHtml()}${esgBox}${c1 ? `<div class="hero2"><span class="bdg"><b>#1</b> Campeão de vendas</span><h2>${esc(c1[0])}</h2><p class="q">${qt(c1[1])} vendidos ${NP2}</p><p class="v" data-cont="${c1[1].t}" data-din="1">${R(c1[1].t)}</p>${share ? `<p class="sh">${share}% das vendas ${NP2 === 'hoje' ? 'do dia' : 'do período'}</p>` : ''}${fotoHtml(c1[0], 'hp')}</div>` : `<div class="hero2 vz"><h2>Nenhuma venda ${NP2}</h2><p class="q">Assim que a loja vender, o campeão aparece aqui com a foto.</p></div>`}
   ${top.length > 1 ? `<div class="sec"><h2>Mais vendidos</h2></div><div class="gradep">${top.slice(1).map(([n, o], i) => `<div class="pcard"><span class="rk ${['s', 'b'][i] || ''}">${i + 2}</span><div class="im">${fotoHtml(n, 'gp')}</div><b>${esc(n)}</b><div class="ln"><small>${qt(o)} un.</small><strong>${R(o.t)}</strong></div>${i < 2 ? `<div class="br"><i style="width:${Math.round((o.t / mx2) * 100)}%"></i></div>` : ''}</div>`).join('')}</div>` : ''}
   <div class="sec"><h2>Resumo ${{ hoje: 'do dia', semana: 'da semana', mes: 'do mês' }[E.periodo]}</h2></div>
   <div class="kp2"><div class="k"><div class="ki az">${ic('cash')}</div><small>Vendido</small><b data-cont="${r.total}" data-din="1">${R(r.total)}</b><em>${delta(r.total, ant.total)}</em></div>
@@ -904,7 +919,7 @@ function viewVivo() {
   const IK = { ab: 'ok', fe: 'cash', sg: 'cash', sp: 'cash', dp: 'ticket' }
   const evHtml = (x) => `<div class="mv mv-${x.k}"><span class="mi">${ic(IK[x.k])}</span><div class="tx"><b>${x.ti}</b><span>${x.tx}</span></div><div class="vl"><b>${x.v}</b><small>${quando(x.t)}</small></div></div>`
   const evHoje = ev.filter((x) => new Date(x.t).getTime() >= hoje0), evAnt = ev.filter((x) => new Date(x.t).getTime() < hoje0).slice(0, 15)
-  return `${lojasV}
+  return `${semConexaoHtml()}${lojasV}
   ${al.length ? `<button class="alt" data-f="alertas">${ic('alert')}<span>${al.length} alerta(s) de dinheiro nos últimos 7 dias</span>${novos ? `<i>${novos} novo(s)</i>` : ''}<em>›</em></button>` : ''}
   <div class="sec"><h2>Movimentações do caixa</h2></div>
   <div class="cart" style="padding:4px 12px">${evHoje.length ? evHoje.map(evHtml).join('') : '<p class="peq" style="padding:12px 0">Nada hoje ainda.</p>'}${evAnt.length ? `<p class="ddv">Dias anteriores</p>${evAnt.map(evHtml).join('')}` : ''}</div>

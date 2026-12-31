@@ -23,7 +23,6 @@ export function montarAvisos(d: Dados, cfgIn: Linha | null, horaLocal: (iso: str
     if (on.fora_horario && (h < L.horaIni || h >= L.horaFim)) out.push({ chave: 'hor:' + c.id, tipo: 'fora_horario', titulo: 'Caixa aberto fora do horário', texto: `${nome(c.operador_id)} abriu às ${String(h).padStart(2, '0')}h${lj(c.loja_id)}` })
   }
   for (const m of d.movs) {
-    if (on.sangria_alta && m.tipo === 'sangria' && m.valor_centavos >= L.sangria * 100) out.push({ chave: 'mov:' + m.id, tipo: 'sangria_alta', titulo: 'Sangria alta', texto: `${nome(m.usuario_id)}: ${R(m.valor_centavos)} (${m.motivo})${lj(m.loja_id)}` })
     if (on.despesa_alta && m.tipo === 'despesa' && m.valor_centavos >= L.despesa * 100) out.push({ chave: 'mov:' + m.id, tipo: 'despesa_alta', titulo: 'Despesa alta no caixa', texto: `${nome(m.usuario_id)}: ${R(m.valor_centavos)} (${m.motivo})${lj(m.loja_id)}` })
   }
   // Esgotado: o produto em destaque no título; no texto, quem avisou, a hora e a loja.

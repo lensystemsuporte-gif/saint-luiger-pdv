@@ -175,7 +175,6 @@ function alertas() {
   }
   for (const m of d.movs) {
     if (!noLoja(m) || !rec(m.criado_em)) continue
-    if (on.sangria_alta && m.tipo === 'sangria' && m.valor_centavos >= L.sangria * 100) out.push({ t: m.criado_em, g: '', ti: 'Sangria alta', tx: `${esc(nomeL(m.loja_id))} · ${esc(nomeU(m.usuario_id))}: ${R(m.valor_centavos)} (${esc(m.motivo)})` })
     if (on.despesa_alta && m.tipo === 'despesa' && m.valor_centavos >= L.despesa * 100) out.push({ t: m.criado_em, g: '', ti: 'Despesa alta no caixa', tx: `${esc(nomeL(m.loja_id))} · ${esc(nomeU(m.usuario_id))}: ${R(m.valor_centavos)} (${esc(m.motivo)})` })
   }
   for (const v of d.vendas) {
@@ -277,10 +276,10 @@ function viewAlertas() {
   const a = alertas()
   return `<h2>Alertas dos últimos 7 dias</h2>${a.length ? a.map((x) => `<div class="al ${x.g}"><div><b>${esc(x.ti)}</b><span>${x.tx}</span><span>${hhmm(x.t)}</span></div></div>`).join('') : '<div class="cart vazio">Tudo certo. Nenhum alerta no período.</div>'}`
 }
-const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', sangria_alta: 'Sangria acima do limite', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', fora_horario: 'Caixa aberto fora do horário', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados', produto_acabou: 'Produto esgotado (aviso da funcionária)' }
+const NOMES = { caixa_diferenca: 'Caixa fechado com diferença', despesa_alta: 'Despesa acima do limite', desconto_alto: 'Desconto acima do limite', venda_cancelada: 'Venda cancelada', fora_horario: 'Caixa aberto fora do horário', meta: 'Meta do mês batida', sem_comunicar: 'Loja sem enviar dados', produto_acabou: 'Produto esgotado (aviso da funcionária)' }
 function viewAjustes() {
   const nomeH = `<h2>Seu nome</h2><div class="cart" style="padding:14px"><p class="peq" style="margin-bottom:8px">Usado para te cumprimentar no app.</p><div class="g2"><input class="busca" style="margin:0" id="mn" maxlength="40" value="${esc(meuNome())}" placeholder="Seu primeiro nome"><button class="btn s" id="salvaN" style="margin:0">Salvar</button></div></div>`
-  const L = cfg.lim, lim = { caixa_diferenca: ['diferenca', 'R$'], sangria_alta: ['sangria', 'R$'], despesa_alta: ['despesa', 'R$'], desconto_alto: ['desconto', 'R$'], sem_comunicar: ['horasSemDados', 'horas'] }
+  const L = cfg.lim, lim = { caixa_diferenca: ['diferenca', 'R$'], despesa_alta: ['despesa', 'R$'], desconto_alto: ['desconto', 'R$'], sem_comunicar: ['horasSemDados', 'horas'] }
   return `${nomeH}<h2>Notificações (liga e desliga)</h2><div class="cart">${Object.keys(NOMES).map((k) => `<div class="tg"><label for="on_${k}">${NOMES[k]}</label>${lim[k] ? `<input type="number" min="0" data-lim="${lim[k][0]}" value="${L[lim[k][0]]}" aria-label="limite"><span class="rot">${lim[k][1]}</span>` : ''}<input type="checkbox" id="on_${k}" data-on="${k}" ${cfg.on[k] ? 'checked' : ''}></div>`).join('')}
   <div class="tg"><label>Caixa fora do horário (abre antes / fecha depois)</label><input type="number" data-lim="horaIni" value="${L.horaIni}"><input type="number" data-lim="horaFim" value="${L.horaFim}"></div></div>
   <div class="cart rot" style="line-height:1.5">Os avisos chegam no celular mesmo com o app fechado (depois de ativar abaixo) e também aparecem na tela Ao vivo.<br>Conta: ${esc(sess?.email || '')}</div>
@@ -879,7 +878,7 @@ function eventos() {
   for (const v of d.vendas) if (noLoja(v) && v.status === 'concluida' && new Date(v.criada_em).getTime() >= lim7) out.push({ t: v.criada_em, k: '', ic: 'R$', ti: `Venda ${v.numero}`, tx: `${esc(nomeU(v.operador_id))}${lj(v.loja_id)}`, val: R(v.total_centavos) })
   for (const c of d.caixas) if (noLoja(c) && new Date(c.aberta_em).getTime() >= lim7) out.push({ t: c.aberta_em, k: 'g', ic: '✓', ti: 'Caixa aberto', tx: `${esc(nomeU(c.operador_id))}${lj(c.loja_id)}` })
   for (const c of d.caixas) if (noLoja(c) && c.fechada_em && new Date(c.fechada_em).getTime() >= lim7 && Math.abs(c.diferenca_centavos || 0) < cfg.lim.diferenca * 100) out.push({ t: c.fechada_em, k: 'g', ic: '✓', ti: 'Caixa fechado', tx: `${esc(nomeU(c.operador_id))} · sem diferença relevante` })
-  for (const m of d.movs) if (noLoja(m) && new Date(m.criado_em).getTime() >= lim7 && !(m.tipo === 'sangria' && m.valor_centavos >= cfg.lim.sangria * 100) && !(m.tipo === 'despesa' && m.valor_centavos >= cfg.lim.despesa * 100)) out.push({ t: m.criado_em, k: '', ic: m.tipo === 'suprimento' ? '+' : '−', ti: { sangria: 'Sangria', despesa: 'Despesa', suprimento: 'Suprimento' }[m.tipo], tx: `${esc(nomeU(m.usuario_id))} · ${esc(m.motivo)}`, val: R(m.valor_centavos) })
+  for (const m of d.movs) if (noLoja(m) && new Date(m.criado_em).getTime() >= lim7 && !(m.tipo === 'despesa' && m.valor_centavos >= cfg.lim.despesa * 100)) out.push({ t: m.criado_em, k: '', ic: m.tipo === 'suprimento' ? '+' : '−', ti: { sangria: 'Sangria', despesa: 'Despesa', suprimento: 'Suprimento' }[m.tipo], tx: `${esc(nomeU(m.usuario_id))} · ${esc(m.motivo)}`, val: R(m.valor_centavos) })
   const al = alertas().map((x) => ({ t: x.t, k: x.g === 'g' ? 'r' : x.g === 'o' ? 'g' : 'y', ic: x.g === 'g' ? '✕' : x.g === 'o' ? '★' : '!', ti: x.ti, tx: x.tx, alerta: true }))
   const todos = [...out.map((x) => ({ ...x, k: x.k || 'b' })), ...al].sort((a, b) => new Date(b.t) - new Date(a.t))
   // venda cancelada aparece como alerta; não duplica a venda concluída (só canceladas têm status diferente)

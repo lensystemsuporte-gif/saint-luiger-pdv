@@ -39,7 +39,14 @@ async function auth(corpo, tipo) {
   sess = { access: j.access_token, refresh: j.refresh_token, email: corpo.email || sess?.email }
   ls.set('sess', sess)
 }
-async function renovar() { if (!sess?.refresh) throw new Error('sessao'); await auth({ refresh_token: sess.refresh }, 'refresh_token') }
+// Renova o acesso uma vez só, mesmo que várias leituras peçam ao mesmo tempo (senão o servidor recusa o 2º pedido).
+// Se o servidor não aceitar mais a sessão, volta para a tela de entrar em vez de mostrar "senha incorreta".
+let renovando = null
+async function renovar() {
+  if (!sess?.refresh) throw new Error('sessao')
+  if (!renovando) renovando = auth({ refresh_token: sess.refresh }, 'refresh_token').catch((e) => { throw /incorretos/.test(e.message) ? new Error('sessao') : e }).finally(() => { setTimeout(() => (renovando = null), 0) })
+  return renovando
+}
 async function get(caminho, paginar = true) {
   let tudo = [], de = 0
   for (;;) {
